@@ -56,8 +56,19 @@ private data class TopologyNodeSpec(
     val label: String,
     val address: Int,
     val xFraction: Float,
-    val yFraction: Float
-)
+    val yFraction: Float,
+    val descEn: String,
+    val descTr: String,
+    val descAz: String,
+    val descRu: String
+) {
+    fun localizedDesc(language: AppLanguage): String = when (language) {
+        AppLanguage.EN -> descEn
+        AppLanguage.TR -> descTr
+        AppLanguage.AZ -> descAz
+        AppLanguage.RU -> descRu
+    }
+}
 
 /**
  * Interactive 2D top-down BMW chassis ECU topology map showing physical module locations
@@ -74,6 +85,20 @@ fun EcuTopologyMapCard(
     val strings = LocalAppStrings.current
     var expanded by remember { mutableStateOf(true) }
     var selectedAddress by remember { mutableStateOf<Int?>(null) }
+    var isListView by remember { mutableStateOf(false) }
+
+    val mapModeLabel = when (strings.language) {
+        AppLanguage.EN -> "2D Map"
+        AppLanguage.AZ -> "2D Xəritə"
+        AppLanguage.RU -> "2D Карта"
+        AppLanguage.TR -> "2D Harita"
+    }
+    val listModeLabel = when (strings.language) {
+        AppLanguage.EN -> "List & Info"
+        AppLanguage.AZ -> "Siyahı & Təsvir"
+        AppLanguage.RU -> "Список и описание"
+        AppLanguage.TR -> "Liste & Açıklama"
+    }
 
     val title = when (strings.language) {
         AppLanguage.EN -> "2D Chassis ECU Topology Map"
@@ -103,22 +128,22 @@ fun EcuTopologyMapCard(
     val nodes = remember {
         listOf(
             // Front engine bay
-            TopologyNodeSpec("DME", EcuAddress.DME_DDE, 0.50f, 0.14f),
-            TopologyNodeSpec("DSC", EcuAddress.DSC, 0.22f, 0.20f),
-            TopologyNodeSpec("EPS", 0x30, 0.78f, 0.20f),
+            TopologyNodeSpec("DME", EcuAddress.DME_DDE, 0.50f, 0.14f, "Engine Management (DME / DDE)", "Motor Kontrol Ünitesi (DME / DDE)", "Mühərrik İdarəetmə Bloku (DME / DDE)", "Блок управления двигателем (DME / DDE)"),
+            TopologyNodeSpec("DSC", EcuAddress.DSC, 0.22f, 0.20f, "Dynamic Stability & ABS Braking", "Dinamik Denge ve ABS Fren Sistemi", "Dinamik Sabitlik və ABS Əyləc Sistemi", "Система курсовой устойчивости и ABS"),
+            TopologyNodeSpec("EPS", 0x30, 0.78f, 0.20f, "Electric Power Steering", "Elektrikli Direksiyon Sistemi", "Elektrikli Sükan Gücləndiricisi", "Электроусилитель руля (EPS)"),
             // Dash / Firewall
-            TopologyNodeSpec("KOMBI", EcuAddress.KOMBI, 0.25f, 0.37f),
-            TopologyNodeSpec("KAFAS", 0x5D, 0.50f, 0.34f),
-            TopologyNodeSpec("FEM", EcuAddress.FEM_CAS, 0.76f, 0.37f),
+            TopologyNodeSpec("KOMBI", EcuAddress.KOMBI, 0.25f, 0.37f, "Instrument Cluster & Odometer", "Gösterge Paneli ve Kilometre", "Cihaz Paneli və Odometr", "Комбинация приборов и пробег"),
+            TopologyNodeSpec("KAFAS", 0x5D, 0.50f, 0.34f, "Camera-Based Driver Assistance", "Ön Cam Kamera ve Sürüş Asistanı", "Ön Şüşə Kamera və Sürüş Asistenti", "Камера ассистентов вождения (KAFAS)"),
+            TopologyNodeSpec("FEM", EcuAddress.FEM_CAS, 0.76f, 0.37f, "Front Electronic / Key Access (FEM/CAS)", "Ön Elektronik / Anahtar Modülü (FEM/CAS)", "Ön Elektron / Açar Modulu (FEM/CAS)", "Передний электронный модуль / Ключ (FEM/CAS)"),
             // Center / Cabin
-            TopologyNodeSpec("ZGW", EcuAddress.ZGW_BDC, 0.24f, 0.54f),
-            TopologyNodeSpec("EGS", EcuAddress.EGS, 0.50f, 0.52f),
-            TopologyNodeSpec("HU", EcuAddress.HU_MEDIA, 0.76f, 0.54f),
+            TopologyNodeSpec("ZGW", EcuAddress.ZGW_BDC, 0.24f, 0.54f, "Central Gateway / Body Domain (ZGW/BDC)", "Merkezi Ağ Geçidi / Gövde Modülü (ZGW/BDC)", "Mərkəzi Şəbəkə Keçidi / Kuzov (ZGW/BDC)", "Центральный шлюз / Кузовной блок (ZGW/BDC)"),
+            TopologyNodeSpec("EGS", EcuAddress.EGS, 0.50f, 0.52f, "ZF 8HP Automatic Transmission", "ZF 8HP Otomatik Şanzıman Kontrolü", "ZF 8HP Avtomatik Sürətlər Qutusu", "Блок управления АКПП (ZF 8HP)"),
+            TopologyNodeSpec("HU", EcuAddress.HU_MEDIA, 0.76f, 0.54f, "Head Unit / iDrive Infotainment", "Multimedya ve iDrive Ana Ünitesi", "Multimedia və iDrive Baş Qurğusu", "Головное устройство / iDrive"),
             // Mid-rear / Trunk
-            TopologyNodeSpec("IHKA", EcuAddress.IHKA, 0.26f, 0.70f),
-            TopologyNodeSpec("EKP", 0x17, 0.50f, 0.72f),
-            TopologyNodeSpec("REM", 0x72, 0.74f, 0.70f),
-            TopologyNodeSpec("PDC", 0x64, 0.50f, 0.87f)
+            TopologyNodeSpec("IHKA", EcuAddress.IHKA, 0.26f, 0.70f, "Automatic Climate Control", "Otomatik Klima ve Isıtma Kontrolü", "Avtomatik İqlim və İsitmə Sistemi", "Блок климат-контроля (IHKA)"),
+            TopologyNodeSpec("EKP", 0x17, 0.50f, 0.72f, "Electronic Fuel Pump Control", "Elektronik Yakıt Pompası Modülü", "Elektron Yanacaq Nasosu Modulu", "Блок управления топливным насосом"),
+            TopologyNodeSpec("REM", 0x72, 0.74f, 0.70f, "Rear Electronic Module (Lighting/PDC)", "Arka Elektronik Modülü (Stop/Aydınlatma)", "Arxa Elektron Modulu (İşıq/Stop)", "Задний электронный модуль (REM)"),
+            TopologyNodeSpec("PDC", 0x64, 0.50f, 0.87f, "Park Distance Control & Cameras", "Park Mesafe Kontrolü ve Sensörler", "Park Məsafə Nəzarəti və Sensorlar", "Парктроник и датчики парковки (PDC)")
         )
     }
 
@@ -164,6 +189,37 @@ fun EcuTopologyMapCard(
 
         BmwSmoothExpandable(visible = expanded) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                // View Mode Toggle: 2D Map | List & Info
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(theme.cardElevated)
+                        .padding(3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    listOf(false to mapModeLabel, true to listModeLabel).forEach { (listMode, modeLabel) ->
+                        val active = isListView == listMode
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (active) theme.primary else Color.Transparent)
+                                .clickable { isListView = listMode }
+                                .padding(vertical = 6.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = modeLabel,
+                                color = if (active) Color.White else theme.textSecondary,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+
                 // Legend
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -196,6 +252,84 @@ fun EcuTopologyMapCard(
                     })
                 }
 
+                if (isListView) {
+                    // Compact List View with Module Descriptions & Health Status
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        nodes.forEach { node ->
+                            val ecu = ecuByAddr[node.address]
+                            val nodeDtcs = dtcsByAddr[node.address].orEmpty()
+                            val nodeColor = when {
+                                nodeDtcs.any { it.severity == DtcSeverity.CRITICAL } -> StatusRed
+                                nodeDtcs.isNotEmpty() || (ecu?.activeDtcCount ?: 0) > 0 -> StatusAmber
+                                ecu != null -> StatusGreen
+                                else -> Color(0xFF64748B)
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(9.dp))
+                                    .background(theme.cardElevated)
+                                    .border(1.dp, nodeColor.copy(alpha = 0.45f), RoundedCornerShape(9.dp))
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    modifier = Modifier.weight(1f),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(8.dp)
+                                            .clip(CircleShape)
+                                            .background(nodeColor)
+                                    )
+                                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                        Text(
+                                            text = "${ecu?.shortName ?: node.label} (0x%02X)".format(node.address),
+                                            color = theme.textPrimary,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            fontFamily = FontFamily.Monospace
+                                        )
+                                        Text(
+                                            text = node.localizedDesc(strings.language),
+                                            color = theme.textSecondary,
+                                            fontSize = 11.sp
+                                        )
+                                        if (ecu != null && ecu.softwareVersion.isNotBlank()) {
+                                            Text(
+                                                text = "SW: ${ecu.softwareVersion}",
+                                                color = theme.primaryBright.copy(alpha = 0.85f),
+                                                fontSize = 10.sp,
+                                                fontFamily = FontFamily.Monospace
+                                            )
+                                        }
+                                    }
+                                }
+                                Spacer(Modifier.width(8.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(nodeColor.copy(alpha = 0.18f))
+                                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                                ) {
+                                    Text(
+                                        text = when {
+                                            nodeDtcs.isNotEmpty() -> "${nodeDtcs.size} DTC"
+                                            ecu != null -> "OK"
+                                            else -> "-"
+                                        },
+                                        color = nodeColor,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
+                    }
+                } else {
                 // 2D Car Chassis Canvas + Interactive ECU Nodes
                 BoxWithConstraints(
                     modifier = Modifier
@@ -353,6 +487,7 @@ fun EcuTopologyMapCard(
                             )
                         }
                     }
+                }
                 }
             }
         }
