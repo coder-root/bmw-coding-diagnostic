@@ -700,6 +700,20 @@ class BimmerViewModel(
         }
     }
 
+    fun writeStudioCoding(
+        ecuAddress: Int,
+        ecuName: String,
+        featureTitle: String,
+        did: Int,
+        payload: ByteArray
+    ) {
+        viewModelScope.launch {
+            repository.writeStudioCoding(ecuAddress, ecuName, featureTitle, did, payload)
+                .onSuccess { msg -> _uiEvents.emit(UiEvent.Snackbar(msg)) }
+                .onFailure { err -> _uiEvents.emit(UiEvent.Snackbar(err.message ?: "Studio coding failed")) }
+        }
+    }
+
     override fun onCleared() {
         stopLiveTelemetry()
         keepAliveJob?.cancel()

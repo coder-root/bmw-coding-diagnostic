@@ -1402,7 +1402,10 @@ class BimmerRepository(
             )
         }.getOrNull() as? UdsResponse.Positive
 
-        val hexStr = param.availableOptions[optionLabel] ?: param.currentHex
+        val customHexMatch = Regex("""0x([0-9A-Fa-f]{2})""").find(optionLabel)?.groupValues?.get(1)
+        val hexStr = param.availableOptions[optionLabel]
+            ?: customHexMatch?.let { "0x${it.uppercase()}" }
+            ?: param.currentHex
         val byteVal = hexStr.removePrefix("0x").toIntOrNull(16) ?: 0
         val currentBuffer = ecuCafdBuffers.getOrPut(param.ecuAddress) { ByteArray(128) }
         val payloadBefore = readBefore?.payload
@@ -2767,6 +2770,56 @@ class BimmerRepository(
             }
             _session.update { it.copy(fscCertificates = updatedCerts) }
             "OEM ${if (isDer) "DER" else "FSC"} ($fileName, ${rawBytes.size} B) verified on $ecuName [0x$detectedAppId -> ACCEPTED]."
+        }
+    }
+
+    /**
+     * Dedicated UDS 0x2E Studio writer (RGB Ambient Lighting, Angel Eyes PWM, VIM Unlock)
+     * with full Brick-Prevention Guard + 0x10 0x42 + 0x31 0x01 0x0F01/0x1031 sequence.
+     */
+    suspend fun writeStudioCoding(
+        ecuAddress: Int,
+        ecuName: String,
+        featureTitle: String,
+        did: Int,
+        payload: ByteArray
+    ): Result<String> {
+        val state = _session.value
+        val profile = state.vehicleProfile ?: return Result.failure(IllegalStateException("Araç bağlı değil"))
+        if (profile.batteryVoltage < MIN_SAFE_CODING_VOLTAGE) {
+            return Result.failure(IllegalStateException("Güvenlik Kilidi: Akü voltajı %.1f V (< 12.2 V)!".format(profile.batteryVoltage)))
+        }
+        if (isPhysicalWriteBlocked()) {
+            return Result.failure(IllegalStateException(PHYSICAL_SAFE_MODE_MSG))
+        }
+        val guard = CodingSafetyGuard.evaluatePreCodingSafety(
+            ecuAddress = ecuAddress,
+            ecuName = ecuName,
+            profile = profile,
+            detectedFaults = state.dtcs,
+            fscCertificates = state.fscCertificates,
+            udsClient = udsClient,
+            isSimulator = state.selectedAdapter.isSimulator
+        )
+        if (guard.status == CodingGuardStatus.BLOCKED) {
+            return Result.failure(IllegalStateException(guard.message))
+        }
+        return runCatching {
+            udsClient.sendUds(ecuAddress, UdsCodec.buildSessionControl(UdsSessionType.CODING), "UDS 0x10 0x42 Studio Session ($ecuName)")
+            var resp = udsClient.sendUds(ecuAddress, UdsCodec.buildWriteDataById(did, payload), "UDS 0x2E Studio Write: $featureTitle")
+            if (resp is UdsResponse.Negative && resp.nrc == UdsNegativeResponseCode.SECURITY_ACCESS_DENIED) {
+                if (tryUnlockSecurityAccess(ecuAddress, 0x01)) {
+                    resp = udsClient.sendUds(ecuAddress, UdsCodec.buildWriteDataById(did, payload), "UDS 0x2E Studio Retry: $featureTitle")
+                }
+            }
+            if (resp is UdsResponse.Negative) {
+                error("ECU Reddi (NRC 0x%02X): ${resp.nrc.description}".format(resp.nrc.code))
+            }
+            CodingSafetyGuard.executePostWriteVerificationAndActivation(ecuAddress, ecuName, udsClient)
+            val hexBytes = payload.joinToString(" ") { "%02X".format(it) }
+            val msg = "$featureTitle -> $ecuName (0x%02X) yazıldı [$hexBytes].".format(ecuAddress)
+            _session.update { it.copy(lastOperationMessage = msg) }
+            msg
         }
     }
 

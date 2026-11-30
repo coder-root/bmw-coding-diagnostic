@@ -137,8 +137,12 @@ object BmwCodingCatalog {
             // ACSM — Safety Extra
             CodingPreset("acsm_sbr_duration", "Seatbelt Reminder Chime Duration", "Shortens seatbelt reminder gong duration from 90s to 15s.", CodingCategory.COMFORT, "ACSM", EcuAddress.ACSM, "GURTWARNUNG_DAUER", listOf("90s (Factory)", "30s", "15s"), 0),
 
-            // ASD — Active Sound Design Extra
-            CodingPreset("asd_m5_profile", "ASD Engine Sound Profile (M3 / M5 / M6)", "Selects synthetic cabin engine acoustics profile in ASD amplifier.", CodingCategory.MULTIMEDIA, "ASD", 0x3F, "ASD_ENGINE_PROFILE", listOf("Factory Engine", "Off (Silent)", "S55 (M3/M4)", "S63 (M5/M6 V8)", "B58 Competition"), 0)
+            // ASD — Active Sound Design Extra & ASD Plus Layers
+            CodingPreset("asd_m5_profile", "ASD Engine Sound Profile (M3 / M5 / M6)", "Selects synthetic cabin engine acoustics profile in ASD amplifier.", CodingCategory.MULTIMEDIA, "ASD", 0x3F, "ASD_ENGINE_PROFILE", listOf("Factory Engine", "Off (Silent)", "S55 (M3/M4)", "S63 (M5/M6 V8)", "B58 Competition"), 0),
+            CodingPreset("asd_plus_burbling", "ASD Plus — Exhaust Burbling Layer", "Enables synthetic overrun burble acoustic layer in ASD Plus amplifier.", CodingCategory.MULTIMEDIA, "ASD", 0x3F, "ASD_PLUS_BURBLING", listOf("Off (0x00)", "Sport (0x01)", "Sport+ Competition (0x02)"), 0),
+            CodingPreset("asd_plus_downshift", "ASD Plus — Downshift Blip Sound", "Activates rev-match downshift acoustic layer in ASD Plus.", CodingCategory.MULTIMEDIA, "ASD", 0x3F, "ASD_PLUS_DOWNSHIFT", listOf("Off (0x00)", "Active (0x01)"), 0),
+            CodingPreset("asd_plus_upshift", "ASD Plus — Upshift Brap Layer", "Activates Sport+ upshift acoustic impulse in ASD Plus.", CodingCategory.MULTIMEDIA, "ASD", 0x3F, "ASD_PLUS_EZA_UPSHIFT", listOf("Off (0x00)", "Active (0x01)"), 0),
+            CodingPreset("asd_plus_startup", "ASD Plus — Cold-Start Roar Layer", "Activates enhanced engine startup acoustic layer in ASD Plus.", CodingCategory.MULTIMEDIA, "ASD", 0x3F, "ASD_PLUS_STARTUP", listOf("Off (0x00)", "Active (0x01)"), 0)
         )
     }
 
@@ -245,8 +249,13 @@ object BmwCodingCatalog {
             CafdParameter("cafd_kafas_hba", "KAFAS", 0x5D, "CAFD_00001148_000_029", "3050 FLA_CODING", "C_HBA_ENA_V_HI", 0x06, 0xFF, "0x28", mapOf("40_kmh (0x28)" to "0x28", "30_kmh (0x1E)" to "0x1E", "20_kmh (0x14)" to "0x14"), "40_kmh (0x28)"),
             CafdParameter("cafd_kafas_ldw", "KAFAS", 0x5D, "CAFD_00001148_000_029", "3020 TLC_CODING", "TLC_VIB_STRENGTH", 0x0B, 0x03, "0x01", mapOf("soft (0x00)" to "0x00", "medium (0x01)" to "0x01", "strong (0x02)" to "0x02"), "medium (0x01)"),
 
-            // ASD Active Sound Design
+            // ASD Active Sound Design & ASD Plus Layers
             CafdParameter("cafd_asd_model", "ASD", 0x3F, "CAFD_00000F9B_001_016", "3000 ASD_Configuration", "ASD_MODEL_RANGE", 0x00, 0xFF, "0x02", mapOf("factory (0x02)" to "0x02", "off_silent (0x00)" to "0x00", "m3_m4_s55 (0x06)" to "0x06", "m5_m6_s63 (0x08)" to "0x08"), "factory (0x02)"),
+            CafdParameter("cafd_asd_burbling", "ASD", 0x3F, "CAFD_00000F9B_001_016", "3001 ASD_Plus", "ASD_PLUS_BURBLING", 0x04, 0x03, "0x00", mapOf("nicht_aktiv (0x00)" to "0x00", "sport (0x01)" to "0x01", "competition (0x02)" to "0x02"), "nicht_aktiv (0x00)"),
+            CafdParameter("cafd_asd_downshift", "ASD", 0x3F, "CAFD_00000F9B_001_016", "3001 ASD_Plus", "ASD_PLUS_DOWNSHIFT", 0x05, 0x01, "0x00", mapOf("nicht_aktiv (0x00)" to "0x00", "aktiv (0x01)" to "0x01"), "nicht_aktiv (0x00)"),
+            CafdParameter("cafd_asd_upshift", "ASD", 0x3F, "CAFD_00000F9B_001_016", "3001 ASD_Plus", "ASD_PLUS_EZA_UPSHIFT", 0x06, 0x01, "0x00", mapOf("nicht_aktiv (0x00)" to "0x00", "aktiv (0x01)" to "0x01"), "nicht_aktiv (0x00)"),
+            CafdParameter("cafd_asd_startup", "ASD", 0x3F, "CAFD_00000F9B_001_016", "3001 ASD_Plus", "ASD_PLUS_STARTUP", 0x07, 0x01, "0x00", mapOf("nicht_aktiv (0x00)" to "0x00", "aktiv (0x01)" to "0x01"), "nicht_aktiv (0x00)"),
+            CafdParameter("cafd_vim_menu", huEcu, EcuAddress.HU_MEDIA, huCafd, "3000 HMI", "SPEEDLOCK_FREISCHALTMENU", 0x62, 0x01, "0x00", mapOf("nicht_aktiv (0x00)" to "0x00", "aktiv (0x01)" to "0x01"), "nicht_aktiv (0x00)", isLockedBySecureCoding = isGSeries),
 
             // SM2 Seat Module
             CafdParameter("cafd_sm2_easy", "SM2", 0x6D, "CAFD_000000B5_012_004", "3000 SM_GLOBAL", "EINAUSSTIEGSHILFE_MODUS", 0x04, 0x03, "0x00", mapOf("nicht_aktiv (0x00)" to "0x00", "standard_40mm (0x01)" to "0x01", "max_80mm (0x02)" to "0x02"), "nicht_aktiv (0x00)"),

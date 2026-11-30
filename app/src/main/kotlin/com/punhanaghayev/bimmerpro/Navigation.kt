@@ -813,6 +813,7 @@ fun MainNavigation(
                                 onApplyVoPlan = viewModel::applyVoCodingPlan,
                                 onReadFsc = viewModel::readFscCertificates,
                                 onImportOemFsc = viewModel::importOemFscCertificate,
+                                onWriteStudioCoding = viewModel::writeStudioCoding,
                                 onGoToGarage = { activeTab = BimmerTab.GARAGE }
                             )
 

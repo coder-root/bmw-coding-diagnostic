@@ -107,6 +107,7 @@ fun CodingScreen(
     onApplyVoPlan: (VoCodingPlan) -> Unit = {},
     onReadFsc: () -> Unit = {},
     onImportOemFsc: (Int, String, ByteArray) -> Unit = { _, _, _ -> },
+    onWriteStudioCoding: (Int, String, String, Int, ByteArray) -> Unit = { _, _, _, _, _ -> },
     onGoToGarage: () -> Unit
 ) {
     val profile = session.vehicleProfile
@@ -122,6 +123,9 @@ fun CodingScreen(
     }
 
     var selectedMode by remember { mutableIntStateOf(0) }
+    var showAmbientStudio by remember { mutableStateOf(false) }
+    var showAngelEyesStudio by remember { mutableStateOf(false) }
+    var showVimWizard by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var easySearchQuery by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf<CodingCategory?>(null) }
@@ -176,6 +180,62 @@ fun CodingScreen(
                 onImportOemFsc(targetAddr, fileName, bytes)
             }
         }
+    }
+
+    if (showAmbientStudio) {
+        com.punhanaghayev.bimmerpro.ui.components.AmbientLightingStudioDialog(
+            onDismiss = { showAmbientStudio = false },
+            onWriteRgb = { zone, slot, r, g, b ->
+                val bodyAddr = if (profile.chassis.family == com.punhanaghayev.bimmerpro.core.bmw.SeriesFamily.G_SERIES) {
+                    com.punhanaghayev.bimmerpro.core.bmw.EcuAddress.ZGW_BDC
+                } else {
+                    com.punhanaghayev.bimmerpro.core.bmw.EcuAddress.FEM_CAS
+                }
+                val bodyName = if (profile.chassis.family == com.punhanaghayev.bimmerpro.core.bmw.SeriesFamily.G_SERIES) "BDC" else "FEM/CAS"
+                onWriteStudioCoding(
+                    bodyAddr,
+                    bodyName,
+                    "Ambient RGB [$zone / SLOT_$slot]",
+                    0x3070,
+                    byteArrayOf(slot.toByte(), r.toByte(), g.toByte(), b.toByte())
+                )
+            }
+        )
+    }
+
+    if (showAngelEyesStudio) {
+        com.punhanaghayev.bimmerpro.ui.components.AngelEyesBrightnessStudioDialog(
+            onDismiss = { showAngelEyesStudio = false },
+            onWriteBrightness = { drl, low, park ->
+                val lightAddr = if (profile.chassis.family == com.punhanaghayev.bimmerpro.core.bmw.SeriesFamily.E_SERIES) {
+                    com.punhanaghayev.bimmerpro.core.bmw.EcuAddress.FRM
+                } else {
+                    com.punhanaghayev.bimmerpro.core.bmw.EcuAddress.FEM_CAS
+                }
+                onWriteStudioCoding(
+                    lightAddr,
+                    if (lightAddr == com.punhanaghayev.bimmerpro.core.bmw.EcuAddress.FRM) "FRM" else "FEM/BDC",
+                    "Angel Eyes PWM (DRL=$drl% Low=$low% Park=$park%)",
+                    0x3062,
+                    byteArrayOf(drl.toByte(), low.toByte(), park.toByte())
+                )
+            }
+        )
+    }
+
+    if (showVimWizard) {
+        com.punhanaghayev.bimmerpro.ui.components.VimUnlockWizardDialog(
+            onDismiss = { showVimWizard = false },
+            onExecuteVimCoding = {
+                onWriteStudioCoding(
+                    com.punhanaghayev.bimmerpro.core.bmw.EcuAddress.HU_MEDIA,
+                    "HU_NBT / HU_MGU",
+                    "VIM Unlock (SPEEDLOCK_FREISCHALTMENU + 0xFF)",
+                    0x3000,
+                    byteArrayOf(0x01, 0xFF.toByte())
+                )
+            }
+        )
     }
 
     // Auto-close Pending Coding Changes when switching between Easy Mode / Expert CAFD / FA-VO
@@ -720,6 +780,38 @@ fun CodingScreen(
                     val showModuleList = selectedEasyModule == null && easySearchQuery.isBlank() && selectedCategory == null
                     if (showModuleList) {
                         val easyModules = session.presets.groupBy { it.targetEcu }
+                        item {
+                            // Pro Coding Studios Quick-Launch Strip (RGB Ambient, Angel Eyes PWM, VIM Wizard)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                OutlinedButton(
+                                    onClick = { showAmbientStudio = true },
+                                    modifier = Modifier.weight(1f),
+                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                                    border = BorderStroke(1.dp, theme.primaryBright.copy(alpha = 0.6f))
+                                ) {
+                                    Text("RGB Ambient", fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = theme.primaryBright)
+                                }
+                                OutlinedButton(
+                                    onClick = { showAngelEyesStudio = true },
+                                    modifier = Modifier.weight(1f),
+                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                                    border = BorderStroke(1.dp, StatusAmber.copy(alpha = 0.7f))
+                                ) {
+                                    Text("Angel Eyes %", fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = StatusAmber)
+                                }
+                                OutlinedButton(
+                                    onClick = { showVimWizard = true },
+                                    modifier = Modifier.weight(1f),
+                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                                    border = BorderStroke(1.dp, StatusGreen.copy(alpha = 0.7f))
+                                ) {
+                                    Text("VIM Wizard", fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = StatusGreen)
+                                }
+                            }
+                        }
                         item {
                             // 1-Click Coding Preset Bundles & Factory Restore
                             val bundleTitle = when (strings.language) {
@@ -1697,6 +1789,15 @@ private fun ExpertCafdCard(
     val strings = LocalAppStrings.current
     val effectiveOption = stagedOption ?: param.selectedOptionLabel
     val isStaged = stagedOption != null && stagedOption != param.selectedOptionLabel
+    var showCustomHexDialog by remember { mutableStateOf(false) }
+
+    if (showCustomHexDialog) {
+        com.punhanaghayev.bimmerpro.ui.components.CustomHexByteDialog(
+            param = param,
+            onDismiss = { showCustomHexDialog = false },
+            onApplyCustomHex = { customLabel -> onApply(customLabel) }
+        )
+    }
     Card(
         colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
         border = BorderStroke(1.dp, if (isStaged) theme.primaryBright else theme.outline)
@@ -1757,6 +1858,17 @@ private fun ExpertCafdCard(
                             color = if (isSelected) theme.primaryBright else theme.textPrimary
                         )
                     }
+                }
+                OutlinedButton(
+                    onClick = { if (enabled) showCustomHexDialog = true },
+                    border = BorderStroke(1.dp, StatusAmber.copy(alpha = 0.7f))
+                ) {
+                    Text(
+                        text = if (effectiveOption.startsWith("Custom (")) "$effectiveOption *" else "Custom Hex",
+                        fontSize = 11.sp,
+                        color = StatusAmber,
+                        fontFamily = FontFamily.Monospace
+                    )
                 }
             }
         }
