@@ -699,6 +699,7 @@ fun MainNavigation(
                             protocolLogs = protocolLogs,
                             isConnected = isConnected,
                             onSendManualUds = { addr, hex, cb -> viewModel.sendManualUdsCommand(addr, hex, cb) },
+                            onExportSupportBundle = { viewModel.exportSupportBundle(context) },
                             onExportTrace = { viewModel.exportSessionTrace(context) },
                             onImportAndReplayTrace = { importTraceLauncher.launch(arrayOf("text/*", "*/*")) },
                             onClearLogs = viewModel::clearProtocolLogs,
@@ -739,6 +740,7 @@ fun MainNavigation(
                         )
 
                         OverlayRoute.DEVELOPER_INFO -> DeveloperInfoScreen(
+                            onExportSupportBundle = { viewModel.exportSupportBundle(context) },
                             onBack = { activeOverlay = null }
                         )
 

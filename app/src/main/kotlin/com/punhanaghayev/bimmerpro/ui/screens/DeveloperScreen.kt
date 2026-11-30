@@ -357,19 +357,6 @@ fun DeveloperScreen(
                             )
                         )
                     }
-
-                    HorizontalDivider(color = theme.outline.copy(alpha = 0.4f))
-
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(strings.supportBundleTitle, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        Text(strings.supportBundleSub, color = theme.textSecondary, fontSize = 11.sp)
-                        BmwOutlinedButton(
-                            text = strings.supportBundleBtn,
-                            onClick = onExportSupportBundle,
-                            icon = Icons.Default.Share,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
                 }
             }
         }

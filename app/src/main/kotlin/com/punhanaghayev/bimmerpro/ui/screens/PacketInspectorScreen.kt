@@ -48,6 +48,7 @@ fun PacketInspectorScreen(
     protocolLogs: List<ProtocolLogEntry>,
     isConnected: Boolean = false,
     onSendManualUds: (ecuAddress: Int, hexPayload: String, onResult: (String) -> Unit) -> Unit = { _, _, _ -> },
+    onExportSupportBundle: () -> Unit = {},
     onExportTrace: () -> Unit,
     onImportAndReplayTrace: () -> Unit,
     onClearLogs: () -> Unit,
@@ -206,12 +207,21 @@ fun PacketInspectorScreen(
         }
 
         item {
-            OutlinedButton(
-                onClick = onImportAndReplayTrace,
-                modifier = Modifier.fillMaxWidth().height(40.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
-            ) {
-                Text(strings.traceLoadReplayBtn, color = theme.primaryBright, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = onImportAndReplayTrace,
+                    modifier = Modifier.weight(1f).height(40.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                ) {
+                    Text(strings.traceLoadReplayBtn, color = theme.primaryBright, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                }
+                OutlinedButton(
+                    onClick = onExportSupportBundle,
+                    modifier = Modifier.weight(1f).height(40.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                ) {
+                    Text(strings.supportBundleBtn, color = StatusGreen, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                }
             }
         }
 

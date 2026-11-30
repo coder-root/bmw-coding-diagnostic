@@ -43,6 +43,7 @@ import com.punhanaghayev.bimmerpro.ui.theme.LocalThemeStyle
 
 @Composable
 fun DeveloperInfoScreen(
+    onExportSupportBundle: () -> Unit = {},
     onBack: () -> Unit
 ) {
     val strings = LocalAppStrings.current
@@ -144,6 +145,18 @@ fun DeveloperInfoScreen(
                     }
                     MSportAccentStrip()
                 }
+            }
+        }
+
+        item {
+            com.punhanaghayev.bimmerpro.ui.components.BmwSectionSurface {
+                Text(strings.supportBundleTitle, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text(strings.supportBundleSub, color = theme.textSecondary, fontSize = 11.sp)
+                com.punhanaghayev.bimmerpro.ui.components.BmwOutlinedButton(
+                    text = strings.supportBundleBtn,
+                    onClick = onExportSupportBundle,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
     }

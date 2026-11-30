@@ -555,7 +555,12 @@ class BimmerRepository(
                 val fullEcuTree = BmwEcuAndPidCatalog.allBmwEcus.map { def ->
                     EcuModule(def.address, def.shortName, def.fullName, "Live", "Live", null, CodingCapability.FDL_ONLY, 0, 0)
                 }
-                val customChannels = applySavedLivePidOrder(template.liveChannels)
+                // Zero out live channels on physical vehicle connect so parked/off engines NEVER display fake simulator RPM/Boost
+                val zeroedPhysicalChannels = template.liveChannels.map { ch ->
+                    val initVal = if (ch.id == "batt") batteryVolts else 0.0
+                    ch.copy(currentValue = initVal, history = emptyList())
+                }
+                val customChannels = applySavedLivePidOrder(zeroedPhysicalChannels)
                 val health = OfflineFaultAnalyzer.analyze(emptyList(), customChannels, null, batteryVolts, emptyList())
                 _session.update {
                     it.copy(
@@ -608,9 +613,10 @@ class BimmerRepository(
                 delay(2500L)
                 if (_session.value.connectionState is ConnectionState.Connected && !isReconnecting) {
                     try {
+                        if (_session.value.activeOperation != null) continue
                         udsClient.sendUds(
                             EcuAddress.ZGW_BDC,
-                            UdsCodec.buildTesterPresent(suppressResponse = true),
+                            UdsCodec.buildTesterPresent(suppressResponse = false),
                             "UDS 0x3E Keep-Alive"
                         )
                     } catch (ex: Exception) {
@@ -2466,9 +2472,10 @@ class BimmerRepository(
     }
 
     suspend fun sendTesterPresentKeepAlive() {
+        if (_session.value.activeOperation != null) return
         if (_session.value.connectionState is ConnectionState.Connected && activeTransport !is SimulatorTransportAdapter) {
             runCatching {
-                udsClient.sendUds(EcuAddress.ZGW_BDC, UdsCodec.buildTesterPresent(true), "UDS 0x3E Keep-Alive")
+                udsClient.sendUds(EcuAddress.ZGW_BDC, UdsCodec.buildTesterPresent(false), "UDS 0x3E Keep-Alive")
             }
         }
     }

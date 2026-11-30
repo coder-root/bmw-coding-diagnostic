@@ -103,7 +103,7 @@ class TcpElmStnTransportAdapter(
             sendAtCommand("ATCAF1")
             sendAtCommand("ATAL")
             sendAtCommand("ATAT2")
-            sendAtCommand("ATST64")
+            sendAtCommand("ATST28") // 160ms fast D-CAN timeout for rapid multi-ECU scanning
             // Enable STN2255 ISO-TP long-frame segmentation receive when supported
             if (isStnChip) {
                 sendAtCommand("STCSEGR 1", waitMs = 400)

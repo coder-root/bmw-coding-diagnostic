@@ -84,5 +84,16 @@ class PhysicalUdsParserTest {
         val rawElm = "612 F1 10 14 62 F1 90 57 42 41\n612 F1 21 35 43 33 31 30 34 30\n612 F1 22 44 38 34 32 39 31 30"
         val uds = ElmIsoTpHelper.parseUdsResponse(rawElm)
         assertEquals("WBA5C31040D842910", PhysicalUdsParser.extractVin(uds))
+
+        // Verify exact real-car vLinker ATS0 + ATH1 compact BMW extended response
+        val compactSession = ElmIsoTpHelper.parseUdsResponse("610F1065003003201F4\r>")
+        assertEquals(0x50, compactSession[0].toInt() and 0xFF)
+        assertEquals(0x03, compactSession[1].toInt() and 0xFF)
+
+        // Verify compact ATS0 + ATH1 multi-frame BMW VIN response
+        val compactVin = ElmIsoTpHelper.parseUdsResponse(
+            "612F1101462F190574241\r612F12135433331303430\r612F12244383432393130\r>"
+        )
+        assertEquals("WBA5C31040D842910", PhysicalUdsParser.extractVin(compactVin))
     }
 }

@@ -790,12 +790,12 @@ fun CodingScreen(
                                         )
                                     }
                                 }
-                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     val restoreActive = activeBundleKey == "RESTORE" && stagedPresets.isNotEmpty()
                                     BmwOutlinedButton(
                                         text = if (restoreActive) "✓ $restoreLabel" else restoreLabel,
                                         enabled = voltageSafe,
-                                        modifier = Modifier.weight(1f),
+                                        modifier = Modifier.fillMaxWidth(),
                                         onClick = {
                                             if (restoreActive) {
                                                 activeBundleKey = null
@@ -813,7 +813,7 @@ fun CodingScreen(
                                     BmwOutlinedButton(
                                         text = shareProfileLabel,
                                         enabled = stagedPresets.isNotEmpty(),
-                                        modifier = Modifier.weight(1f),
+                                        modifier = Modifier.fillMaxWidth(),
                                         onClick = {
                                             val json = stagedPresets.entries.joinToString(",", "{", "}") { "\"${it.key}\":${it.value}" }
                                             val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
