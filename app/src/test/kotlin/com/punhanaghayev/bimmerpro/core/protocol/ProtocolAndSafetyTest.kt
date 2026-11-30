@@ -55,12 +55,20 @@ class ProtocolAndSafetyTest {
     }
 
     @Test
-    fun `bmw ecu and pid catalog exposes 28 ecus and 34 unique live pids`() {
-        assertEquals(28, BmwEcuAndPidCatalog.allBmwEcus.size)
-        assertEquals(28, BmwEcuAndPidCatalog.allBmwEcus.map { it.address }.distinct().size)
+    fun `bmw ecu and pid catalog exposes 35 ecus and 34 unique live pids`() {
+        assertEquals(35, BmwEcuAndPidCatalog.allBmwEcus.size)
+        assertEquals(35, BmwEcuAndPidCatalog.allBmwEcus.map { it.address }.distinct().size)
+        assertTrue(BmwEcuAndPidCatalog.allBmwEcus.any { it.address == 0x06 })
+        assertTrue(BmwEcuAndPidCatalog.allBmwEcus.any { it.address == 0x37 })
+        assertTrue(BmwEcuAndPidCatalog.allBmwEcus.any { it.address == 0x3F })
+        assertTrue(BmwEcuAndPidCatalog.allBmwEcus.any { it.address == 0x6D })
 
         assertEquals(34, BmwEcuAndPidCatalog.livePidDefinitions.size)
         assertEquals(34, BmwEcuAndPidCatalog.livePidDefinitions.map { it.id }.distinct().size)
+
+        assertEquals(0x42.toByte(), UdsSessionType.CODING.code)
+        assertTrue(UsbKdcanTransportAdapter.identifyChipFamily(0x10C4).contains("SiLabs"))
+        assertTrue(UsbKdcanTransportAdapter.identifyChipFamily(0x067B).contains("Prolific"))
     }
 
     @Test

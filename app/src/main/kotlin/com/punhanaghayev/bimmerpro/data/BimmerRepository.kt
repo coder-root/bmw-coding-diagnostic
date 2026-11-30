@@ -11,7 +11,9 @@ import com.punhanaghayev.bimmerpro.core.bmw.BmwMotorDidProfiles
 import com.punhanaghayev.bimmerpro.core.bmw.CafdParameter
 import com.punhanaghayev.bimmerpro.core.bmw.CodingBackupSnapshot
 import com.punhanaghayev.bimmerpro.core.bmw.CodingCapability
+import com.punhanaghayev.bimmerpro.core.bmw.CodingGuardStatus
 import com.punhanaghayev.bimmerpro.core.bmw.CodingPreset
+import com.punhanaghayev.bimmerpro.core.bmw.CodingSafetyGuard
 import com.punhanaghayev.bimmerpro.core.bmw.DpfHealthStatus
 import com.punhanaghayev.bimmerpro.core.bmw.DtcFault
 import com.punhanaghayev.bimmerpro.core.bmw.DtcMemoryType
@@ -1129,6 +1131,35 @@ class BimmerRepository(
             return Result.failure(IllegalStateException(PHYSICAL_SAFE_MODE_MSG))
         }
 
+        // Brick-prevention pre-coding guard (FRM EEPROM Dead Sector & HU_NBT 0xD03F RAM/I-Level/FSC)
+        val guardResult = CodingSafetyGuard.evaluatePreCodingSafety(
+            ecuAddress = preset.targetAddress,
+            ecuName = preset.targetEcu,
+            profile = profile,
+            detectedFaults = state.dtcs,
+            fscCertificates = state.fscCertificates,
+            udsClient = udsClient,
+            isSimulator = state.selectedAdapter.isSimulator
+        )
+        if (guardResult.status == CodingGuardStatus.BLOCKED) {
+            _session.update {
+                it.copy(
+                    lastOperationMessage = guardResult.message,
+                    activeOperation = ActiveOperationState(
+                        inProgress = true,
+                        title = "BMW Kodlama Motoru (Easy Mode)",
+                        currentStep = guardResult.title,
+                        details = guardResult.message,
+                        progress = 1f,
+                        isCompleted = true,
+                        isSuccess = false,
+                        errorMessage = guardResult.message
+                    )
+                )
+            }
+            return Result.failure(IllegalStateException(guardResult.message))
+        }
+
         // Create automatic pre-coding backup snapshot
         _session.update {
             it.copy(
@@ -1202,12 +1233,22 @@ class BimmerRepository(
 
         return when (writeResp) {
             is UdsResponse.Positive -> {
+                // BMW Post-Write Verification (0x31 0x01 0x0F01) & Post-Coding Activation (0x31 0x01 0x1031)
+                CodingSafetyGuard.executePostWriteVerificationAndActivation(
+                    ecuAddress = preset.targetAddress,
+                    ecuName = preset.targetEcu,
+                    udsClient = udsClient
+                )
                 val updatedPresets = state.presets.map {
                     if (it.id == presetId) it.copy(currentOptionIndex = newOptionIndex) else it
                 }
                 val updatedBackups = listOf(snapshot) + state.backups
                 backupStorage?.saveBackups(updatedBackups)
-                val successMsg = "${preset.targetEcu} kodlandı (${preset.options[newOptionIndex]}). Yedek alındı."
+                val postNotice = CodingSafetyGuard.getPostCodingNotice(preset.targetAddress, preset.targetEcu)
+                val successMsg = buildString {
+                    append("${preset.targetEcu} kodlandı (${preset.options[newOptionIndex]}). Yedek alındı.")
+                    if (postNotice != null) append(" $postNotice")
+                }
                 _session.update {
                     it.copy(
                         presets = updatedPresets,
@@ -1300,6 +1341,44 @@ class BimmerRepository(
                 )
             }
             return Result.failure(IllegalStateException(PHYSICAL_SAFE_MODE_MSG))
+        }
+
+        // Brick-prevention pre-coding guard (FRM EEPROM Dead Sector & HU_NBT 0xD03F RAM/I-Level/FSC)
+        val guardResult = CodingSafetyGuard.evaluatePreCodingSafety(
+            ecuAddress = param.ecuAddress,
+            ecuName = param.ecuName,
+            profile = profile,
+            detectedFaults = state.dtcs,
+            fscCertificates = state.fscCertificates,
+            udsClient = udsClient,
+            isSimulator = state.selectedAdapter.isSimulator
+        )
+        if (guardResult.status == CodingGuardStatus.BLOCKED) {
+            _session.update {
+                it.copy(
+                    lastOperationMessage = guardResult.message,
+                    activeOperation = ActiveOperationState(
+                        inProgress = true,
+                        title = "BMW Expert CAFD/FDL Motoru",
+                        currentStep = guardResult.title,
+                        details = guardResult.message,
+                        progress = 1f,
+                        isCompleted = true,
+                        isSuccess = false,
+                        errorMessage = guardResult.message
+                    )
+                )
+            }
+            return Result.failure(IllegalStateException(guardResult.message))
+        }
+
+        // Start BMW Coding Session (0x10 0x42)
+        runCatching {
+            udsClient.sendUds(
+                param.ecuAddress,
+                UdsCodec.buildSessionControl(UdsSessionType.CODING),
+                "UDS 0x10 0x42 Coding Session (${param.ecuName})"
+            )
         }
 
         _session.update {
@@ -1433,11 +1512,21 @@ class BimmerRepository(
                     }
                     return Result.failure(IllegalStateException(rollbackMsg))
                 }
+                // BMW Post-Write Verification (0x31 0x01 0x0F01) & Post-Coding Activation (0x31 0x01 0x1031)
+                CodingSafetyGuard.executePostWriteVerificationAndActivation(
+                    ecuAddress = param.ecuAddress,
+                    ecuName = param.ecuName,
+                    udsClient = udsClient
+                )
                 ecuCafdBuffers[param.ecuAddress] = patchedBuffer
                 val updated = state.cafdParameters.map {
                     if (it.id == paramId) it.copy(currentHex = hexStr, selectedOptionLabel = optionLabel) else it
                 }
-                val successMsg = "Expert FDL doğrulandı & yazıldı: ${param.functionName} -> $optionLabel"
+                val postNotice = CodingSafetyGuard.getPostCodingNotice(param.ecuAddress, param.ecuName)
+                val successMsg = buildString {
+                    append("Expert FDL doğrulandı & yazıldı: ${param.functionName} -> $optionLabel")
+                    if (postNotice != null) append(" $postNotice")
+                }
                 _session.update {
                     it.copy(
                         cafdParameters = updated,

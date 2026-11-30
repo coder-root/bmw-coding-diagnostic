@@ -26,7 +26,7 @@ enum class UdsSessionType(val code: Byte) {
     DEFAULT(0x01),
     PROGRAMMING(0x02),
     EXTENDED(0x03),
-    CODING(0x41)
+    CODING(0x42)
 }
 
 enum class UdsNegativeResponseCode(val code: Int, val description: String) {
