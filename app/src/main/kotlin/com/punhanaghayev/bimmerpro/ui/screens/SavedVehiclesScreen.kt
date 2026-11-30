@@ -127,7 +127,14 @@ fun SavedVehiclesScreen(
                         text = {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 com.punhanaghayev.bimmerpro.ui.components.BmwCompactTextField(value = plate, onValueChange = { plate = it.uppercase() }, placeholder = "34 BMW 99 / 99-AA-001")
-                                com.punhanaghayev.bimmerpro.ui.components.BmwCompactTextField(value = customerName, onValueChange = { customerName = it }, placeholder = "Customer Name / Müşteri Adı")
+                                val custNameHint = when (strings.language) {
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Customer Name"
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Kundenname"
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Müştəri Adı"
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Имя клиента"
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Müşteri Adı"
+                                }
+                                com.punhanaghayev.bimmerpro.ui.components.BmwCompactTextField(value = customerName, onValueChange = { customerName = it }, placeholder = custNameHint)
                                 com.punhanaghayev.bimmerpro.ui.components.BmwCompactTextField(value = customerPhone, onValueChange = { customerPhone = it }, placeholder = "+90 / +994 Phone")
                             }
                         },

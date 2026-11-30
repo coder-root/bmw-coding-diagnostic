@@ -128,8 +128,10 @@ fun ServiceScreen(
     var showHistoryDialog by remember { mutableStateOf(false) }
     var editingInjectorCyl by remember { mutableStateOf<Pair<Int, String>?>(null) }
     var showZfResetConfirm by remember { mutableStateOf(false) }
-    var showIbsDetails by remember { mutableStateOf(true) }
-    var showHvDetails by remember { mutableStateOf(true) }
+    var showIbsDetails by remember { mutableStateOf(false) }
+    var showHvDetails by remember { mutableStateOf(false) }
+    var showDpfDetails by remember { mutableStateOf(false) }
+    var showZfDetails by remember { mutableStateOf(false) }
     var selectedServiceEcuGroup by remember { mutableStateOf<String?>(null) }
     val showLabel = when (strings.language) {
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Show"
@@ -823,33 +825,69 @@ fun ServiceScreen(
                 ) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(Icons.Default.Tune, contentDescription = null, tint = sootColor, modifier = Modifier.size(18.dp))
-                            Text(
-                                text = strings.dpfMonitorTitle,
-                                fontWeight = FontWeight.Bold,
-                                color = theme.textPrimary,
-                                fontSize = 13.sp
-                            )
-                        }
-                        Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(if (dpf.isRegenActive) StatusGreen.copy(alpha = 0.2f) else theme.cardElevated)
-                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                                .fillMaxWidth()
+                                .clickable { showDpfDetails = !showDpfDetails },
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = if (dpf.isRegenActive) strings.dpfStatusActive else strings.dpfStatusIdle,
-                                color = if (dpf.isRegenActive) StatusGreen else theme.textSecondary,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                softWrap = false,
-                                maxLines = 1
-                            )
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(Icons.Default.Tune, contentDescription = null, tint = sootColor, modifier = Modifier.size(18.dp))
+                                    Text(
+                                        text = strings.dpfMonitorTitle,
+                                        fontWeight = FontWeight.Bold,
+                                        color = theme.textPrimary,
+                                        fontSize = 13.sp
+                                    )
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(if (dpf.isRegenActive) StatusGreen.copy(alpha = 0.2f) else theme.cardElevated)
+                                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                                ) {
+                                    Text(
+                                        text = if (dpf.isRegenActive) strings.dpfStatusActive else strings.dpfStatusIdle,
+                                        color = if (dpf.isRegenActive) StatusGreen else theme.textSecondary,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        softWrap = false,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(theme.surface)
+                                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = if (showDpfDetails) hideLabel else showLabel,
+                                    color = theme.primaryBright,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Icon(
+                                    imageVector = if (showDpfDetails) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                    contentDescription = null,
+                                    tint = theme.primaryBright,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
                         }
+
+                        com.punhanaghayev.bimmerpro.ui.components.BmwSmoothExpandable(visible = showDpfDetails) {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
 
                         // Soot gauge progress
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -941,6 +979,8 @@ fun ServiceScreen(
                                     }
                                 }
                             )
+                        }
+                            }
                         }
                     }
                 }
@@ -1138,7 +1178,9 @@ fun ServiceScreen(
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { showZfDetails = !showZfDetails },
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -1157,23 +1199,54 @@ fun ServiceScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-                        Spacer(Modifier.width(8.dp))
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(scoreColor.copy(alpha = 0.18f))
-                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        Spacer(Modifier.width(6.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Text(
-                                text = "$overallScore%",
-                                color = scoreColor,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                softWrap = false,
-                                maxLines = 1
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .width(68.dp)
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(scoreColor.copy(alpha = 0.18f))
+                                    .padding(horizontal = 6.dp, vertical = 4.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "$overallScore%",
+                                    color = scoreColor,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    softWrap = false,
+                                    maxLines = 1
+                                )
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(theme.surface)
+                                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = if (showZfDetails) hideLabel else showLabel,
+                                    color = theme.primaryBright,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Icon(
+                                    imageVector = if (showZfDetails) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                    contentDescription = null,
+                                    tint = theme.primaryBright,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
                         }
                     }
+
+                    com.punhanaghayev.bimmerpro.ui.components.BmwSmoothExpandable(visible = showZfDetails) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
 
                     // Oil Temp & Degradation
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -1227,18 +1300,23 @@ fun ServiceScreen(
                                 )
                                 Box(
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(4.dp))
+                                        .width(68.dp)
+                                        .clip(RoundedCornerShape(6.dp))
                                         .background(wearColor.copy(alpha = 0.15f))
-                                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                                        .padding(horizontal = 6.dp, vertical = 3.dp),
+                                    contentAlignment = Alignment.Center
                                 ) {
                                     Text(
                                         text = if (c.wearLevel == com.punhanaghayev.bimmerpro.core.bmw.ClutchWearLevel.OPTIMAL) strings.zfClutchOptimal else strings.zfClutchWarn,
                                         color = wearColor,
                                         fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1
                                     )
                                 }
                             }
+                        }
+                    }
                         }
                     }
                 }

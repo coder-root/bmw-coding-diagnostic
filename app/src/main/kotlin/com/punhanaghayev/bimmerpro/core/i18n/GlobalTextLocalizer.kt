@@ -68,6 +68,89 @@ object GlobalTextLocalizer {
             }
         }
 
+        // Dynamic ViewModel / Repository Snackbar & Notification patterns
+        Regex("""(\d+) / (\d+) kodlama başarıyla uygulandı\.""").find(text)?.let { m ->
+            val ok = m.groupValues[1]; val tot = m.groupValues[2]
+            return when (language) {
+                AppLanguage.EN -> "$ok / $tot coding changes applied successfully."
+                AppLanguage.DE -> "$ok / $tot Codierungen erfolgreich angewendet."
+                AppLanguage.AZ -> "$ok / $tot kodlaşdırma uğurla tətbiq edildi."
+                AppLanguage.RU -> "$ok / $tot кодировок успешно применено."
+                AppLanguage.TR -> text
+            }
+        }
+        Regex("""(.+) hata kodları temizlendi\.""").find(text)?.let { m ->
+            val ecu = m.groupValues[1]
+            return when (language) {
+                AppLanguage.EN -> "$ecu fault codes cleared."
+                AppLanguage.DE -> "$ecu Fehlerspeicher gelöscht."
+                AppLanguage.AZ -> "$ecu xəta kodları təmizləndi."
+                AppLanguage.RU -> "Ошибки $ecu очищены."
+                AppLanguage.TR -> text
+            }
+        }
+        Regex("""FA/VO opsiyonu eklendi: (.+)""").find(text)?.let { m ->
+            val opt = m.groupValues[1]
+            return when (language) {
+                AppLanguage.EN -> "FA/VO option added: $opt"
+                AppLanguage.DE -> "FA/VO-Option hinzugefügt: $opt"
+                AppLanguage.AZ -> "FA/VO opsiyası əlavə edildi: $opt"
+                AppLanguage.RU -> "Опция FA/VO добавлена: $opt"
+                AppLanguage.TR -> text
+            }
+        }
+        Regex("""Trace Playback: (\d+) UDS frame yüklendi\.""").find(text)?.let { m ->
+            val cnt = m.groupValues[1]
+            return when (language) {
+                AppLanguage.EN -> "Trace Playback: $cnt UDS frames loaded."
+                AppLanguage.DE -> "Trace-Wiedergabe: $cnt UDS-Frames geladen."
+                AppLanguage.AZ -> "Trace Oxutma: $cnt UDS çərçivəsi yükləndi."
+                AppLanguage.RU -> "Trace Playback: загружено $cnt UDS-кадров."
+                AppLanguage.TR -> text
+            }
+        }
+        Regex("""(.+) kodlandı \((.+)\)\. Yedek alındı\.(.*)""").find(text)?.let { m ->
+            val ecu = m.groupValues[1]; val opt = localize(m.groupValues[2], language); val tail = m.groupValues[3]
+            val tailLoc = if (tail.isNotBlank()) " " + localize(tail.trim(), language) else ""
+            return when (language) {
+                AppLanguage.EN -> "$ecu coded ($opt). Backup saved.$tailLoc"
+                AppLanguage.DE -> "$ecu codiert ($opt). Backup gespeichert.$tailLoc"
+                AppLanguage.AZ -> "$ecu kodlaşdırıldı ($opt). Ehtiyat nüsxə alındı.$tailLoc"
+                AppLanguage.RU -> "$ecu закодирован ($opt). Резервная копия сохранена.$tailLoc"
+                AppLanguage.TR -> text
+            }
+        }
+        Regex("""Expert FDL doğrulandı & yazıldı: (.+) -> (.+)""").find(text)?.let { m ->
+            val fn = m.groupValues[1]; val v = localize(m.groupValues[2], language)
+            return when (language) {
+                AppLanguage.EN -> "Expert FDL verified & written: $fn -> $v"
+                AppLanguage.DE -> "Experten-FDL geprüft & geschrieben: $fn -> $v"
+                AppLanguage.AZ -> "Expert FDL doğrulandı & yazıldı: $fn -> $v"
+                AppLanguage.RU -> "Expert FDL проверен и записан: $fn -> $v"
+                AppLanguage.TR -> text
+            }
+        }
+        Regex("""(.+) -> (.+) yazıldı \[(.+)\]\.(.*)""").find(text)?.let { m ->
+            val feat = m.groupValues[1]; val ecu = m.groupValues[2]; val hex = m.groupValues[3]
+            return when (language) {
+                AppLanguage.EN -> "$feat -> $ecu written [$hex]."
+                AppLanguage.DE -> "$feat -> $ecu geschrieben [$hex]."
+                AppLanguage.AZ -> "$feat -> $ecu yazıldı [$hex]."
+                AppLanguage.RU -> "$feat -> $ecu записано [$hex]."
+                AppLanguage.TR -> text
+            }
+        }
+        Regex("""ECU Reddi \(NRC ([^)]+)\): (.+)""").find(text)?.let { m ->
+            val nrc = m.groupValues[1]; val desc = m.groupValues[2]
+            return when (language) {
+                AppLanguage.EN -> "ECU Rejected (NRC $nrc): $desc"
+                AppLanguage.DE -> "Steuergerät abgelehnt (NRC $nrc): $desc"
+                AppLanguage.AZ -> "ECU Rəddi (NRC $nrc): $desc"
+                AppLanguage.RU -> "Отказ ЭБУ (NRC $nrc): $desc"
+                AppLanguage.TR -> text
+            }
+        }
+
         // 3. Phrase-based deterministic translation for compound strings
         var result = text
         val replacements = when (language) {
@@ -102,6 +185,60 @@ object GlobalTextLocalizer {
         "Tümü" to "All",
         "Kapalı" to "Off",
         "Açık" to "On",
+        // ViewModel / Repository / CodingSafetyGuard / ModelSupportCatalog notifications & labels
+        "Tüm hata kodları temizlendi." to "All fault codes cleared.",
+        "Kodlama tamamlandı ve yedek oluşturuldu." to "Coding completed and backup saved.",
+        "Expert FDL parametresi yazıldı." to "Expert FDL parameter written.",
+        "Önceki ECU kodlama yedeği geri yüklendi." to "Previous ECU coding backup restored.",
+        "Tam ECU NCD Snapshot kaydedildi." to "Full ECU NCD Snapshot saved.",
+        "Kodlama başarısız" to "Coding failed",
+        "FDL yazma hatası" to "FDL write error",
+        "Araç bağlı değil" to "Vehicle not connected",
+        "BMW Kodlama Motoru (Easy Mode)" to "BMW Coding Engine (Easy Mode)",
+        "BMW Expert CAFD/FDL Motoru" to "BMW Expert CAFD/FDL Engine",
+        "Kodlama Başarıyla Tamamlandı!" to "Coding Completed Successfully!",
+        "Kodlama Başarıyla Tamamlandı & Doğrulandı!" to "Coding Completed & Verified!",
+        "Kodlama Reddedildi" to "Coding Rejected",
+        "Yazma Reddedildi" to "Write Rejected",
+        "Fiziksel Güvenli Mod Kilitli" to "Physical Safe Mode Locked",
+        "Voltaj Yetersiz" to "Insufficient Voltage",
+        "Kodlama Güvenlik Kilidi" to "Coding Safety Lock",
+        "Akü Voltajı ve Güvenlik Doğrulanıyor..." to "Verifying Battery Voltage & Safety...",
+        "Otomatik CAFD Güvenlik Yedeği Alınıyor..." to "Creating Automatic CAFD Safety Backup...",
+        "UDS 0x10 Kodlama Oturumu Başlatılıyor..." to "Starting UDS 0x10 Coding Session...",
+        "UDS 0x2E FDL Parametresi Yazılıyor & Doğrulanıyor..." to "Writing & Verifying UDS 0x2E FDL Parameter...",
+        "UDS 0x22 Mevcut FDL Buffer Okunuyor..." to "Reading Current FDL Buffer (UDS 0x22)...",
+        "CAFD Bitmask Hesaplanıyor & Buffer Yamalanıyor..." to "Calculating CAFD Bitmask & Patching Buffer...",
+        "UDS 0x2E FDL Parametresi Yazılıyor..." to "Writing UDS 0x2E FDL Parameter...",
+        "UDS 0x22 Doğrulama (Verify) Yapılıyor..." to "Verifying Written Byte (UDS 0x22)...",
+        "Geri okunan byte kontrol ediliyor..." to "Checking read-back byte...",
+        "Güvenlik Kalkanı (Salt-Okunur Mod): Fiziksel araçta doğrulanmamış yazma kilitlidir. Developer ekranından kilidi açabilir veya Trace logu alabilirsiniz." to "Safety Shield (Read-Only Mode): Unverified physical writes are locked. Unlock in Settings or capture a Trace log.",
+        "Tam Desteklendi" to "Full Support",
+        "Kısmi (2023+ Secure Coding 2.0)" to "Partial (2023+ Secure Coding 2.0)",
+        "K-Line Donanım Gerekli (2001-2007)" to "K-Line Hardware Required (2001-2007)",
+        "Tam Destek (DoIP ISO 13400)" to "Full Support (DoIP ISO 13400)",
+        "Tam Destek (DoIP ISO 13400 / UDS)" to "Full Support (DoIP ISO 13400 / UDS)",
+        "Tam Destek (ENET HSFZ / UDS ISO 14229)" to "Full Support (ENET HSFZ / UDS ISO 14229)",
+        "Tam Destek (DoIP / ENET HSFZ)" to "Full Support (DoIP / ENET HSFZ)",
+        "Tam Destek (D-CAN / KWP2000)" to "Full Support (D-CAN / KWP2000)",
+        "Tam Destek (UDS CAN / Euro-5 OBD2)" to "Full Support (UDS CAN / Euro-5 OBD2)",
+        "Tam Destek (UDS CAN / 10-Pin -> OBD2 Adaptör)" to "Full Support (UDS CAN / 10-Pin -> OBD2 Adapter)",
+        "Tam Destek (ENET HSFZ / DoIP / UDS — BMW G29 Mimarisi)" to "Full Support (ENET HSFZ / DoIP / UDS — BMW G29 Architecture)",
+        "Kısmi Destek (Secure Coding 2.0)" to "Partial Support (Secure Coding 2.0)",
+        "Kısmi Destek (Secure Coding 2.0 Korumalı)" to "Partial Support (Secure Coding 2.0 Protected)",
+        "Kısmi Destek (MINI OS 9 / Secure Coding 2.0)" to "Partial Support (MINI OS 9 / Secure Coding 2.0)",
+        "Tam FDL + Easy Mode + FA/VO" to "Full FDL + Easy Mode + FA/VO",
+        "Tam FDL + Easy Mode + VO" to "Full FDL + Easy Mode + VO",
+        "Tam FDL & TRC Kodlama (CAS3, FRM2/3, KOMBI)" to "Full FDL & TRC Coding (CAS3, FRM2/3, KOMBI)",
+        "Tam FDL + Easy Mode + FA/VO (BDC, KOMBI, HU_NBT/EVO)" to "Full FDL + Easy Mode + FA/VO (BDC, KOMBI, HU_NBT/EVO)",
+        "Tam FDL + Easy Mode + ASD / Start-Stop / iDrive Kodlama" to "Full FDL + Easy Mode + ASD / Start-Stop / iDrive Coding",
+        "TFT Gösterge, Sport Ekran, Yatış Açısı & LED Kodlama" to "TFT Cluster, Sport Display, Lean Angle & LED Coding",
+        "TFT M-Sport Ekran, Isıtmalı Elcik & Aydınlatma Kodlama" to "TFT M-Sport Display, Heated Grips & Lighting Coding",
+        "TFT Gösterge, Servis Sıfırlama & Aydınlatma Kodlama" to "TFT Cluster, Service Reset & Lighting Coding",
+        "Diagnostik, canlı veriler ve servis rutinleri %100 desteklenir." to "Diagnostics, live data, and service routines are 100% supported.",
+        "MINI OS 9 ve BCP modülleri Secure Coding 2.0 imzası gerektirir." to "MINI OS 9 and BCP modules require Secure Coding 2.0 signatures.",
+        "BMW - i Series (Elektrikli i3, i4, i5, i7, i8, iX, iX1-3)" to "BMW - i Series (Electric i3, i4, i5, i7, i8, iX, iX1-3)",
+        "i Series (Elektrikli i3, i4, i5, i7, i8, iX, iX1-3)" to "i Series (Electric i3, i4, i5, i7, i8, iX, iX1-3)",
         // Complete BmwCodingCatalog Preset Titles, Descriptions & Options (Exact Match - zero partial corruption)
         "Uzunlar Açılınca Sis Farını Kapat" to "Turn Off Fog Lights with High Beams",
         "Uzun far selektöründe sis farlarının otomatik sönmesini sağlar." to "Automatically switches off front fog lights when high beams are activated.",
@@ -390,6 +527,19 @@ object GlobalTextLocalizer {
     private val exactAz = mapOf(
         "BMW Diagnostik Taraması" to "BMW Diaqnostik Skanı",
         "Tarama Başarıyla Tamamlandı!" to "Skan Uğurla Tamamlandı!",
+        "Tüm hata kodları temizlendi." to "Bütün xəta kodları təmizləndi.",
+        "Kodlama tamamlandı ve yedek oluşturuldu." to "Kodlaşdırma tamamlandı və ehtiyat nüsxə yaradıldı.",
+        "Expert FDL parametresi yazıldı." to "Expert FDL parametri yazıldı.",
+        "Önceki ECU kodlama yedeği geri yüklendi." to "Əvvəlki ECU kodlaşdırma ehtiyat nüsxəsi bərpa edildi.",
+        "Tam ECU NCD Snapshot kaydedildi." to "Tam ECU NCD Snapshot yadda saxlanıldı.",
+        "BMW Kodlama Motoru (Easy Mode)" to "BMW Kodlaşdırma Mühərriki (Asan Rejim)",
+        "BMW Expert CAFD/FDL Motoru" to "BMW Expert CAFD/FDL Mühərriki",
+        "Kodlama Başarıyla Tamamlandı!" to "Kodlaşdırma Uğurla Tamamlandı!",
+        "Kodlama Başarıyla Tamamlandı & Doğrulandı!" to "Kodlaşdırma Tamamlandı & Doğrulandı!",
+        "Tam Desteklendi" to "Tam Dəstəklənir",
+        "Kısmi (2023+ Secure Coding 2.0)" to "Qismən (2023+ Secure Coding 2.0)",
+        "K-Line Donanım Gerekli (2001-2007)" to "K-Line Avadanlıq Lazımdır (2001-2007)",
+        "BMW - i Series (Elektrikli i3, i4, i5, i7, i8, iX, iX1-3)" to "BMW - i Series (Elektrikli i3, i4, i5, i7, i8, iX, iX1-3)",
         "Tüm kontrol üniteleri taranıyor..." to "Bütün idarəetmə blokları skan edilir...",
         "Aktif" to "Aktiv",
         "Kayıtlı" to "Yaddaşda",
@@ -467,6 +617,19 @@ object GlobalTextLocalizer {
     private val exactRu = mapOf(
         "BMW Diagnostik Taraması" to "Диагностическое сканирование BMW",
         "Tarama Başarıyla Tamamlandı!" to "Сканирование успешно завершено!",
+        "Tüm hata kodları temizlendi." to "Все коды неисправностей очищены.",
+        "Kodlama tamamlandı ve yedek oluşturuldu." to "Кодирование завершено, резервная копия создана.",
+        "Expert FDL parametresi yazıldı." to "Параметр Expert FDL записан.",
+        "Önceki ECU kodlama yedeği geri yüklendi." to "Предыдущая резервная копия кодировки восстановлена.",
+        "Tam ECU NCD Snapshot kaydedildi." to "Полный снимок ECU NCD сохранён.",
+        "BMW Kodlama Motoru (Easy Mode)" to "Движок кодирования BMW (Простой режим)",
+        "BMW Expert CAFD/FDL Motoru" to "Экспертный движок CAFD/FDL",
+        "Kodlama Başarıyla Tamamlandı!" to "Кодирование успешно завершено!",
+        "Kodlama Başarıyla Tamamlandı & Doğrulandı!" to "Кодирование завершено и проверено!",
+        "Tam Desteklendi" to "Полная поддержка",
+        "Kısmi (2023+ Secure Coding 2.0)" to "Частично (2023+ Secure Coding 2.0)",
+        "K-Line Donanım Gerekli (2001-2007)" to "Требуется K-Line адаптер (2001-2007)",
+        "BMW - i Series (Elektrikli i3, i4, i5, i7, i8, iX, iX1-3)" to "BMW - i Series (Электро i3, i4, i5, i7, i8, iX, iX1-3)",
         "Tüm kontrol üniteleri taranıyor..." to "Сканирование всех блоков управления...",
         "Aktif" to "Активная",
         "Kayıtlı" to "Сохраненная",

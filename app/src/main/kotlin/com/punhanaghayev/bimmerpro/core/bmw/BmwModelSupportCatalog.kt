@@ -16,10 +16,16 @@ data class SupportedBmwModelEntry(
     val codingSummary: String,
     val requiredAdapter: String,
     val limitationNote: String? = null,
-    val howToSupportSolution: String? = null
-)
+    val howToSupportSolution: String? = null,
+    val brand: String = "BMW"
+) {
+    val displayCategoryWithBrand: String
+        get() = if (categoryName.startsWith(brand, ignoreCase = true)) categoryName else "$brand - $categoryName"
+}
 
 object BmwModelSupportCatalog {
+
+    val allBrands: List<String> = listOf("Tümü", "BMW", "MINI", "Toyota", "BMW Motorrad")
 
     val allCategories: List<String> = listOf(
         "Tümü",
@@ -33,7 +39,10 @@ object BmwModelSupportCatalog {
         "8 Series & M8",
         "X Series (X1 - X7, XM)",
         "Z Series (Z4)",
-        "i Series (Elektrikli i3, i4, i5, i7, i8, iX, iX1-3)"
+        "i Series (Elektrikli i3, i4, i5, i7, i8, iX, iX1-3)",
+        "MINI - Cooper / 3-Door / 5-Door / Countryman",
+        "Toyota - GR Supra",
+        "BMW Motorrad - GS / S1000RR / F-Series"
     )
 
     val allModels: List<SupportedBmwModelEntry> = listOf(
@@ -849,8 +858,117 @@ object BmwModelSupportCatalog {
             requiredAdapter = "DoIP Wi-Fi / Ethernet Adaptörü",
             limitationNote = "BDC3 ve MGU üniteleri imza gerektirir.",
             howToSupportSolution = "Diagnostik ve yüksek voltaj batarya analizi tam çalışır."
+        ),
+
+        // ==================== MINI ====================
+        SupportedBmwModelEntry(
+            brand = "MINI",
+            categoryName = "MINI - Cooper / 3-Door / 5-Door / Countryman",
+            chassisCodes = "R55, R56, R57, R60",
+            yearRange = "2006-2013",
+            family = SeriesFamily.E_SERIES,
+            supportLevel = ModelSupportLevel.FULL,
+            diagnosticSummary = "Tam Destek (D-CAN / KWP2000)",
+            codingSummary = "Tam FDL & TRC Kodlama (CAS3, FRM2/3, KOMBI)",
+            requiredAdapter = "K+DCAN USB (OTG) / vLinker BM Wi-Fi"
+        ),
+        SupportedBmwModelEntry(
+            brand = "MINI",
+            categoryName = "MINI - Cooper / 3-Door / 5-Door / Countryman",
+            chassisCodes = "F54, F55, F56, F57",
+            yearRange = "2014-2024",
+            family = SeriesFamily.F_SERIES,
+            supportLevel = ModelSupportLevel.FULL,
+            diagnosticSummary = "Tam Destek (ENET HSFZ / UDS ISO 14229)",
+            codingSummary = "Tam FDL + Easy Mode + FA/VO (BDC, KOMBI, HU_NBT/EVO)",
+            requiredAdapter = "ENET / Wi-Fi ENET / vLinker BM / OBDLink CX"
+        ),
+        SupportedBmwModelEntry(
+            brand = "MINI",
+            categoryName = "MINI - Cooper / 3-Door / 5-Door / Countryman",
+            chassisCodes = "F60 (Countryman)",
+            yearRange = "2017-2023",
+            family = SeriesFamily.F_SERIES,
+            supportLevel = ModelSupportLevel.FULL,
+            diagnosticSummary = "Tam Destek (ENET HSFZ / UDS ISO 14229)",
+            codingSummary = "Tam FDL + Easy Mode + FA/VO",
+            requiredAdapter = "ENET / Wi-Fi ENET / vLinker BM Wi-Fi"
+        ),
+        SupportedBmwModelEntry(
+            brand = "MINI",
+            categoryName = "MINI - Cooper / 3-Door / 5-Door / Countryman",
+            chassisCodes = "U25 (Countryman)",
+            yearRange = "2024+",
+            family = SeriesFamily.G_SERIES,
+            supportLevel = ModelSupportLevel.PARTIAL_SECURE_CODING,
+            diagnosticSummary = "Tam Destek (DoIP ISO 13400)",
+            codingSummary = "Kısmi Destek (MINI OS 9 / Secure Coding 2.0)",
+            requiredAdapter = "DoIP / ENET Wi-Fi Adaptörü",
+            limitationNote = "MINI OS 9 ve BCP modülleri Secure Coding 2.0 imzası gerektirir.",
+            howToSupportSolution = "Diagnostik, canlı veriler ve servis rutinleri %100 desteklenir."
+        ),
+
+        // ==================== TOYOTA GR SUPRA ====================
+        SupportedBmwModelEntry(
+            brand = "Toyota",
+            categoryName = "Toyota - GR Supra",
+            chassisCodes = "J29 (B48 / B58)",
+            yearRange = "2019+",
+            family = SeriesFamily.G_SERIES,
+            supportLevel = ModelSupportLevel.FULL,
+            diagnosticSummary = "Tam Destek (ENET HSFZ / DoIP / UDS — BMW G29 Mimarisi)",
+            codingSummary = "Tam FDL + Easy Mode + ASD / Start-Stop / iDrive Kodlama",
+            requiredAdapter = "ENET / Wi-Fi ENET / MHD Universal / vLinker BM"
+        ),
+
+        // ==================== BMW MOTORRAD ====================
+        SupportedBmwModelEntry(
+            brand = "BMW Motorrad",
+            categoryName = "BMW Motorrad - GS / S1000RR / F-Series",
+            chassisCodes = "K50, K51 (R1200GS / R1250GS)",
+            yearRange = "2013+",
+            family = SeriesFamily.F_SERIES,
+            supportLevel = ModelSupportLevel.FULL,
+            diagnosticSummary = "Tam Destek (UDS CAN / 10-Pin -> OBD2 Adaptör)",
+            codingSummary = "TFT Gösterge, Sport Ekran, Yatış Açısı & LED Kodlama",
+            requiredAdapter = "OBDLink LX/MX+/CX veya UniCarScan + Motorrad Kablo"
+        ),
+        SupportedBmwModelEntry(
+            brand = "BMW Motorrad",
+            categoryName = "BMW Motorrad - GS / S1000RR / F-Series",
+            chassisCodes = "K67 (S1000RR / M1000RR)",
+            yearRange = "2019+",
+            family = SeriesFamily.F_SERIES,
+            supportLevel = ModelSupportLevel.FULL,
+            diagnosticSummary = "Tam Destek (UDS CAN / Euro-5 OBD2)",
+            codingSummary = "TFT M-Sport Ekran, Isıtmalı Elcik & Aydınlatma Kodlama",
+            requiredAdapter = "OBDLink CX/MX+ / UniCarScan / vLinker BT"
+        ),
+        SupportedBmwModelEntry(
+            brand = "BMW Motorrad",
+            categoryName = "BMW Motorrad - GS / S1000RR / F-Series",
+            chassisCodes = "K80, K81 (F750GS / F850GS)",
+            yearRange = "2018+",
+            family = SeriesFamily.F_SERIES,
+            supportLevel = ModelSupportLevel.FULL,
+            diagnosticSummary = "Tam Destek (UDS CAN / Euro-5 OBD2)",
+            codingSummary = "TFT Gösterge, Servis Sıfırlama & Aydınlatma Kodlama",
+            requiredAdapter = "OBDLink CX/MX+ / UniCarScan / vLinker BT"
         )
     )
+
+    fun filterByBrandAndCategory(brand: String, category: String): List<SupportedBmwModelEntry> {
+        return allModels.filter { model ->
+            val brandOk = brand == "Tümü" || model.brand == brand
+            val catOk = category == "Tümü" || model.categoryName == category
+            brandOk && catOk
+        }
+    }
+
+    fun categoriesForBrand(brand: String): List<String> {
+        if (brand == "Tümü") return allCategories
+        return listOf("Tümü") + allModels.filter { it.brand == brand }.map { it.categoryName }.distinct()
+    }
 
     fun filterByCategory(category: String): List<SupportedBmwModelEntry> {
         if (category == "Tümü") return allModels

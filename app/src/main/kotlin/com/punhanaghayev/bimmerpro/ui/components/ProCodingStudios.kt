@@ -446,7 +446,7 @@ fun CustomHexByteDialog(
     val previewBuffer = remember(currentByteInt, parsedByte) {
         val buf = ByteArray(param.byteOffset + 1)
         buf[param.byteOffset] = currentByteInt.toByte()
-        if (isValid && parsedByte != null) {
+        if (parsedByte != null && parsedByte in 0..0xFF) {
             CafdBitmaskEngine.writeMaskedValue(buf, param.byteOffset, param.bitMask, parsedByte)[param.byteOffset].toInt() and 0xFF
         } else currentByteInt
     }

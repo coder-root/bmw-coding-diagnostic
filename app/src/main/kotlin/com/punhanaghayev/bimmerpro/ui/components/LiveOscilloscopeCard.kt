@@ -69,7 +69,7 @@ fun LiveOscilloscopeCard(
 
     val maxSamples = active.maxOfOrNull { it.history.size } ?: 0
     var cursorFraction by remember { mutableFloatStateOf(1f) }
-    var showOscilloscope by remember { mutableStateOf(true) }
+    var showOscilloscope by remember { mutableStateOf(false) }
     val cursorIndex = if (maxSamples > 1) ((maxSamples - 1) * cursorFraction).toInt().coerceIn(0, maxSamples - 1) else 0
     val showLabel = when (strings.language) {
         AppLanguage.EN, AppLanguage.DE -> "Show"

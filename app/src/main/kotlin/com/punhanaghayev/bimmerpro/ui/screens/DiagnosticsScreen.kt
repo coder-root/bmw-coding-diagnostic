@@ -125,9 +125,9 @@ fun DiagnosticsScreen(
         )
     }
     var dtcLookupQuery by remember { mutableStateOf("") }
-    var showOfflineHealth by remember { mutableStateOf(true) }
-    var showRootCause by remember { mutableStateOf(true) }
-    var showMileageCheck by remember { mutableStateOf(true) }
+    var showOfflineHealth by remember { mutableStateOf(false) }
+    var showRootCause by remember { mutableStateOf(false) }
+    var showMileageCheck by remember { mutableStateOf(false) }
     var showEcuSelector by remember { mutableStateOf(false) }
     val allCatalogEcus = remember { com.punhanaghayev.bimmerpro.core.bmw.BmwEcuAndPidCatalog.allBmwEcus }
     var selectedScanEcuAddresses by remember { mutableStateOf(allCatalogEcus.map { it.address }.toSet()) }

@@ -83,7 +83,7 @@ fun EcuTopologyMapCard(
 ) {
     val theme = LocalThemeStyle.current
     val strings = LocalAppStrings.current
-    var expanded by remember { mutableStateOf(true) }
+    var expanded by remember { mutableStateOf(false) }
     var selectedAddress by remember { mutableStateOf<Int?>(null) }
     var isListView by remember { mutableStateOf(false) }
 
