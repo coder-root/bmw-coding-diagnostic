@@ -92,7 +92,7 @@ import com.punhanaghayev.bimmerpro.ui.theme.StatusRed
 @Composable
 fun DiagnosticsScreen(
     session: BimmerSessionState,
-    onRunScan: () -> Unit,
+    onRunScan: (Set<Int>?) -> Unit,
     onClearAllDtcs: () -> Unit,
     onClearEcuDtcs: (Int, String) -> Unit,
     onSendEcuReset: (Int, String, Int) -> Unit,
@@ -119,6 +119,9 @@ fun DiagnosticsScreen(
     var showOfflineHealth by remember { mutableStateOf(true) }
     var showRootCause by remember { mutableStateOf(true) }
     var showMileageCheck by remember { mutableStateOf(true) }
+    var showEcuSelector by remember { mutableStateOf(false) }
+    val allCatalogEcus = remember { com.punhanaghayev.bimmerpro.core.bmw.BmwEcuAndPidCatalog.allBmwEcus }
+    var selectedScanEcuAddresses by remember { mutableStateOf(allCatalogEcus.map { it.address }.toSet()) }
     val showLabel = when (strings.language) {
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Show"
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Göstər"
@@ -254,12 +257,153 @@ fun DiagnosticsScreen(
                 }
             }
 
+            val isAllSelected = selectedScanEcuAddresses.size == allCatalogEcus.size
+            val scanBtnText = if (isAllSelected) {
+                strings.scanAllEcusBtn
+            } else {
+                when (strings.language) {
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Scan Selected ECUs (${selectedScanEcuAddresses.size})"
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Seçilmiş ECU-ları Skan Et (${selectedScanEcuAddresses.size})"
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Сканировать выбранные ЭБУ (${selectedScanEcuAddresses.size})"
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Seçili ECU'ları Tara (${selectedScanEcuAddresses.size})"
+                }
+            }
+            val selectModulesLabel = when (strings.language) {
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Select ECUs to Scan (${selectedScanEcuAddresses.size}/${allCatalogEcus.size})"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Skan ediləcək ECU seçimi (${selectedScanEcuAddresses.size}/${allCatalogEcus.size})"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Выбор ЭБУ для сканирования (${selectedScanEcuAddresses.size}/${allCatalogEcus.size})"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Taranacak ECU Seçimi (${selectedScanEcuAddresses.size}/${allCatalogEcus.size})"
+            }
+            val selectAllLabel = when (strings.language) {
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Select All"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Hamısını Seç"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Выбрать все"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Tümünü Seç"
+            }
+            val engineOnlyLabel = when (strings.language) {
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Engine Only"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Yalnız Mühərrik"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Только двигатель"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Sadece Motor"
+            }
+
             BmwOutlinedButton(
-                text = strings.scanAllEcusBtn,
+                text = scanBtnText,
                 icon = Icons.Default.Refresh,
                 modifier = Modifier.fillMaxWidth(),
-                onClick = onRunScan
+                onClick = { onRunScan(if (isAllSelected) null else selectedScanEcuAddresses) }
             )
+
+            // BimmerTool-style collapsible ECU Checklist (Select All / Engine Only / Individual Modules)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(theme.card)
+                    .border(1.dp, theme.outline, RoundedCornerShape(10.dp))
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showEcuSelector = !showEcuSelector },
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = selectModulesLabel,
+                        color = theme.primaryBright,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Icon(
+                        imageVector = if (showEcuSelector) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                        contentDescription = null,
+                        tint = theme.primaryBright,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                AnimatedVisibility(visible = showEcuSelector) {
+                    Column(
+                        modifier = Modifier.padding(top = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = { selectedScanEcuAddresses = allCatalogEcus.map { it.address }.toSet() },
+                                modifier = Modifier.weight(1f).height(32.dp),
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
+                            ) {
+                                Text(selectAllLabel, fontSize = 11.sp, maxLines = 1)
+                            }
+                            OutlinedButton(
+                                onClick = { selectedScanEcuAddresses = setOf(com.punhanaghayev.bimmerpro.core.bmw.EcuAddress.DME_DDE) },
+                                modifier = Modifier.weight(1f).height(32.dp),
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
+                            ) {
+                                Text(engineOnlyLabel, fontSize = 11.sp, maxLines = 1)
+                            }
+                        }
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 200.dp)
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            allCatalogEcus.forEach { ecuDef ->
+                                val isChecked = ecuDef.address in selectedScanEcuAddresses
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            selectedScanEcuAddresses = if (isChecked && selectedScanEcuAddresses.size > 1) {
+                                                selectedScanEcuAddresses - ecuDef.address
+                                            } else {
+                                                selectedScanEcuAddresses + ecuDef.address
+                                            }
+                                        }
+                                        .padding(vertical = 2.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    androidx.compose.material3.Checkbox(
+                                        checked = isChecked,
+                                        onCheckedChange = { checked ->
+                                            selectedScanEcuAddresses = if (!checked && selectedScanEcuAddresses.size > 1) {
+                                                selectedScanEcuAddresses - ecuDef.address
+                                            } else if (checked) {
+                                                selectedScanEcuAddresses + ecuDef.address
+                                            } else selectedScanEcuAddresses
+                                        },
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = ecuDef.shortName,
+                                        color = theme.textPrimary,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 11.sp,
+                                        modifier = Modifier.width(84.dp),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = GlobalTextLocalizer.localize(ecuDef.fullName, strings.language),
+                                        color = theme.textSecondary,
+                                        fontSize = 11.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         LazyColumn(

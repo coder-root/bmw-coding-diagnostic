@@ -249,8 +249,8 @@ fun GarageScreen(
                                     verticalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     val techRows = listOf(
-                                        strings.chassisLabel to "${profile.chassis.code} (${profile.chassis.family.label})",
-                                        strings.engineLabel to profile.engineCode,
+                                        strings.chassisLabel to "${profile.chassis.code} (${com.punhanaghayev.bimmerpro.core.i18n.GlobalTextLocalizer.localize(profile.chassis.family.label, strings.language)})",
+                                        strings.engineLabel to com.punhanaghayev.bimmerpro.core.i18n.GlobalTextLocalizer.localize(profile.engineCode, strings.language),
                                         strings.currentILevelLabel to profile.iLevel,
                                         strings.factoryILevelLabel to profile.factoryILevel,
                                         strings.mileageLabel to "%,d km".format(profile.odometerKm),

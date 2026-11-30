@@ -726,7 +726,7 @@ fun MainNavigation(
 
                             BimmerTab.DIAGNOSTICS -> DiagnosticsScreen(
                                 session = session,
-                                onRunScan = viewModel::runFullScan,
+                                onRunScan = { selected -> viewModel.runFullScan(selected) },
                                 onClearAllDtcs = viewModel::clearAllDtcs,
                                 onClearEcuDtcs = viewModel::clearEcuDtcs,
                                 onSendEcuReset = viewModel::sendEcuReset,

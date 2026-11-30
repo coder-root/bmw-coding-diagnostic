@@ -126,6 +126,7 @@ fun CodingScreen(
     var categoryDropdownExpanded by remember { mutableStateOf(false) }
     var selectedEasyModule by remember { mutableStateOf<String?>(null) }
     var selectedCafdModule by remember { mutableStateOf<String?>(null) }
+    var selectedCafdSection by remember { mutableStateOf<String?>(null) }
     var newVoCode by remember { mutableStateOf("") }
     var newVoDesc by remember { mutableStateOf("") }
     var pendingPresetDiff by remember { mutableStateOf<Pair<CodingPreset, Int>?>(null) }
@@ -662,6 +663,7 @@ fun CodingScreen(
 
                 1 -> {
                     val showCafdModules = selectedCafdModule == null && searchQuery.isBlank()
+                    val showCafdSections = selectedCafdModule != null && selectedCafdSection == null && searchQuery.isBlank()
                     if (showCafdModules) {
                         val cafdModules = session.cafdParameters.groupBy { it.ecuName }
                         item {
@@ -674,27 +676,94 @@ fun CodingScreen(
                                 moduleName = ecuName,
                                 addressHex = "0x%02X".format(addr),
                                 itemCount = list.size,
-                                onClick = { selectedCafdModule = ecuName }
+                                onClick = {
+                                    selectedCafdModule = ecuName
+                                    selectedCafdSection = null
+                                }
                             )
+                        }
+                    } else if (showCafdSections) {
+                        // BimmerCode / BimmerTool style CAFD Section Tree (3000 HMI, 3001 EXBOX, 3002 AUDIO_TUNER_TRAFFIC, ...)
+                        val moduleParams = session.cafdParameters.filter { it.ecuName == selectedCafdModule }
+                        val sections = moduleParams.groupBy { it.section }
+                        item {
+                            OutlinedButton(
+                                onClick = {
+                                    selectedCafdModule = null
+                                    selectedCafdSection = null
+                                },
+                                modifier = Modifier.height(34.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp)
+                            ) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(14.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("${strings.backToModulesBtn} ($selectedCafdModule)", fontSize = 11.sp, maxLines = 1, softWrap = false)
+                            }
+                        }
+                        items(sections.keys.toList().sorted(), key = { "sec_${selectedCafdModule}_$it" }) { secName ->
+                            val secList = sections[secName].orEmpty()
+                            val cafdFile = secList.firstOrNull()?.cafdFile ?: ""
+                            Card(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { selectedCafdSection = secName },
+                                colors = CardDefaults.cardColors(containerColor = theme.card),
+                                border = BorderStroke(1.dp, theme.outline),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(secName, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                        Text(cafdFile, color = theme.textSecondary, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(theme.primary.copy(alpha = 0.2f))
+                                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                                    ) {
+                                        Text("${secList.size}", color = theme.primaryBright, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                    }
+                                }
+                            }
                         }
                     } else {
                         if (selectedCafdModule != null) {
                             item {
                                 OutlinedButton(
-                                    onClick = { selectedCafdModule = null },
+                                    onClick = {
+                                        if (selectedCafdSection != null) {
+                                            selectedCafdSection = null
+                                        } else {
+                                            selectedCafdModule = null
+                                        }
+                                    },
                                     modifier = Modifier.height(34.dp),
                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp)
                                 ) {
                                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(14.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("${strings.backToModulesBtn} ($selectedCafdModule)", fontSize = 11.sp, maxLines = 1, softWrap = false)
+                                    val backLabel = if (selectedCafdSection != null) {
+                                        "$selectedCafdModule • $selectedCafdSection"
+                                    } else {
+                                        "${strings.backToModulesBtn} ($selectedCafdModule)"
+                                    }
+                                    Text(backLabel, fontSize = 11.sp, maxLines = 1, softWrap = false)
                                 }
                             }
                         }
                         val filtered = session.cafdParameters.filter { param ->
                             (selectedCafdModule == null || param.ecuName == selectedCafdModule) &&
+                                (selectedCafdSection == null || searchQuery.isNotBlank() || param.section == selectedCafdSection) &&
                                 (searchQuery.isBlank() ||
                                     param.functionName.contains(searchQuery, ignoreCase = true) ||
+                                    param.section.contains(searchQuery, ignoreCase = true) ||
                                     param.ecuName.contains(searchQuery, ignoreCase = true) ||
                                     param.cafdFile.contains(searchQuery, ignoreCase = true))
                         }

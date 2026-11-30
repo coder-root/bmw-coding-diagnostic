@@ -26,12 +26,15 @@ object PhysicalUdsParser {
 
     fun extractVin(payload: ByteArray): String? {
         if (payload.isEmpty()) return null
-        // If payload contains UDS positive response header (0x62 DID_HI DID_LO), skip the 3-byte header
-        // so the positive response SID 0x62 ('b') is not confused with the VIN ASCII character 'B'.
-        val data = if (payload.size >= 20 && (payload[0].toInt() and 0xFF) == 0x62) {
-            payload.copyOfRange(3, payload.size)
-        } else {
-            payload
+        val first = payload[0].toInt() and 0xFF
+        val data = when {
+            // UDS 0x62 F1 90 positive response (3-byte header)
+            payload.size >= 20 && first == 0x62 -> payload.copyOfRange(3, payload.size)
+            // OBD-II Mode 09 02 positive response (49 02 01 + 17 ASCII chars)
+            payload.size >= 20 && first == 0x49 && (payload[1].toInt() and 0xFF) == 0x02 -> payload.copyOfRange(3, payload.size)
+            // UdsClient stripped 0x62, leaving [F1, 90, 17 ASCII chars]
+            payload.size >= 19 && first == 0xF1 && (payload[1].toInt() and 0xFF) == 0x90 -> payload.copyOfRange(2, payload.size)
+            else -> payload
         }
         val ascii = String(data, StandardCharsets.US_ASCII)
             .replace(Regex("[^A-Za-z0-9]"), "")
@@ -128,12 +131,36 @@ object PhysicalUdsParser {
     }
 
     fun parseOdometerKm(payload: ByteArray): Int? {
-        if (payload.size < 5) return null
-        // Payload after 2-byte DID: 3-byte big-endian km
-        val km = ((payload[2].toInt() and 0xFF) shl 16) or
-            ((payload[3].toInt() and 0xFF) shl 8) or
-            (payload[4].toInt() and 0xFF)
-        return km.takeIf { it in 1..1_500_000 }
+        if (payload.size < 4) return null
+        val b0 = payload[0].toInt() and 0xFF
+        val b1 = payload[1].toInt() and 0xFF
+        // OBD-II Mode 01 PID A6 (41 A6 A B C D -> 0.1 km resolution) or UDS 0xF4A6
+        if (((b0 == 0x41 && b1 == 0xA6) || (b0 == 0xF4 && b1 == 0xA6)) && payload.size >= 6) {
+            val raw = ((payload[2].toInt() and 0xFF).toLong() shl 24) or
+                ((payload[3].toInt() and 0xFF).toLong() shl 16) or
+                ((payload[4].toInt() and 0xFF).toLong() shl 8) or
+                (payload[5].toInt() and 0xFF).toLong()
+            val km = (raw / 10L).toInt()
+            if (km in 1..1_500_000) return km
+        }
+        // Standard 4-byte big-endian km (after 2-byte DID)
+        if (payload.size >= 6) {
+            val km4 = ((payload[2].toInt() and 0xFF).toLong() shl 24) or
+                ((payload[3].toInt() and 0xFF).toLong() shl 16) or
+                ((payload[4].toInt() and 0xFF).toLong() shl 8) or
+                (payload[5].toInt() and 0xFF).toLong()
+            if (km4 in 1..1_500_000) return km4.toInt()
+        }
+        // Standard BMW 3-byte big-endian km (after 2-byte DID)
+        if (payload.size >= 5) {
+            val km3 = ((payload[2].toInt() and 0xFF) shl 16) or
+                ((payload[3].toInt() and 0xFF) shl 8) or
+                (payload[4].toInt() and 0xFF)
+            if (km3 in 1..1_500_000) return km3
+        }
+        // 2-byte fallback (e.g. OBD-II PID 0x31 distance since codes cleared)
+        val km2 = ((payload[2].toInt() and 0xFF) shl 8) or (payload[3].toInt() and 0xFF)
+        return km2.takeIf { it in 1..1_500_000 }
     }
 
     private val iLevelRegex = Regex("[FEGSI][0-9A-Z]{2,3}-\\d{2}-\\d{2}-\\d{3}")

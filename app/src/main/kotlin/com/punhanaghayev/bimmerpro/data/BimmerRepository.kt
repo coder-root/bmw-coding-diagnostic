@@ -400,21 +400,89 @@ class BimmerRepository(
                     )
                 }
             } else {
-                val extractedVin = (vinResp as? UdsResponse.Positive)
-                    ?.let { PhysicalUdsParser.extractVin(it.payload) }
-                    ?: "WBA_PHYSICAL_VIN"
-                val inferredChassis = PhysicalUdsParser.inferChassisFromVin(extractedVin)
+                // Multi-ECU VIN probing: ZGW (0x10) -> CAS4/FEM (0x40) -> DME (0x12) -> KOMBI (0x60) -> OBD-II Mode 09 02
+                var extractedVin = (vinResp as? UdsResponse.Positive)?.let { PhysicalUdsParser.extractVin(it.payload) }
+                if (extractedVin == null) {
+                    val vinProbeTargets = listOf(
+                        EcuAddress.FEM_CAS to "CAS4/FEM",
+                        EcuAddress.DME_DDE to "DME/DDE",
+                        EcuAddress.KOMBI to "KOMBI"
+                    )
+                    for ((addr, name) in vinProbeTargets) {
+                        val r = runCatching {
+                            udsClient.sendUds(addr, UdsCodec.buildReadDataById(0xF190), "UDS 0x22 Read VIN ($name)")
+                        }.getOrNull() as? UdsResponse.Positive
+                        extractedVin = r?.let { PhysicalUdsParser.extractVin(it.payload) }
+                        if (extractedVin != null) break
+                    }
+                }
+                if (extractedVin == null) {
+                    // Fallback to standard OBD-II Mode 09 PID 02 (VIN) on DME
+                    val obdVin = runCatching {
+                        val raw = HsfzFrame.diagnosticRequest(EcuAddress.DME_DDE, byteArrayOf(0x09, 0x02)).encode()
+                        HsfzFrame.decode(activeTransport.transceive(raw)).payload
+                    }.getOrNull()
+                    extractedVin = obdVin?.let { PhysicalUdsParser.extractVin(it) }
+                }
+                val finalVin = extractedVin ?: "VIN_UNREADABLE"
+                val inferredChassis = PhysicalUdsParser.inferChassisFromVin(finalVin)
                 val vlinkerVoltage = (activeTransport as? TcpElmStnTransportAdapter)?.lastReadVoltage
                     ?: (activeTransport as? ClassicBtObdTransportAdapter)?.lastReadVoltage
                 val udsVoltage = (voltResp as? UdsResponse.Positive)?.payload?.let { p ->
                     if (p.size >= 4) (((p[2].toInt() and 0xFF) shl 8) or (p[3].toInt() and 0xFF)) / 1000.0 else null
                 }
-                val liveILevel = (iLevelResp as? UdsResponse.Positive)
-                    ?.let { PhysicalUdsParser.parseILevel(it.payload) }
-                    ?: "Live Gateway"
-                val liveOdoKm = (odoResp as? UdsResponse.Positive)
-                    ?.let { PhysicalUdsParser.parseOdometerKm(it.payload) }
-                    ?: 0
+
+                // Multi-ECU I-Level probing
+                var liveILevel = (iLevelResp as? UdsResponse.Positive)?.let { PhysicalUdsParser.parseILevel(it.payload) }
+                if (liveILevel == null) {
+                    val iLevel2 = runCatching {
+                        udsClient.sendUds(EcuAddress.FEM_CAS, UdsCodec.buildReadDataById(0xF150), "UDS 0x22 Read CAS/FEM I-Level")
+                    }.getOrNull() as? UdsResponse.Positive
+                    liveILevel = iLevel2?.let { PhysicalUdsParser.parseILevel(it.payload) }
+                }
+                val resolvedILevel = liveILevel ?: "Live Gateway"
+
+                // Multi-ECU Odometer probing: ZGW -> KOMBI (0xD10D / 0x2001) -> CAS/FEM (0xD10D) -> DME (0xF4A6 / OBD 01 A6)
+                val initMileageReadings = mutableListOf<MileageModuleReading>()
+                (odoResp as? UdsResponse.Positive)?.let { PhysicalUdsParser.parseOdometerKm(it.payload) }?.let { km ->
+                    initMileageReadings.add(MileageModuleReading("ZGW / Gateway", km))
+                }
+                val odoProbes = listOf(
+                    Triple(EcuAddress.KOMBI, 0xD10D, "KOMBI"),
+                    Triple(EcuAddress.KOMBI, 0x2001, "KOMBI"),
+                    Triple(EcuAddress.FEM_CAS, 0xD10D, "CAS4 / FEM"),
+                    Triple(EcuAddress.DME_DDE, 0xF4A6, "DME / DDE")
+                )
+                for ((addr, did, label) in odoProbes) {
+                    if (initMileageReadings.any { it.moduleName == label }) continue
+                    val r = runCatching {
+                        udsClient.sendUds(addr, UdsCodec.buildReadDataById(did), "UDS 0x22 Read Odometer ($label)")
+                    }.getOrNull() as? UdsResponse.Positive
+                    val km = r?.let { PhysicalUdsParser.parseOdometerKm(it.payload) }
+                    if (km != null && km > 0) {
+                        initMileageReadings.add(MileageModuleReading(label, km))
+                    }
+                }
+                if (initMileageReadings.isEmpty()) {
+                    val obdOdo = runCatching {
+                        val raw = HsfzFrame.diagnosticRequest(EcuAddress.DME_DDE, byteArrayOf(0x01, 0xA6.toByte())).encode()
+                        HsfzFrame.decode(activeTransport.transceive(raw)).payload
+                    }.getOrNull()
+                    obdOdo?.let { PhysicalUdsParser.parseOdometerKm(it) }?.let { km ->
+                        initMileageReadings.add(MileageModuleReading("DME / OBD-II", km))
+                    }
+                }
+                val liveOdoKm = initMileageReadings.firstOrNull()?.mileageKm ?: 0
+
+                // Probe DME SW / Variant for engine identification
+                val dmeSw = runCatching {
+                    val r = udsClient.sendUds(EcuAddress.DME_DDE, UdsCodec.buildReadDataById(0xF195), "UDS 0x22 DME SW")
+                    (r as? UdsResponse.Positive)?.let { PhysicalUdsParser.parseSoftwareVersion(it.payload) }
+                }.getOrNull()
+                val detectedEngine = dmeSw?.let {
+                    EcuVariantResolver.resolveVariant(EcuAddress.DME_DDE, inferredChassis, it)
+                } ?: "Physical OBD / UDS"
+
                 val batteryVolts = vlinkerVoltage ?: udsVoltage ?: 12.6
                 val template = BmwSimulatorCatalog.buildBundle(
                     when (inferredChassis) {
@@ -428,21 +496,33 @@ class BimmerRepository(
                         else -> AdapterType.SIMULATOR_F10
                     }
                 )
+                val maxDiffKm = if (initMileageReadings.size >= 2) {
+                    initMileageReadings.maxOf { it.mileageKm } - initMileageReadings.minOf { it.mileageKm }
+                } else 0
+                val initTamperStatus = when {
+                    maxDiffKm > 250 -> TamperStatus.SUSPICIOUS_MISMATCH
+                    maxDiffKm > 20 -> TamperStatus.MINOR_DRIFT
+                    else -> TamperStatus.VERIFIED
+                }
                 val physicalProfile = VehicleProfile(
-                    vin = extractedVin,
+                    vin = finalVin,
                     chassis = inferredChassis,
                     modelDisplayName = "BMW ${inferredChassis.code} (${adapterType.displayName})",
-                    engineCode = "Fiziksel OBD/UDS Bağlantısı",
+                    engineCode = detectedEngine,
                     productionYear = 2015,
-                    iLevel = liveILevel,
+                    iLevel = resolvedILevel,
                     batteryVoltage = batteryVolts,
                     odometerKm = liveOdoKm,
                     faOptions = listOf(VehicleOrderOption("LIVE", "Canlı ECU Okuması Aktif")),
                     mileageVerification = MileageVerificationResult(
-                        readings = listOf(MileageModuleReading("ZGW / Gateway", liveOdoKm)),
-                        maxDifferenceKm = 0,
-                        status = TamperStatus.VERIFIED,
-                        summary = "Fiziksel araç bağlı — tam modül & KM doğrulaması için Diagnostik -> Tüm ECU Tara çalıştırın."
+                        readings = initMileageReadings.ifEmpty { listOf(MileageModuleReading("ZGW / Gateway", liveOdoKm)) },
+                        maxDifferenceKm = maxDiffKm,
+                        status = initTamperStatus,
+                        summary = if (initMileageReadings.isNotEmpty()) {
+                            "Tüm ${initMileageReadings.size} modül doğrulandı (±$maxDiffKm km)."
+                        } else {
+                            "Fiziksel araç bağlı — tam modül & KM doğrulaması için Diagnostik -> Tüm ECU Tara çalıştırın."
+                        }
                     )
                 )
                 val savedList = saveConnectedVehicle(physicalProfile, adapterType)
@@ -479,7 +559,7 @@ class BimmerRepository(
                         engineDidProfile = BmwMotorDidProfiles.detectProfile(physicalProfile.engineCode, inferredChassis, fullEcuTree),
                         isPhysicalSafeMode = true,
                         savedVehicles = savedList,
-                        lastOperationMessage = "Fiziksel Salt-Okunur Güvenli Mod: $extractedVin (%.1f V)".format(batteryVolts)
+                        lastOperationMessage = "Fiziksel Salt-Okunur Güvenli Mod: $finalVin (%.1f V)".format(batteryVolts)
                     )
                 }
             }
@@ -585,8 +665,23 @@ class BimmerRepository(
         }
     }
 
-    suspend fun runFullVehicleScan() {
-        val ecus = _session.value.ecus
+    suspend fun runFullVehicleScan(selectedAddresses: Set<Int>? = null) {
+        val baseEcus = _session.value.ecus.ifEmpty {
+            BmwEcuAndPidCatalog.allBmwEcus.map { def ->
+                EcuModule(def.address, def.shortName, def.fullName, "Live", "Live", null, CodingCapability.FDL_ONLY, 0, 0)
+            }
+        }
+        val ecus = if (selectedAddresses.isNullOrEmpty()) {
+            baseEcus
+        } else {
+            val filtered = baseEcus.filter { it.address in selectedAddresses }
+            val missingDefs = BmwEcuAndPidCatalog.allBmwEcus.filter { def ->
+                def.address in selectedAddresses && filtered.none { it.address == def.address }
+            }.map { def ->
+                EcuModule(def.address, def.shortName, def.fullName, "Live", "Live", null, CodingCapability.FDL_ONLY, 0, 0)
+            }
+            (filtered + missingDefs).ifEmpty { baseEcus }
+        }
         if (ecus.isEmpty()) return
 
         _session.update {
@@ -782,11 +877,12 @@ class BimmerRepository(
                                 shadowDtcCount = kwpDtcs.count { it.severity == com.punhanaghayev.bimmerpro.core.bmw.DtcSeverity.SHADOW }
                             )
                         )
-                    } else if (ecu.address == EcuAddress.ZGW_BDC || ecu.address == EcuAddress.DME_DDE) {
-                        updatedEcus.add(ecu)
+                    } else {
+                        // Keep all queried BMW ECUs visible (showing link error / asleep state instead of hiding them)
+                        updatedEcus.add(ecu.copy(softwareVersion = "No response (asleep/not equipped)"))
                     }
-                } else if (ecu.address == EcuAddress.ZGW_BDC || ecu.address == EcuAddress.DME_DDE) {
-                    updatedEcus.add(ecu)
+                } else {
+                    updatedEcus.add(ecu.copy(softwareVersion = "No response (asleep/not equipped)"))
                 }
             }
         }

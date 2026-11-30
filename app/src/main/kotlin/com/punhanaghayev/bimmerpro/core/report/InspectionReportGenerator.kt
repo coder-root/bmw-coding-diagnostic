@@ -138,21 +138,241 @@ object InspectionReportGenerator {
 
         var y1 = 100f
 
-        // 1. Vehicle Identity
+        val isDieselVehicle = run {
+            val e = "${profile.engineCode} ${profile.modelDisplayName}".uppercase()
+            e.contains("DDE") || e.contains("DIESEL") || e.contains("N47") || e.contains("B47") ||
+                e.contains("N57") || e.contains("B57") || e.contains("M47") || e.contains("M57") ||
+                Regex("\\b[1-8][0-9]{2}D\\b").containsMatchIn(e)
+        }
+        val isEvOrHybridVehicle = run {
+            val m = "${profile.chassis.code} ${profile.engineCode} ${profile.modelDisplayName}".uppercase()
+            profile.chassis.family == com.punhanaghayev.bimmerpro.core.bmw.SeriesFamily.I_SERIES ||
+                m.contains("HYBRID") || m.contains("PHEV") || m.contains("ELECTRIC") || m.contains("EDRV") ||
+                Regex("\\b(I3|I4|I5|I7|IX|IX1|IX2|IX3|XM|[1-8][0-9]{2}E)\\b").containsMatchIn(m)
+        }
+        val hasPage3 = (offlineReport?.rootCauseCorrelations?.isNotEmpty() == true) ||
+            comparativeDiff != null ||
+            fscCertificates.isNotEmpty()
+        val totalPages = if (hasPage3) 3 else 2
+
+        val t = object {
+            val engineHours = when (language) {
+                AppLanguage.EN -> "Engine Hours"
+                AppLanguage.AZ -> "Mühərrik Saatı"
+                AppLanguage.RU -> "Моточасы"
+                AppLanguage.TR -> "Motor Çalışma Saati"
+            }
+            val soc = when (language) {
+                AppLanguage.EN -> "State of Charge (SOC)"
+                AppLanguage.AZ -> "Şarj Səviyyəsi (SOC)"
+                AppLanguage.RU -> "Уровень заряда (SOC)"
+                AppLanguage.TR -> "Şarj Durumu (SOC)"
+            }
+            val soh = when (language) {
+                AppLanguage.EN -> "Battery Health (SOH)"
+                AppLanguage.AZ -> "Batareya Sağlamlığı (SOH)"
+                AppLanguage.RU -> "Состояние АКБ (SOH)"
+                AppLanguage.TR -> "Akü Sağlığı (SOH)"
+            }
+            val capacity = when (language) {
+                AppLanguage.EN -> "Capacity"
+                AppLanguage.AZ -> "Tutum"
+                AppLanguage.RU -> "Емкость"
+                AppLanguage.TR -> "Kapasite"
+            }
+            val leadAcid = when (language) {
+                AppLanguage.EN -> "Lead-Acid"
+                AppLanguage.AZ -> "Qurğuşun-Turşu"
+                AppLanguage.RU -> "Свинцово-кисл."
+                AppLanguage.TR -> "Sulu"
+            }
+            val trend5Day = when (language) {
+                AppLanguage.EN -> "5-Day Charge Trend"
+                AppLanguage.AZ -> "Son 5 Gün Şarj Trendi"
+                AppLanguage.RU -> "Тренд заряда за 5 дней"
+                AppLanguage.TR -> "Son 5 Gün Şarj Trendi"
+            }
+            val battNominal = when (language) {
+                AppLanguage.EN -> "Battery Voltage: %.1f V (IBS telemetry nominal)"
+                AppLanguage.AZ -> "Batareya Gərginliyi: %.1f V (IBS telemetriyası normal)"
+                AppLanguage.RU -> "Напряжение АКБ: %.1f V (телеметрия IBS в норме)"
+                AppLanguage.TR -> "Akü Voltajı: %.1f V (IBS telemetrisi nominal)"
+            }
+            val hvLineFmt = when (language) {
+                AppLanguage.EN -> "HV Battery SOH: %.1f%% | Net/Gross: %.1f/%.1f kWh | 96-Cell Delta: %d mV | Insulation: %d kOhm"
+                AppLanguage.AZ -> "HV Batareya SOH: %.1f%% | Tutum: %.1f/%.1f kWh | 96-Hüceyrə Delta: %d mV | İzolyasiya: %d kOhm"
+                AppLanguage.RU -> "ВВ батарея SOH: %.1f%% | Емкость: %.1f/%.1f кВт·ч | Дельта 96 ячеек: %d мВ | Изоляция: %d кОм"
+                AppLanguage.TR -> "HV Batarya SOH: %%%.1f | Kapasite: %.1f/%.1f kWh | 96-Hücre Delta: %d mV | İzolasyon: %d kOhm"
+            }
+            val dpfSootFmt = when (language) {
+                AppLanguage.EN -> "Soot Mass: %.1f g (Limit: 45g)  |  Ash Mass: %.1f g"
+                AppLanguage.AZ -> "Qurum Kütləsi: %.1f g (Limit: 45g)  |  Kül Kütləsi: %.1f g"
+                AppLanguage.RU -> "Масса сажи: %.1f г (Лимит: 45г)  |  Масса золы: %.1f г"
+                AppLanguage.TR -> "Kurum Kütlesi: %.1f g (Limit: 45g)  |  Kül Kütlesi: %.1f g"
+            }
+            val dpfBackpressureFmt = when (language) {
+                AppLanguage.EN -> "Backpressure: %.1f mbar"
+                AppLanguage.AZ -> "Əks Təzyiq: %.1f mbar"
+                AppLanguage.RU -> "Противодавление: %.1f мбар"
+                AppLanguage.TR -> "Egzoz Geri Basıncı: %.1f mbar"
+            }
+            val dpfRegenFmt = when (language) {
+                AppLanguage.EN -> "Last Regeneration: %,d km ago (%s)  |  Pre-DPF Temp: %d°C"
+                AppLanguage.AZ -> "Son Regenerasiya: %,d km əvvəl (%s)  |  Temperatur: %d°C"
+                AppLanguage.RU -> "Последняя регенерация: %,d км назад (%s)  |  Темп.: %d°C"
+                AppLanguage.TR -> "Son Rejenerasyon: %,d km önce (%s)  |  Sıcaklık: %d°C"
+            }
+            val dpfNotEquipped = when (language) {
+                AppLanguage.EN -> "Petrol / Non-Diesel powertrain — DPF system not equipped."
+                AppLanguage.AZ -> "Benzin / Qeyri-dizel mühərrik — DPF sistemi mövcud deyil."
+                AppLanguage.RU -> "Бензиновый / недизельный двигатель — сажевый фильтр DPF отсутствует."
+                AppLanguage.TR -> "Benzinli / Katalitik Konvertörlü sistem — DPF bulunmamaktadır."
+            }
+            val zfOverallFmt = when (language) {
+                AppLanguage.EN -> "Overall Gearbox Health: %d%%   |   Oil Temp: %d°C"
+                AppLanguage.AZ -> "Ümumi Sürətlər Qutusu Sağlamlığı: %d%%   |   Yağ Temp.: %d°C"
+                AppLanguage.RU -> "Состояние АКПП: %d%%   |   Темп. масла: %d°C"
+                AppLanguage.TR -> "Genel Şanzıman Durumu: %d%%   |   Yağ Sıcaklığı: %d°C"
+            }
+            val zfFluidFmt = when (language) {
+                AppLanguage.EN -> "Fluid Condition: %d%%"
+                AppLanguage.AZ -> "Yağ Vəziyyəti: %d%%"
+                AppLanguage.RU -> "Состояние масла: %d%%"
+                AppLanguage.TR -> "Yağ Kondisyonu: %d%%"
+            }
+            val zfNominal = when (language) {
+                AppLanguage.EN -> "Transmission clutch adaptations are within nominal factory tolerances."
+                AppLanguage.AZ -> "Sürətlər qutusu adaptasiya göstəriciləri zavod normaları daxilindədir."
+                AppLanguage.RU -> "Адаптации сцеплений АКПП находятся в пределах заводских допусков."
+                AppLanguage.TR -> "Şanzıman adaptasyon verileri nominal tolerans aralığındadır."
+            }
+            val page2Header = when (language) {
+                AppLanguage.EN -> "BMW Expert PRO — Fault Codes, Service History & Equipment (Page 2)"
+                AppLanguage.AZ -> "BMW Expert PRO — Xəta Kodları, Servis Tarixçəsi & Avadanlıq (Səhifə 2)"
+                AppLanguage.RU -> "BMW Expert PRO — Ошибки, история ТО и комплектация (Страница 2)"
+                AppLanguage.TR -> "BMW Expert PRO — Arıza Kayıtları, Servis Geçmişi & Donanım (Sayfa 2)"
+            }
+            val page2Footer = when (language) {
+                AppLanguage.EN -> "BMW Expert PRO — Page 2/$totalPages — Generated per ISO 14229 / ISO 13400 standards."
+                AppLanguage.AZ -> "BMW Expert PRO — Səhifə 2/$totalPages — ISO 14229 / ISO 13400 standartları əsasında."
+                AppLanguage.RU -> "BMW Expert PRO — Стр. 2/$totalPages — Сформировано по стандартам ISO 14229 / ISO 13400."
+                AppLanguage.TR -> "BMW Expert PRO — Sayfa 2/$totalPages — Bu rapor ISO 14229 / ISO 13400 standartlarına göre üretilmiştir."
+            }
+            val sec9FaVo = when (language) {
+                AppLanguage.EN -> "9. VEHICLE EQUIPMENT & OPTIONS (FA/VO)"
+                AppLanguage.AZ -> "9. AVTOMOBİL AVADANLIĞI VƏ OPSİYALARI (FA/VO)"
+                AppLanguage.RU -> "9. КОМПЛЕКТАЦИЯ И ОПЦИИ АВТОМОБИЛЯ (FA/VO)"
+                AppLanguage.TR -> "9. ARAÇ DONANIM VE OPSİYON LİSTESİ (FA/VO)"
+            }
+            val repeatLabel = when (language) {
+                AppLanguage.EN -> "Count"
+                AppLanguage.AZ -> "Təkrar"
+                AppLanguage.RU -> "Повторов"
+                AppLanguage.TR -> "Tekrar"
+            }
+            val page3Header = when (language) {
+                AppLanguage.EN -> "BMW Expert PRO — Root-Cause Correlation, Comparative Diff & FSC (Page 3)"
+                AppLanguage.AZ -> "BMW Expert PRO — Kök-Səbəb Korrelyasiyası, Müqayisəli Fərq & FSC (Səhifə 3)"
+                AppLanguage.RU -> "BMW Expert PRO — Корреляция ошибок, сравнение и сертификаты FSC (Страница 3)"
+                AppLanguage.TR -> "BMW Expert PRO — Kök-Neden Korelasyonu, Kıyaslamalı Ekspertiz & FSC (Sayfa 3)"
+            }
+            val sec10RootCause = when (language) {
+                AppLanguage.EN -> "10. ROOT-CAUSE MULTI-FAULT CORRELATION"
+                AppLanguage.AZ -> "10. KÖK-SƏBƏB ÇOXLU XƏTA KORRELYASİYASI"
+                AppLanguage.RU -> "10. КОРРЕЛЯЦИЯ ПЕРВОПРИЧИН НЕИСПРАВНОСТЕЙ"
+                AppLanguage.TR -> "10. KÖK-NEDEN ÇOKLU ARIZA KORELASYONU"
+            }
+            val findingsWord = when (language) {
+                AppLanguage.EN -> "Findings"
+                AppLanguage.AZ -> "Tapıntı"
+                AppLanguage.RU -> "Найдено"
+                AppLanguage.TR -> "Bulgu"
+            }
+            val noCorrelation = when (language) {
+                AppLanguage.EN -> "No cascading multi-module fault correlations detected."
+                AppLanguage.AZ -> "Çoxlu modullar arasında zəncirvari xəta korrelyasiyası aşkarlanmadı."
+                AppLanguage.RU -> "Каскадных корреляций ошибок между модулями не обнаружено."
+                AppLanguage.TR -> "Çoklu modüller arasında zincirleme arıza korelasyonu tespit edilmedi."
+            }
+            val summaryPrefix = when (language) {
+                AppLanguage.EN -> "Summary"
+                AppLanguage.AZ -> "Xülasə"
+                AppLanguage.RU -> "Сводка"
+                AppLanguage.TR -> "Özet"
+            }
+            val actionPrefix = when (language) {
+                AppLanguage.EN -> "Recommended Action"
+                AppLanguage.AZ -> "Tövsiyə"
+                AppLanguage.RU -> "Рекомендация"
+                AppLanguage.TR -> "Öneri"
+            }
+            val sec11Comp = when (language) {
+                AppLanguage.EN -> "11. COMPARATIVE INSPECTION DIFF (VS. PREVIOUS SCAN)"
+                AppLanguage.AZ -> "11. MÜQAYİSƏLİ EKSPERTİZ FƏRQİ (ƏVVƏLKİ SKANLA)"
+                AppLanguage.RU -> "11. СРАВНИТЕЛЬНЫЙ ОТЧЕТ (С ПРЕДЫДУЩИМ СКАНИРОВАНИЕМ)"
+                AppLanguage.TR -> "11. KIYASLAMALI EKSPERTİZ FARKI (ÖNCEKİ TARAMA İLE KARŞILAŞTIRMA)"
+            }
+            val singleScanNote = when (language) {
+                AppLanguage.EN -> "Only a single scan record exists for this VIN; diff will compute on next scan."
+                AppLanguage.AZ -> "Bu VIN üçün yalnız bir skan qeydi mövcuddur; növbəti skanda fərq hesablanacaq."
+                AppLanguage.RU -> "Для этого VIN есть только одна запись сканирования; разница появится после следующего."
+                AppLanguage.TR -> "Bu VIN için yalnızca tek tarama kaydı mevcut; sonraki taramada fark hesaplanır."
+            }
+            val periodLabel = when (language) {
+                AppLanguage.EN -> "Period"
+                AppLanguage.AZ -> "Dövr"
+                AppLanguage.RU -> "Период"
+                AppLanguage.TR -> "Dönem"
+            }
+            val compMetricsFmt = when (language) {
+                AppLanguage.EN -> "Mileage Delta: %+d km   |   Health Score Delta: %+d pts   |   I-Level Changed: %s"
+                AppLanguage.AZ -> "Yürüş Fərqi: %+d km   |   Sağlamlıq Skoru Fərqi: %+d bal   |   I-Level Dəyişikliyi: %s"
+                AppLanguage.RU -> "Разница пробега: %+d км   |   Изменение оценки: %+d б.   |   Изменение I-Level: %s"
+                AppLanguage.TR -> "Kilometre Farkı: %+d km   |   Sağlık Skoru Değişimi: %+d puan   |   I-Level Değişimi: %s"
+            }
+            val yesWord = when (language) {
+                AppLanguage.EN -> "YES"
+                AppLanguage.AZ -> "BƏLİ"
+                AppLanguage.RU -> "ДА"
+                AppLanguage.TR -> "EVET"
+            }
+            val noWord = when (language) {
+                AppLanguage.EN -> "No"
+                AppLanguage.AZ -> "Xeyr"
+                AppLanguage.RU -> "Нет"
+                AppLanguage.TR -> "Hayır"
+            }
+            val newDtcsLabel = when (language) {
+                AppLanguage.EN -> "Newly Appeared DTCs"
+                AppLanguage.AZ -> "Yeni Yaranan DTC-lər"
+                AppLanguage.RU -> "Новые ошибки DTC"
+                AppLanguage.TR -> "Yeni Ortaya Çıkan DTC'ler"
+            }
+            val resolvedDtcsLabel = when (language) {
+                AppLanguage.EN -> "Resolved DTCs"
+                AppLanguage.AZ -> "Həll Olunmuş DTC-lər"
+                AppLanguage.RU -> "Устраненные ошибки DTC"
+                AppLanguage.TR -> "Çözülen DTC'ler"
+            }
+        }
+
+        // 1. Vehicle Identity (clean non-overlapping rows)
         canvas1.drawText(labels.sec1Identity, 32f, y1, sectionPaint)
         y1 += 16f
-        canvas1.drawText("${labels.modelLabel}: ${profile.modelDisplayName} (${profile.chassis.code})", 32f, y1, boldBodyPaint)
-        canvas1.drawText("${labels.engineLabel}: ${profile.engineCode}", 330f, y1, bodyPaint)
+        canvas1.drawText("${labels.modelLabel}: ${profile.modelDisplayName}", 32f, y1, boldBodyPaint)
+        canvas1.drawText("${labels.engineLabel}: ${loc(profile.engineCode)}", 340f, y1, bodyPaint)
         y1 += 14f
         canvas1.drawText("${labels.iLevelCurrentLabel}: ${profile.iLevel}", 32f, y1, bodyPaint)
-        canvas1.drawText("${labels.iLevelFactoryLabel}: ${profile.factoryILevel}", 330f, y1, bodyPaint)
+        canvas1.drawText("${labels.iLevelFactoryLabel}: ${profile.factoryILevel}", 340f, y1, bodyPaint)
         y1 += 14f
         canvas1.drawText("${labels.productionLabel}: ${profile.typeCode} • ${profile.productionDate}", 32f, y1, bodyPaint)
-        canvas1.drawText("${labels.batteryVoltageLabel}: %.1f V".format(profile.batteryVoltage), 330f, y1, bodyPaint)
+        canvas1.drawText("${labels.odometerLabel}: %,d km".format(profile.odometerKm), 340f, y1, boldBodyPaint)
+        y1 += 14f
+        canvas1.drawText("${labels.batteryVoltageLabel}: %.1f V".format(profile.batteryVoltage), 32f, y1, bodyPaint)
+        canvas1.drawText("Chassis: ${profile.chassis.code} (${loc(profile.chassis.family.label)})", 340f, y1, bodyPaint)
         y1 += 14f
         canvas1.drawText("${labels.paintUpholsteryLabel}: ${profile.paintCode} / ${profile.upholsteryCode}", 32f, y1, bodyPaint)
-        canvas1.drawText("${labels.odometerLabel}: %,d km".format(profile.odometerKm), 330f, y1, boldBodyPaint)
-        y1 += 22f
+        y1 += 20f
 
         canvas1.drawLine(32f, y1 - 8f, 563f, y1 - 8f, dividerPaint)
 
@@ -161,54 +381,61 @@ object InspectionReportGenerator {
         y1 += 16f
         canvas1.drawText("${labels.statusLabel}: ${loc(profile.mileageVerification.status.label)}", 32f, y1, alertPaint)
         y1 += 14f
-        canvas1.drawText(loc(profile.mileageVerification.summary), 32f, y1, bodyPaint)
+        val appStrings = com.punhanaghayev.bimmerpro.core.i18n.AppLocalization.stringsFor(language)
+        canvas1.drawText(profile.mileageVerification.localizedSummary(appStrings), 32f, y1, bodyPaint)
         y1 += 15f
         profile.mileageVerification.readings.forEach { r ->
-            val hours = r.engineHours?.let { "  (Motor Çalışma Saati: $it h)" } ?: ""
-            canvas1.drawText("• ${r.moduleName}: %,d km%s".format(r.mileageKm, hours), 44f, y1, bodyPaint)
+            val hours = r.engineHours?.let { "  (${t.engineHours}: $it h)" } ?: ""
+            canvas1.drawText("• ${r.localizedModuleName(appStrings)}: %,d km%s".format(r.mileageKm, hours), 44f, y1, bodyPaint)
             y1 += 13f
         }
-        y1 += 14f
+        y1 += 12f
 
         canvas1.drawLine(32f, y1 - 8f, 563f, y1 - 8f, dividerPaint)
 
-        // 3. IBS Battery Health
+        // 3. IBS Battery Health (and HV only for EV/Hybrid)
         canvas1.drawText(labels.sec3Battery, 32f, y1, sectionPaint)
         y1 += 16f
         val ibs = ibsHealth
         if (ibs != null) {
             val soc = ibs.stateOfChargePercent
             val soh = ibs.stateOfHealthPercent
-            canvas1.drawText("Şarj Durumu (SOC): $soc%   |   Akü Sağlığı (SOH): $soh%", 32f, y1, boldBodyPaint)
-            canvas1.drawText("Kapasite: ${ibs.capacityAh} Ah (" + (if (ibs.isAgm) "AGM" else "Sulu") + ")", 330f, y1, bodyPaint)
+            canvas1.drawText("${t.soc}: $soc%   |   ${t.soh}: $soh%", 32f, y1, boldBodyPaint)
+            canvas1.drawText("${t.capacity}: ${ibs.capacityAh} Ah (" + (if (ibs.isAgm) "AGM" else t.leadAcid) + ")", 355f, y1, bodyPaint)
             y1 += 14f
-            canvas1.drawText("Son 5 Gün Şarj Trendi: ${ibs.last5DaysSoc.joinToString("% -> ") { it.toString() }}%", 32f, y1, bodyPaint)
+            canvas1.drawText("${t.trend5Day}: ${ibs.last5DaysSoc.joinToString("% -> ") { it.toString() }}%", 32f, y1, bodyPaint)
         } else {
-            canvas1.drawText("Akü Voltajı: %.1f V (IBS telemetrisi nominal)".format(profile.batteryVoltage), 32f, y1, bodyPaint)
+            canvas1.drawText(t.battNominal.format(profile.batteryVoltage), 32f, y1, bodyPaint)
         }
-        if (hvBatteryHealth != null) {
+        if (isEvOrHybridVehicle && hvBatteryHealth != null) {
             y1 += 14f
-            val hvLine = "HV Batarya SOH: %${hvBatteryHealth.stateOfHealthPercent} | Kapasite: ${hvBatteryHealth.netAvailableCapacityKwh}/${hvBatteryHealth.grossCapacityKwh} kWh | 96-Hücre Delta: ${hvBatteryHealth.cellDeltaMv} mV | İzolasyon: ${hvBatteryHealth.insulationResistanceKOhm} kOhm"
+            val hvLine = t.hvLineFmt.format(
+                hvBatteryHealth.stateOfHealthPercent,
+                hvBatteryHealth.netAvailableCapacityKwh,
+                hvBatteryHealth.grossCapacityKwh,
+                hvBatteryHealth.cellDeltaMv,
+                hvBatteryHealth.insulationResistanceKOhm
+            )
             canvas1.drawText(hvLine, 32f, y1, alertPaint)
         }
-        y1 += 22f
+        y1 += 20f
 
         canvas1.drawLine(32f, y1 - 8f, 563f, y1 - 8f, dividerPaint)
 
-        // 4. DPF & Exhaust Monitor
+        // 4. DPF & Exhaust Monitor (Diesel only)
         canvas1.drawText(labels.sec4Dpf, 32f, y1, sectionPaint)
         y1 += 16f
-        if (dpfHealth != null) {
+        if (isDieselVehicle && dpfHealth != null) {
             canvas1.drawText(
-                "Kurum Kütlesi: %.1f g (Limit: 45g)  |  Kül Kütlesi: %.1f g".format(dpfHealth.sootMassGrams, dpfHealth.ashMassGrams),
+                t.dpfSootFmt.format(dpfHealth.sootMassGrams, dpfHealth.ashMassGrams),
                 32f,
                 y1,
                 if (dpfHealth.sootMassGrams > 35.0) alertPaint else boldBodyPaint
             )
-            canvas1.drawText("Egzoz Geri Basıncı: %.1f mbar".format(dpfHealth.backpressureMbar), 330f, y1, bodyPaint)
+            canvas1.drawText(t.dpfBackpressureFmt.format(dpfHealth.backpressureMbar), 355f, y1, bodyPaint)
             y1 += 14f
             canvas1.drawText(
-                "Son Rejenerasyon: %,d km önce (%s)  |  Sıcaklık: %d°C".format(
+                t.dpfRegenFmt.format(
                     dpfHealth.distanceSinceLastRegenKm,
                     dpfHealth.lastRegenDate,
                     dpfHealth.exhaustTempPreDpfC
@@ -218,9 +445,9 @@ object InspectionReportGenerator {
                 bodyPaint
             )
         } else {
-            canvas1.drawText("Benzinli / Katalitik Konvertörlü sistem — DPF bulunmamaktadır.", 32f, y1, bodyPaint)
+            canvas1.drawText(t.dpfNotEquipped, 32f, y1, bodyPaint)
         }
-        y1 += 22f
+        y1 += 20f
 
         canvas1.drawLine(32f, y1 - 8f, 563f, y1 - 8f, dividerPaint)
 
@@ -228,25 +455,25 @@ object InspectionReportGenerator {
         canvas1.drawText(labels.sec5Transmission, 32f, y1, sectionPaint)
         y1 += 16f
         if (zfHealth != null) {
-            canvas1.drawText("Genel Şanzıman Durumu: ${zfHealth.overallHealthScorePercent}%   |   Yağ Sıcaklığı: ${zfHealth.oilTemperatureC}°C", 32f, y1, boldBodyPaint)
-            canvas1.drawText("Yağ Kondisyonu: ${zfHealth.oilDegradationScorePercent}%", 330f, y1, bodyPaint)
+            canvas1.drawText(t.zfOverallFmt.format(zfHealth.overallHealthScorePercent, zfHealth.oilTemperatureC), 32f, y1, boldBodyPaint)
+            canvas1.drawText(t.zfFluidFmt.format(zfHealth.oilDegradationScorePercent), 355f, y1, bodyPaint)
             y1 += 14f
-            canvas1.drawText(zfHealth.wearSummary, 32f, y1, bodyPaint)
+            canvas1.drawText(loc(zfHealth.wearSummary), 32f, y1, bodyPaint)
             y1 += 15f
             zfHealth.clutches.forEach { c ->
-                canvas1.drawText("• ${c.clutchName}: %+d mbar, %+d ms (%s)".format(c.pressureMbar, c.fillTimeMs, c.wearLevel.label), 44f, y1, bodyPaint)
+                canvas1.drawText("• ${loc(c.clutchName)}: %+d mbar, %+d ms (%s)".format(c.pressureMbar, c.fillTimeMs, loc(c.wearLevel.label)), 44f, y1, bodyPaint)
                 y1 += 13f
             }
         } else {
-            canvas1.drawText("Şanzıman adaptasyon verileri nominal tolerans aralığındadır.", 32f, y1, bodyPaint)
+            canvas1.drawText(t.zfNominal, 32f, y1, bodyPaint)
         }
 
         // Footer page 1
         canvas1.drawLine(32f, 810f, 563f, 810f, mCyan)
         val footer1 = if (workshopProfile?.isConfigured == true) {
-            "BMW Expert PRO — ${labels.pageLabel} 1/2 — ${workshopProfile.footerSignature()}"
+            "BMW Expert PRO — ${labels.pageLabel} 1/$totalPages — ${workshopProfile.footerSignature()}"
         } else {
-            "BMW Expert PRO — ${labels.pageLabel} 1/2 — Lead Developer: Punhan Aghayev"
+            "BMW Expert PRO — ${labels.pageLabel} 1/$totalPages — Lead Developer: Punhan Aghayev"
         }
         canvas1.drawText(footer1, 32f, 825f, subtitlePaint)
         pdf.finishPage(page1)
@@ -257,7 +484,7 @@ object InspectionReportGenerator {
         val canvas2 = page2.canvas
 
         canvas2.drawRect(0f, 0f, 595f, 40f, headerBg)
-        canvas2.drawText("BMW Expert PRO — Arıza Kayıtları, Servis Geçmişi & Donanım (Sayfa 2)", 32f, 25f, subtitlePaint)
+        canvas2.drawText(t.page2Header, 32f, 25f, subtitlePaint)
         canvas2.drawRoundRect(530f, 5f, 565f, 35f, 3f, 3f, Paint().apply { color = Color.WHITE })
         QrCodeGenerator.drawOnCanvas(canvas2, "BMW-VERIFY:${profile.vin}:$stamp", 533f, 7f, 26f, Color.rgb(11, 18, 31))
 
@@ -287,7 +514,7 @@ object InspectionReportGenerator {
         y2 += 15f
         ecus.take(10).forEach { ecu ->
             val sw = ecu.softwareVersion.ifEmpty { "001.002.000" }
-            val statusTag = if (ecu.softwareVersion.isNotEmpty()) "[OK]" else "[REF]"
+            val statusTag = if (ecu.softwareVersion.isNotEmpty() && !ecu.softwareVersion.startsWith("No response")) "[OK]" else "[REF]"
             val line = "${ecu.shortName} (0x%02X) — SW: %s  %s | DTC: %d".format(ecu.address, sw, statusTag, ecu.activeDtcCount)
             canvas2.drawText(line, 40f, y2, bodyPaint)
             y2 += 12f
@@ -310,10 +537,10 @@ object InspectionReportGenerator {
                     else -> Color.rgb(70, 70, 70)
                 }
                 val p = Paint(boldBodyPaint).apply { color = sevColor }
-                canvas2.drawText("[${loc(dtc.severity.label)}] ${dtc.ecuName} - ${dtc.code}: ${loc(dtc.title)}", 40f, y2, p)
+                canvas2.drawText("[${loc(dtc.severity.label)}] ${dtc.ecuName} - ${dtc.code}: ${loc(dtc.localizedTitle(appStrings))}", 40f, y2, p)
                 y2 += 12f
                 canvas2.drawText(
-                    "   Freeze-Frame: %,d km | %.1f V | %d°C | %d rpm (Tekrar: %dx)".format(
+                    "   Freeze-Frame: %,d km | %.1f V | %d°C | %d rpm (${t.repeatLabel}: %dx)".format(
                         dtc.freezeFrame.mileageKm,
                         dtc.freezeFrame.batteryVoltage,
                         dtc.freezeFrame.coolantTempC,
@@ -332,20 +559,16 @@ object InspectionReportGenerator {
         canvas2.drawLine(32f, y2 - 8f, 563f, y2 - 8f, dividerPaint)
 
         // 9. Vehicle Equipment (FA/VO)
-        canvas2.drawText("9. ARAÇ DONANIM VE OPSİYON LİSTESİ (FA/VO)", 32f, y2, sectionPaint)
+        canvas2.drawText(t.sec9FaVo, 32f, y2, sectionPaint)
         y2 += 15f
         profile.faOptions.take(12).forEach { opt ->
-            canvas2.drawText("• ${opt.code} — ${opt.description}", 40f, y2, bodyPaint)
+            canvas2.drawText("• ${opt.code} — ${loc(opt.description)}", 40f, y2, bodyPaint)
             y2 += 12f
         }
 
         // Footer page 2
-        val hasPage3 = (offlineReport?.rootCauseCorrelations?.isNotEmpty() == true) ||
-            comparativeDiff != null ||
-            fscCertificates.isNotEmpty()
-        val totalPages = if (hasPage3) 3 else 2
         canvas2.drawLine(32f, 810f, 563f, 810f, mCyan)
-        canvas2.drawText("BMW Expert PRO — Sayfa 2/$totalPages — Bu rapor ISO 14229 / ISO 13400 standartlarına göre üretilmiştir.", 32f, 825f, subtitlePaint)
+        canvas2.drawText(t.page2Footer, 32f, 825f, subtitlePaint)
         pdf.finishPage(page2)
 
         if (hasPage3) {
@@ -354,41 +577,41 @@ object InspectionReportGenerator {
             val canvas3 = page3.canvas
 
             canvas3.drawRect(0f, 0f, 595f, 40f, headerBg)
-            canvas3.drawText("BMW Expert PRO — Kök-Neden Korelasyonu, Kıyaslamalı Ekspertiz & FSC (Sayfa 3)", 32f, 25f, subtitlePaint)
+            canvas3.drawText(t.page3Header, 32f, 25f, subtitlePaint)
             var y3 = 64f
 
             val correlations = offlineReport?.rootCauseCorrelations.orEmpty()
-            canvas3.drawText("10. KÖK-NEDEN ÇOKLU ARIZA KORELASYONU (${correlations.size} Bulgu)", 32f, y3, sectionPaint)
+            canvas3.drawText("${t.sec10RootCause} (${correlations.size} ${t.findingsWord})", 32f, y3, sectionPaint)
             y3 += 16f
             if (correlations.isEmpty()) {
-                canvas3.drawText("Çoklu modüller arasında zincirleme arıza korelasyonu tespit edilmedi.", 40f, y3, bodyPaint)
+                canvas3.drawText(t.noCorrelation, 40f, y3, bodyPaint)
                 y3 += 15f
             } else {
                 correlations.take(4).forEach { rc ->
-                    canvas3.drawText("• ${rc.title} [${rc.involvedCodes.joinToString(" + ")}]", 40f, y3, boldBodyPaint)
+                    canvas3.drawText("• ${rc.localizedTitle(appStrings)} [${rc.involvedCodes.joinToString(" + ")}]", 40f, y3, boldBodyPaint)
                     y3 += 13f
-                    canvas3.drawText("  Özet: ${rc.rootCauseSummary.take(92)}", 40f, y3, bodyPaint)
+                    canvas3.drawText("  ${t.summaryPrefix}: ${rc.localizedSummary(appStrings).take(92)}", 40f, y3, bodyPaint)
                     y3 += 12f
-                    canvas3.drawText("  Öneri: ${rc.actionPlan.take(92)}", 40f, y3, alertPaint)
+                    canvas3.drawText("  ${t.actionPrefix}: ${rc.localizedAction(appStrings).take(92)}", 40f, y3, alertPaint)
                     y3 += 15f
                 }
             }
             y3 += 8f
             canvas3.drawLine(32f, y3 - 8f, 563f, y3 - 8f, dividerPaint)
 
-            canvas3.drawText("11. KIYASLAMALI EKSPERTİZ FARKI (ÖNCEKİ TARAMA İLE KARŞILAŞTIRMA)", 32f, y3, sectionPaint)
+            canvas3.drawText(t.sec11Comp, 32f, y3, sectionPaint)
             y3 += 16f
             if (comparativeDiff == null) {
-                canvas3.drawText("Bu VIN için yalnızca tek tarama kaydı mevcut; sonraki taramada fark hesaplanır.", 40f, y3, bodyPaint)
+                canvas3.drawText(t.singleScanNote, 40f, y3, bodyPaint)
                 y3 += 16f
             } else {
-                canvas3.drawText("Dönem: ${comparativeDiff.previousTimestamp}  ->  ${comparativeDiff.currentTimestamp}", 40f, y3, boldBodyPaint)
+                canvas3.drawText("${t.periodLabel}: ${comparativeDiff.previousTimestamp}  ->  ${comparativeDiff.currentTimestamp}", 40f, y3, boldBodyPaint)
                 y3 += 14f
                 canvas3.drawText(
-                    "Kilometre Farkı: %+d km   |   Sağlık Skoru Değişimi: %+d puan   |   I-Level Değişimi: %s".format(
+                    t.compMetricsFmt.format(
                         comparativeDiff.kmDelta,
                         comparativeDiff.healthScoreDelta,
-                        if (comparativeDiff.iLevelChanged) "EVET (${comparativeDiff.previousILevel} -> ${comparativeDiff.currentILevel})" else "Hayır"
+                        if (comparativeDiff.iLevelChanged) "${t.yesWord} (${comparativeDiff.previousILevel} -> ${comparativeDiff.currentILevel})" else t.noWord
                     ),
                     40f,
                     y3,
@@ -396,11 +619,11 @@ object InspectionReportGenerator {
                 )
                 y3 += 14f
                 if (comparativeDiff.newlyAppearedDtcs.isNotEmpty()) {
-                    canvas3.drawText("Yeni Ortaya Çıkan DTC'ler: ${comparativeDiff.newlyAppearedDtcs.joinToString(", ")}", 40f, y3, alertPaint)
+                    canvas3.drawText("${t.newDtcsLabel}: ${comparativeDiff.newlyAppearedDtcs.joinToString(", ")}", 40f, y3, alertPaint)
                     y3 += 13f
                 }
                 if (comparativeDiff.resolvedDtcs.isNotEmpty()) {
-                    canvas3.drawText("Çözülen DTC'ler: ${comparativeDiff.resolvedDtcs.joinToString(", ")}", 40f, y3, bodyPaint)
+                    canvas3.drawText("${t.resolvedDtcsLabel}: ${comparativeDiff.resolvedDtcs.joinToString(", ")}", 40f, y3, bodyPaint)
                     y3 += 13f
                 }
             }
@@ -416,12 +639,17 @@ object InspectionReportGenerator {
                     FscCertificateStatus.NOT_LOADED -> Color.rgb(180, 100, 0)
                 }
                 val certPaint = Paint(boldBodyPaint).apply { color = stColor }
-                canvas3.drawText("• ${cert.title} (${cert.ecuName} / App ${cert.appIdHex}) -> ${cert.status.label}", 40f, y3, certPaint)
+                canvas3.drawText("• ${loc(cert.title)} (${cert.ecuName} / App ${cert.appIdHex}) -> ${loc(cert.status.label)}", 40f, y3, certPaint)
                 y3 += 13f
             }
 
             canvas3.drawLine(32f, 810f, 563f, 810f, mCyan)
-            canvas3.drawText("BMW Expert PRO — Sayfa 3/3 — Lead Developer: Punhan Aghayev", 32f, 825f, subtitlePaint)
+            val footer3 = if (workshopProfile?.isConfigured == true) {
+                "BMW Expert PRO — ${labels.pageLabel} 3/$totalPages — ${workshopProfile.footerSignature()}"
+            } else {
+                "BMW Expert PRO — ${labels.pageLabel} 3/$totalPages — Lead Developer: Punhan Aghayev"
+            }
+            canvas3.drawText(footer3, 32f, 825f, subtitlePaint)
             pdf.finishPage(page3)
         }
 

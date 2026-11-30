@@ -121,13 +121,32 @@ object BmwCodingCatalog {
             CafdParameter("cafd_bc_datum", kombiEcu, EcuAddress.KOMBI, kombiCafd, "3000 Anzeige_Konfiguration", "BC_DATUM", 0x0D, 0x01, "0x00", mapOf("nicht_aktiv (0x00)" to "0x00", "aktiv (0x01)" to "0x01"), "nicht_aktiv (0x00)"),
             CafdParameter("cafd_hud_turn", kombiEcu, EcuAddress.KOMBI, kombiCafd, "3008 HUD_Konfiguration", "HMI_HUD_TURN_INDICATOR", 0x19, 0x01, "0x00", mapOf("nicht_aktiv (0x00)" to "0x00", "aktiv (0x01)" to "0x01"), "nicht_aktiv (0x00)"),
 
-            // HU_NBT Multimedia & iDrive
+            // HU_NBT / HU_MGU Multimedia & iDrive (Full 3000..3005 BMW CAFD Section Tree)
+            // 3000 HMI
             CafdParameter("cafd_vim_lock", huEcu, EcuAddress.HU_MEDIA, huCafd, "3000 HMI", "SPEEDLOCK_X_KMH_MAX", 0x61, 0xFF, "0x03", mapOf("3_kmh (0x03)" to "0x03", "werte_FF (0xFF)" to "0xFF"), "3_kmh (0x03)", isLockedBySecureCoding = isGSeries),
             CafdParameter("cafd_usb_video", huEcu, EcuAddress.HU_MEDIA, huCafd, "3000 HMI", "API_USB_VIDEO", 0x38, 0x01, "0x00", mapOf("nicht_aktiv (0x00)" to "0x00", "both (0x01)" to "0x01"), "nicht_aktiv (0x00)", isLockedBySecureCoding = isGSeries),
             CafdParameter("cafd_codecs", huEcu, EcuAddress.HU_MEDIA, huCafd, "3000 HMI", "VIDEO_CODECS_ACTIVE", 0x38, 0x02, "0x00", mapOf("nicht_aktiv (0x00)" to "0x00", "aktiv (0x02)" to "0x02"), "nicht_aktiv (0x00)", isLockedBySecureCoding = isGSeries),
             CafdParameter("cafd_sport_cid", huEcu, EcuAddress.HU_MEDIA, huCafd, "3000 HMI", "EFF_DYN_SPORT_CID", 0x44, 0x01, "0x01", mapOf("nicht_aktiv (0x00)" to "0x00", "aktiv (0x01)" to "0x01"), "aktiv (0x01)", isLockedBySecureCoding = isGSeries),
+            CafdParameter("cafd_rdc_safety", huEcu, EcuAddress.HU_MEDIA, huCafd, "3000 HMI", "RDC_SAFETY", 0x45, 0x01, "0x00", mapOf("nicht_aktiv (0x00)" to "0x00", "aktiv (0x01)" to "0x01"), "nicht_aktiv (0x00)", isLockedBySecureCoding = isGSeries),
+            CafdParameter("cafd_navi_fuel", huEcu, EcuAddress.HU_MEDIA, huCafd, "3000 HMI", "NAVI_FUELSTOP_PROPOSAL", 0x46, 0x01, "0x00", mapOf("nicht_aktiv (0x00)" to "0x00", "aktiv (0x01)" to "0x01"), "nicht_aktiv (0x00)", isLockedBySecureCoding = isGSeries),
+            // 3001 EXBOX
             CafdParameter("cafd_legal_disc", huEcu, EcuAddress.HU_MEDIA, huCafd, "3001 EXBOX", "LEGAL_DISCLAIMER_TIME", 0x20, 0xFF, "0x0A", mapOf("ld_mit_timeout (0x0A)" to "0x0A", "kein_ld (0x00)" to "0x00"), "ld_mit_timeout (0x0A)", isLockedBySecureCoding = isGSeries),
-            CafdParameter("cafd_sound_set", huEcu, EcuAddress.HU_MEDIA, huCafd, "3002 AUDIO_TUNER", "SOUND_SIGNAL_SET", 0x48, 0x07, "0x00", mapOf("bmw (0x00)" to "0x00", "rolls_royce (0x01)" to "0x01", "bmw_i (0x02)" to "0x02", "mini (0x03)" to "0x03"), "bmw (0x00)", isLockedBySecureCoding = isGSeries),
+            CafdParameter("cafd_cam_legal", huEcu, EcuAddress.HU_MEDIA, huCafd, "3001 EXBOX", "MACRO_CAM_LEGALDISCLAIMER", 0x21, 0xFF, "0x0A", mapOf("ld_mit_timeout (0x0A)" to "0x0A", "kein_ld (0x00)" to "0x00"), "ld_mit_timeout (0x0A)", isLockedBySecureCoding = isGSeries),
+            CafdParameter("cafd_startup_emblem", huEcu, EcuAddress.HU_MEDIA, huCafd, "3001 EXBOX", "STARTUP_EMBLEM", 0x22, 0x0F, "0x00", mapOf("variant_00_bmw (0x00)" to "0x00", "variant_01_m (0x01)" to "0x01", "variant_06_alpina (0x06)" to "0x06"), "variant_00_bmw (0x00)", isLockedBySecureCoding = isGSeries),
+            // 3002 AUDIO_TUNER_TRAFFIC
+            CafdParameter("cafd_sound_set", huEcu, EcuAddress.HU_MEDIA, huCafd, "3002 AUDIO_TUNER_TRAFFIC", "SOUND_SIGNAL_SET", 0x48, 0x07, "0x00", mapOf("bmw (0x00)" to "0x00", "rolls_royce (0x01)" to "0x01", "bmw_i (0x02)" to "0x02", "mini (0x03)" to "0x03"), "bmw (0x00)", isLockedBySecureCoding = isGSeries),
+            CafdParameter("cafd_vol_popup", huEcu, EcuAddress.HU_MEDIA, huCafd, "3002 AUDIO_TUNER_TRAFFIC", "VOLUME_POPUP_DISPLAY", 0x49, 0x01, "0x00", mapOf("nicht_aktiv (0x00)" to "0x00", "aktiv (0x01)" to "0x01"), "nicht_aktiv (0x00)", isLockedBySecureCoding = isGSeries),
+            CafdParameter("cafd_am_band", huEcu, EcuAddress.HU_MEDIA, huCafd, "3002 AUDIO_TUNER_TRAFFIC", "RADIO_BAND_AM", 0x4A, 0x01, "0x01", mapOf("aktiv (0x01)" to "0x01", "nicht_aktiv (0x00)" to "0x00"), "aktiv (0x01)", isLockedBySecureCoding = isGSeries),
+            // 3003 TELEFON_TELEMATIK_ONLINE
+            CafdParameter("cafd_bt_2nd_hfp", huEcu, EcuAddress.HU_MEDIA, huCafd, "3003 TELEFON_TELEMATIK_ONLINE", "BLUETOOTH_2ND_HFP", 0x50, 0x01, "0x00", mapOf("nicht_aktiv (0x00)" to "0x00", "aktiv (0x01)" to "0x01"), "nicht_aktiv (0x00)", isLockedBySecureCoding = isGSeries),
+            CafdParameter("cafd_bt_coverart", huEcu, EcuAddress.HU_MEDIA, huCafd, "3003 TELEFON_TELEMATIK_ONLINE", "ENT_BTAS_IAP_COVERART", 0x51, 0x01, "0x00", mapOf("nicht_aktiv (0x00)" to "0x00", "aktiv (0x01)" to "0x01"), "nicht_aktiv (0x00)", isLockedBySecureCoding = isGSeries),
+            CafdParameter("cafd_carplay_full", huEcu, EcuAddress.HU_MEDIA, huCafd, "3003 TELEFON_TELEMATIK_ONLINE", "CARPLAY_FULLSCREEN", 0x52, 0x01, "0x00", mapOf("nicht_aktiv (0x00)" to "0x00", "aktiv (0x01)" to "0x01"), "nicht_aktiv (0x00)", isLockedBySecureCoding = isGSeries),
+            // 3004 SYSTEM_EINSTELLUNGEN
+            CafdParameter("cafd_clock_auto", huEcu, EcuAddress.HU_MEDIA, huCafd, "3004 SYSTEM_EINSTELLUNGEN", "SETTINGS_TIME_AUTOMATIC", 0x54, 0x03, "0x00", mapOf("nicht_aktiv (0x00)" to "0x00", "navigation (0x01)" to "0x01", "online (0x02)" to "0x02"), "nicht_aktiv (0x00)", isLockedBySecureCoding = isGSeries),
+            CafdParameter("cafd_acoustic_lock_ui", huEcu, EcuAddress.HU_MEDIA, huCafd, "3004 SYSTEM_EINSTELLUNGEN", "ACOUSTICAL_LOCK_CONFIRM", 0x55, 0x01, "0x00", mapOf("nicht_aktiv (0x00)" to "0x00", "aktiv (0x01)" to "0x01"), "nicht_aktiv (0x00)", isLockedBySecureCoding = isGSeries),
+            // 3005 APIX_CID
+            CafdParameter("cafd_cid_res", huEcu, EcuAddress.HU_MEDIA, huCafd, "3005 APIX_CID", "DISPLAY_SIZE_RESOLUTION", 0x58, 0x07, "0x02", mapOf("6.5_800x480 (0x01)" to "0x01", "8.8_1280x480 (0x02)" to "0x02", "10.25_1440x540 (0x03)" to "0x03"), "8.8_1280x480 (0x02)", isLockedBySecureCoding = isGSeries),
+            CafdParameter("cafd_cid_var", huEcu, EcuAddress.HU_MEDIA, huCafd, "3005 APIX_CID", "DISPLAY_VARIANTE", 0x59, 0x03, "0x01", mapOf("schmales_display (0x00)" to "0x00", "breites_display (0x01)" to "0x01"), "breites_display (0x01)", isLockedBySecureCoding = isGSeries),
 
             // HKFM Tailgate
             CafdParameter("cafd_hkfm_remote_close", "HKFM", EcuAddress.FEM_CAS, "CAFD_00005710_001_000", "3010 HklGeneral", "HKL_REMOTECONTROLLIFTGATEBUTTON_LONGPRESS_CLOSE", 0x00, 0x08, "0x00", mapOf("nicht_aktiv (0x00)" to "0x00", "aktiv (0x08)" to "0x08"), "nicht_aktiv (0x00)"),

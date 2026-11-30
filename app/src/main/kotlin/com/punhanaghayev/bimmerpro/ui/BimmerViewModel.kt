@@ -141,9 +141,9 @@ class BimmerViewModel(
         }
     }
 
-    fun runFullScan() {
+    fun runFullScan(selectedAddresses: Set<Int>? = null) {
         viewModelScope.launch {
-            repository.runFullVehicleScan()
+            repository.runFullVehicleScan(selectedAddresses)
         }
     }
 
