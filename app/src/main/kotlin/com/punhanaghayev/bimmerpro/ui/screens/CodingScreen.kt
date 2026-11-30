@@ -458,30 +458,29 @@ fun CodingScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background((if (voltageSafe) StatusGreen else StatusRed).copy(alpha = 0.14f))
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                Icons.Default.Security,
-                contentDescription = null,
-                tint = if (voltageSafe) StatusGreen else StatusRed,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = if (voltageSafe) {
-                    strings.batterySafeBanner.format(profile.batteryVoltage)
-                } else {
-                    strings.batteryLockedBanner.format(profile.batteryVoltage)
-                },
-                color = if (voltageSafe) StatusGreen else StatusRed,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold
-            )
+        // Show compact banner ONLY when battery voltage is critically low (< 12.2V); otherwise keep tabs cleanly at top
+        if (!voltageSafe) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(StatusRed.copy(alpha = 0.14f))
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    Icons.Default.Security,
+                    contentDescription = null,
+                    tint = StatusRed,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = strings.batteryLockedBanner.format(profile.batteryVoltage),
+                    color = StatusRed,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
         }
 
         val isSecureCodingVehicle = profile.chassis.family == com.punhanaghayev.bimmerpro.core.bmw.SeriesFamily.G_SERIES ||
@@ -588,50 +587,51 @@ fun CodingScreen(
             Tab(selected = selectedMode == 2, onClick = { selectedMode = 2 }, text = { Text(strings.codingFaVoBackup, fontSize = 12.sp, maxLines = 1) })
         }
 
-        // Pinned / Sticky Compact Search & Filter Bar at the top (never scrolls away)
+        // Pinned / Sticky Compact Side-by-Side Search + Category Dropdown at the top
         if (selectedMode == 0) {
-            Column(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(theme.surface)
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 CompactSearchInput(
                     value = easySearchQuery,
                     onValueChange = { easySearchQuery = it },
-                    placeholder = strings.searchCodingHint
+                    placeholder = strings.searchCodingHint,
+                    modifier = Modifier.weight(1.25f)
                 )
-                Box(modifier = Modifier.fillMaxWidth()) {
+                Box(modifier = Modifier.weight(0.75f)) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(36.dp)
+                            .height(38.dp)
                             .clip(RoundedCornerShape(10.dp))
                             .background(theme.card)
                             .border(1.dp, theme.outline, RoundedCornerShape(10.dp))
                             .clickable { categoryDropdownExpanded = true }
-                            .padding(horizontal = 10.dp),
+                            .padding(horizontal = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Icon(Icons.Default.FilterList, contentDescription = null, tint = theme.primaryBright, modifier = Modifier.size(15.dp))
+                            Icon(Icons.Default.FilterList, contentDescription = null, tint = theme.primaryBright, modifier = Modifier.size(14.dp))
                             Text(
-                                text = "${strings.categoryFilterLabel}: ${
-                                    selectedCategory?.let { GlobalTextLocalizer.localize(it.label, strings.language) } ?: strings.filterAll
-                                }",
+                                text = selectedCategory?.let { GlobalTextLocalizer.localize(it.label, strings.language) } ?: strings.filterAll,
                                 color = theme.textPrimary,
-                                fontSize = 12.sp,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-                        Icon(Icons.Default.ArrowDropDown, contentDescription = null, tint = theme.textSecondary, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Default.ArrowDropDown, contentDescription = null, tint = theme.textSecondary, modifier = Modifier.size(16.dp))
                     }
                     DropdownMenu(
                         expanded = categoryDropdownExpanded,
@@ -1037,6 +1037,52 @@ fun CodingScreen(
                 }
 
                 2 -> {
+                    // 1-Click BMW FA/VO Retrofit Wizard (CarPlay, Android Auto, 2TB, 6NS, 6WB, B&W DSP)
+                    item {
+                        val retrofitTitle = when (strings.language) {
+                            AppLanguage.EN -> "1-Click FA/VO Retrofits (CarPlay / Android Auto / 2TB)"
+                            AppLanguage.AZ -> "1-Klik FA/VO Aktivasiya (CarPlay / Android Auto / 2TB)"
+                            AppLanguage.RU -> "Активация FA/VO в 1-Клик (CarPlay / Android Auto / 2TB)"
+                            AppLanguage.TR -> "1-Tık FA/VO Retrofit (CarPlay / Android Auto / 2TB)"
+                        }
+                        val retrofitHint = when (strings.language) {
+                            AppLanguage.EN -> "Tap to preview VO Hex Diff & affected ECUs. CarPlay/AA require NBT EVO (ID5/6) or MGU + valid FSC."
+                            AppLanguage.AZ -> "VO Hex fərqini və təsir edilən ECU-ları görmək üçün toxunun. CarPlay/AA üçün NBT EVO və ya MGU + FSC lazımdır."
+                            AppLanguage.RU -> "Нажмите для расчета VO Hex Diff. CarPlay/AA требуют NBT EVO (ID5/6) или MGU + FSC."
+                            AppLanguage.TR -> "VO Hex farkını ve etkilenecek ECU'ları görmek için dokunun. CarPlay/AA için NBT EVO (ID5/6) veya MGU + FSC gerekir."
+                        }
+                        val retrofits = listOf(
+                            Triple("6CP", "Apple CarPlay", "Apple CarPlay Preparation & Fullscreen"),
+                            Triple("8A2", "Android Auto", "Android Auto Wireless Integration (MGU)"),
+                            Triple("2TB", "2TB Sport Auto", "Sport Automatic Transmission & Launch Control"),
+                            Triple("6NS", "6NS Bluetooth", "Enhanced Bluetooth & Smartphone Integration"),
+                            Triple("6WB", "6WB Cluster", "Multifunctional Digital Instrument Display"),
+                            Triple("6F1", "B&W Sound DSP", "Bowers & Wilkins Diamond Sound Profile")
+                        )
+                        com.punhanaghayev.bimmerpro.ui.components.BmwSectionSurface {
+                            Text(retrofitTitle, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Text(retrofitHint, color = theme.textSecondary, fontSize = 10.sp)
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                retrofits.forEach { (code, chipLabel, fullDesc) ->
+                                    OutlinedButton(
+                                        onClick = {
+                                            newVoCode = code
+                                            newVoDesc = com.punhanaghayev.bimmerpro.core.bmw.BmwFaOptionDictionary.lookup(code, strings.language) ?: fullDesc
+                                            onPreviewVoCoding(code, newVoDesc)
+                                        },
+                                        modifier = Modifier.height(32.dp),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
+                                    ) {
+                                        Text("+ $chipLabel", color = theme.primaryBright, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
                     item {
                         Card(
                             colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),

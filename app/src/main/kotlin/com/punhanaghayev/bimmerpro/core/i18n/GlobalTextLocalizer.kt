@@ -917,7 +917,16 @@ object GlobalTextLocalizer {
         "Hava Filtresi" to "Air Filter",
         "Kayıtlı" to "Stored",
         "Aktif" to "Active",
-        "Pasif" to "Inactive"
+        "Pasif" to "Inactive",
+        "Tam ECU NCD Snapshot" to "Full ECU NCD Snapshot",
+        "Toplu kodlama öncesi otomatik yedek" to "Auto-backup before batch coding",
+        "Kodlama öncesi otomatik yedek" to "Auto-backup before coding",
+        "Expert FDL öncesi otomatik yedek" to "Auto-backup before Expert FDL coding",
+        "VO kodlama öncesi otomatik yedek" to "Auto-backup before VO coding",
+        "öncesi otomatik yedek" to "auto-backup before write",
+        "öncesi yedek" to "pre-write backup",
+        "VO Eklendi" to "VO Option Added",
+        "Canlı NCD okuma yedeği" to "Live NCD read backup"
     )
 
     private val phrasesAz = listOf(
@@ -1012,7 +1021,16 @@ object GlobalTextLocalizer {
         "Diverter valf (hava tahliye) diyaframında yırtık kontrolü yapın." to "Diverter klapanının diyaframında yırtıq olub-olmadığını yoxlayın.",
         "Emme manifoldu ve intercooler boru bağlantılarında duman testi ile hava kaçağı arayın." to "Giriş kollektoru və interkuler borularında tüstü testi ilə hava sızmasını yoxlayın.",
         "Ses/iDrive kesintisi yaşanmıyorsa temizlenip izlenebilir." to "Səs/iDrive kəsilməsi yoxdursa təmizlənib izlənilə bilər.",
-        "Mekanik takılma yoksa ve hata aktifleşmiyorsa yalnızca bilgi amaçlı kayıttır; temizlenebilir." to "Mexaniki ilişmə yoxdursa və xəta aktivləşmirsə, yalnız məlumat qeydidir; təmizlənə bilər."
+        "Mekanik takılma yoksa ve hata aktifleşmiyorsa yalnızca bilgi amaçlı kayıttır; temizlenebilir." to "Mexaniki ilişmə yoxdursa və xəta aktivləşmirsə, yalnız məlumat qeydidir; təmizlənə bilər.",
+        "Tam ECU NCD Snapshot" to "Tam ECU NCD Ehtiyat Nüsxəsi",
+        "Toplu kodlama öncesi otomatik yedek" to "Toplu kodlaşdırma öncəsi avtomatik ehtiyat",
+        "Kodlama öncesi otomatik yedek" to "Kodlaşdırma öncəsi avtomatik ehtiyat",
+        "Expert FDL öncesi otomatik yedek" to "Expert FDL öncəsi avtomatik ehtiyat",
+        "VO kodlama öncesi otomatik yedek" to "VO kodlaşdırma öncəsi avtomatik ehtiyat",
+        "öncesi otomatik yedek" to "öncəsi avtomatik ehtiyat",
+        "öncesi yedek" to "öncəsi ehtiyat",
+        "VO Eklendi" to "VO Opsiyası Əlavə Edildi",
+        "Canlı NCD okuma yedeği" to "Canlı NCD oxuma ehtiyatı"
     )
 
     private val phrasesRu = listOf(
@@ -1149,6 +1167,15 @@ object GlobalTextLocalizer {
         "Diverter valf (hava tahliye) diyaframında yırtık kontrolü yapın." to "Проверьте мембрану перепускного клапана (diverter valve) на разрыв.",
         "Emme manifoldu ve intercooler boru bağlantılarında duman testi ile hava kaçağı arayın." to "Проверьте впускной тракт и патрубки интеркулера дымогенератором на утечки.",
         "Ses/iDrive kesintisi yaşanmıyorsa temizlenip izlenebilir." to "Если прерываний звука/iDrive нет, ошибку можно стереть и наблюдать.",
-        "Mekanik takılma yoksa ve hata aktifleşmiyorsa yalnızca bilgi amaçlı kayıttır; temizlenebilir." to "При отсутствии механического заедания запись носит информационный характер; можно очистить."
+        "Mekanik takılma yoksa ve hata aktifleşmiyorsa yalnızca bilgi amaçlı kayıttır; temizlenebilir." to "При отсутствии механического заедания запись носит информационный характер; можно очистить.",
+        "Tam ECU NCD Snapshot" to "Полный снимок ECU NCD",
+        "Toplu kodlama öncesi otomatik yedek" to "Авто-бэкап перед пакетным кодированием",
+        "Kodlama öncesi otomatik yedek" to "Авто-бэкап перед кодированием",
+        "Expert FDL öncesi otomatik yedek" to "Авто-бэкап перед Expert FDL",
+        "VO kodlama öncesi otomatik yedek" to "Авто-бэкап перед VO кодированием",
+        "öncesi otomatik yedek" to "авто-бэкап перед записью",
+        "öncesi yedek" to "бэкап перед записью",
+        "VO Eklendi" to "Опция VO добавлена",
+        "Canlı NCD okuma yedeği" to "Резервная копия живого NCD"
     )
 }

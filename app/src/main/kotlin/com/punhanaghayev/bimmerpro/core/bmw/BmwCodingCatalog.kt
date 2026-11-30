@@ -81,7 +81,64 @@ object BmwCodingCatalog {
             CodingPreset("seat_heat_temp_l3", "Koltuk Isıtma 3. Kademe Sıcaklık Limiti", "Ön koltuk ısıtmasının en yüksek (3. kademe) hedef sıcaklığını ayarlar.", CodingCategory.COMFORT, bodyEcu, bodyAddr, "TEMP_LEHNE_STUFE_3", listOf("Standart (39°C)", "Sıcak (42°C)", "Maksimum (45°C)"), 0),
             CodingPreset("cornering_fog_lights", "Viraj Aydınlatması (Sis Farları)", "Düşük hızda direksiyon çevrildiğinde ilgili taraf sis farını viraj içi yakar.", CodingCategory.LIGHTING, bodyEcu, bodyAddr, "C_CLC_ENA", listOf("Kapalı (Fabrika)", "Aktif (Viraj Aydınlatma)"), 0),
             CodingPreset("blind_spot_speed", "Kör Nokta Uyarı Aktivasyon Hızı", "Yan ayna kör nokta uyarısının (SWW) devreye girme hız eşiğini düşürür.", CodingCategory.DRIVETRAIN, "ICM", EcuAddress.DSC, "C_ZSW_AKTIVIERUNG_GESCHW", listOf("50 km/h (Fabrika)", "30 km/h", "20 km/h"), 0),
-            CodingPreset("exhaust_flap_sport", "Egzoz Valfi Sport Modda Tam Açık", "Sport sürüş modunda egzoz susturucu klapesini sürekli açık tutar.", CodingCategory.DRIVETRAIN, "DME", EcuAddress.DME_DDE, "AUSPUFFKLAPPE_SPORT_OPEN", listOf("Fabrika Haritası", "Sport Modda Tam Açık"), 0)
+            CodingPreset("exhaust_flap_sport", "Egzoz Valfi Sport Modda Tam Açık", "Sport sürüş modunda egzoz susturucu klapesini sürekli açık tutar.", CodingCategory.DRIVETRAIN, "DME", EcuAddress.DME_DDE, "AUSPUFFKLAPPE_SPORT_OPEN", listOf("Fabrika Haritası", "Sport Modda Tam Açık"), 0),
+
+            // ==================== FULL 13-ECU BIMMERCODE+ EXPANSION ====================
+            // HU_NBT / HU_MGU — CarPlay, Android Auto, B&W DSP, Camera & Navigation
+            CodingPreset("carplay_fullscreen", "Apple CarPlay Fullscreen Mode", "Expands Apple CarPlay from split-screen to full widescreen display (ID5/ID6/MGU).", CodingCategory.MULTIMEDIA, huEcu, EcuAddress.HU_MEDIA, "CARPLAY_FULLSCREEN", listOf("Split-Screen (Factory)", "Fullscreen Active"), 0, isLockedBySecureCoding = isGSeries),
+            CodingPreset("android_auto_enable", "Android Auto Wireless Activation", "Enables native wireless Android Auto interface on iDrive 7/8 MGU head units.", CodingCategory.MULTIMEDIA, huEcu, EcuAddress.HU_MEDIA, "ANDROID_AUTO_ENABLE", listOf("Off (Factory)", "Active (Wireless)"), 0, isLockedBySecureCoding = isGSeries),
+            CodingPreset("bw_sound_dsp", "Bowers & Wilkins Studio DSP Sound Profile", "Unlocks Bowers & Wilkins Studio / Concert / Stage equalizer profiles on Harman Kardon / HiFi.", CodingCategory.MULTIMEDIA, huEcu, EcuAddress.HU_MEDIA, "AUDIO_SYSTEM_VAR", listOf("Factory DSP", "Bowers & Wilkins DSP"), 0, isLockedBySecureCoding = isGSeries),
+            CodingPreset("cam_disclaimer_off", "Disable Rear & 360° Camera Legal Warning", "Removes legal warning banner overlay when reversing or viewing surround cameras.", CodingCategory.MULTIMEDIA, huEcu, EcuAddress.HU_MEDIA, "MACRO_CAM_LEGALDISCLAIMER", listOf("Active (Factory)", "Off (No Warning)"), 0, isLockedBySecureCoding = isGSeries),
+            CodingPreset("navi_fuel_stop", "Navigation Fuel-Stop Proposal", "Suggests fuel stations automatically along active navigation route when range is low.", CodingCategory.MULTIMEDIA, huEcu, EcuAddress.HU_MEDIA, "NAVI_FUELSTOP_PROPOSAL", listOf("Off", "Active"), 0, isLockedBySecureCoding = isGSeries),
+            CodingPreset("bt_second_phone", "Dual Bluetooth Phone Hands-Free (2nd HFP)", "Allows connecting two smartphones simultaneously for calls & audio streaming.", CodingCategory.MULTIMEDIA, huEcu, EcuAddress.HU_MEDIA, "BLUETOOTH_2ND_HFP", listOf("1 Phone (Factory)", "2 Phones Active"), 0, isLockedBySecureCoding = isGSeries),
+            CodingPreset("clock_gps_auto", "Automatic GPS Time Synchronization", "Synchronizes vehicle clock automatically via GPS/Navigation signal.", CodingCategory.MULTIMEDIA, huEcu, EcuAddress.HU_MEDIA, "SETTINGS_TIME_AUTOMATIC", listOf("Manual (Factory)", "GPS Auto Sync"), 0, isLockedBySecureCoding = isGSeries),
+
+            // EGS — ZF8 Transmission Coding
+            CodingPreset("egs_launch_control", "ZF8 Launch Control (LC) Activation", "Enables Sport+ Launch Control flag in EGS transmission control unit.", CodingCategory.DRIVETRAIN, "EGS", EcuAddress.EGS, "LC_ENABLE", listOf("Off (Factory)", "Active (Launch Control)"), 0),
+            CodingPreset("egs_coasting_sailing", "ZF8 Eco-Pro Coasting / Sailing Mode", "Decouples transmission at highway coasting speeds to reduce fuel consumption.", CodingCategory.DRIVETRAIN, "EGS", EcuAddress.EGS, "SEGELN_ENABLE", listOf("Off", "Active (Eco-Pro)"), 1),
+            CodingPreset("egs_gear_display", "Show Active Gear Number in D & S Modes", "Displays exact gear (D1-D8 / S1-S8) in instrument cluster instead of plain D.", CodingCategory.DRIVETRAIN, "EGS", EcuAddress.EGS, "GANG_ANZEIGE_D_S", listOf("Off (Factory)", "Show D1-D8 / S1-S8"), 0),
+
+            // FRM / REM — Rear Electronic & Footwell Lighting
+            CodingPreset("rem_rear_turn_led", "Rear Turn Signal LED Conversion (No Hyperflash)", "Disables cold/warm bulb monitoring for aftermarket rear LED turn signals.", CodingCategory.LIGHTING, "FRM / REM", 0x72, "FRA_H_L_IS_LED", listOf("Factory Halogen", "LED Active (No Error)"), 0),
+            CodingPreset("rem_reverse_led", "Reverse Light LED Conversion", "Disables bulb-out error and flicker for LED reverse bulbs.", CodingCategory.LIGHTING, "FRM / REM", 0x72, "RFS_L_IS_LED", listOf("Factory Halogen", "LED Active (No Error)"), 0),
+            CodingPreset("rem_brake_led", "Brake Light LED Conversion", "Disables cold/warm checks for LED brake lamps.", CodingCategory.LIGHTING, "FRM / REM", 0x72, "BL_L_IS_LED", listOf("Factory Halogen", "LED Active (No Error)"), 0),
+            CodingPreset("rem_license_led", "License Plate LED Brightness & Check", "Disables bulb monitoring for OEM/aftermarket LED license plate lamps.", CodingCategory.LIGHTING, "FRM / REM", 0x72, "KZL_IS_LED", listOf("Factory", "LED Active (No Error)"), 1),
+
+            // KOMBI / DKOMBI — Instrument Cluster Pro Coding
+            CodingPreset("kombi_m_gauges", "M-Performance / Alpina Cluster Layout", "Switches digital cluster gauge font and color scheme to M-Sport or Alpina.", CodingCategory.INSTRUMENT, kombiEcu, EcuAddress.KOMBI, "MPM_ENABLE", listOf("Standard BMW", "M-Performance (330 km/h)", "Alpina Blue/Green"), 0),
+            CodingPreset("kombi_fuel_warn_km", "Low Fuel Reserve Warning Threshold", "Adjusts remaining range threshold for low-fuel chime warning.", CodingCategory.INSTRUMENT, kombiEcu, EcuAddress.KOMBI, "CC_RW_WARNUNG", listOf("50 km (Factory)", "80 km", "100 km"), 0),
+            CodingPreset("kombi_empty_gong", "Disable Ignition-On Door Open Chime", "Silences continuous gong when driver door is open with ignition on.", CodingCategory.INSTRUMENT, kombiEcu, EcuAddress.KOMBI, "CC_ZUENDSCHLUESSEL", listOf("Active (Factory)", "Silent"), 0),
+
+            // PMA / PDC / TRSVC — Park Assist & Cameras
+            CodingPreset("pdc_cam_max_speed", "Rear & 360° Camera Max Speed Cutoff", "Allows keeping rear/surround cameras active at higher speeds.", CodingCategory.COMFORT, "PMA / PDC", 0x64, "V_SCHWELLE_2", listOf("15 km/h (Factory)", "50 km/h", "Unlimited (255 km/h)"), 0),
+            CodingPreset("pdc_cam_max_dist", "Rear Camera Max Distance Cutoff", "Removes 50-meter forward distance cutoff for rear camera view.", CodingCategory.COMFORT, "PMA / PDC", 0x64, "D_SCHWELLE_2", listOf("50m (Factory)", "255m (Unlimited)"), 0),
+            CodingPreset("pdc_auto_front", "Auto-Activate Front PDC at Low Speed", "Automatically activates front parking sensors when approaching obstacles.", CodingCategory.COMFORT, "PMA / PDC", 0x64, "AUTO_PDC", listOf("Off", "Active"), 1),
+
+            // KAFAS — Camera Driver Assistance
+            CodingPreset("kafas_sli_enable", "Speed Limit Info (SLI) Traffic Sign Recognition", "Enables KAFAS front camera speed sign recognition in Cluster & HUD.", CodingCategory.DRIVETRAIN, "KAFAS", 0x5D, "SLI_AKTIV", listOf("Off", "Active (Cluster + HUD)"), 0),
+            CodingPreset("kafas_hba_speed", "High Beam Assistant (FLA) Activation Speed", "Lowers minimum speed for automatic high-beam activation.", CodingCategory.LIGHTING, "KAFAS", 0x5D, "C_HBA_ENA_V_HI", listOf("40 km/h (Factory)", "30 km/h", "20 km/h"), 0),
+            CodingPreset("kafas_ldw_vib", "Lane Departure Steering Vibration Strength", "Adjusts steering wheel haptic vibration intensity for lane departure.", CodingCategory.DRIVETRAIN, "KAFAS", 0x5D, "TLC_VIB_STRENGTH", listOf("Medium (Factory)", "Strong", "Soft"), 0),
+
+            // DSC — Stability & Braking
+            CodingPreset("dsc_brake_drying", "Wet-Road Brake Disc Drying", "Periodically applies imperceptible brake pressure in rain to keep rotors dry.", CodingCategory.DRIVETRAIN, "DSC", EcuAddress.DSC, "C_TROCKENBREMSEN", listOf("Active (Factory)", "Enhanced"), 0),
+            CodingPreset("dsc_hill_hold", "Hill Start Assist Hold Duration", "Extends brake hold duration when starting on steep inclines.", CodingCategory.DRIVETRAIN, "DSC", EcuAddress.DSC, "C_ANFAHRASSISTENT", listOf("Standard (2s)", "Extended (4s)"), 0),
+
+            // SM2 — Seat Module
+            CodingPreset("sm2_easy_entry_dist", "Easy Entry Seat Slide-Back Distance", "Configures how far the driver seat slides back upon exiting.", CodingCategory.COMFORT, "SM2", 0x6D, "EINAUSSTIEGSHILFE_MODUS", listOf("Off (Factory)", "Standard (40mm)", "Maximum (80mm)"), 0),
+            CodingPreset("sm2_vent_memory", "Seat Ventilation Last State Memory", "Remembers front seat cooling/ventilation level after restarting.", CodingCategory.COMFORT, "SM2", 0x6D, "SKL_MEMORY_ZEIT", listOf("15 Min (Factory)", "Always Remember"), 0),
+            CodingPreset("sm2_heat_stage1", "Heated Seat Stage 1 Temperature", "Fine-tunes driver/passenger stage 1 seat cushion target temperature.", CodingCategory.COMFORT, "SM2", 0x6D, "TEMP_SITZ_STUFE_1", listOf("32°C (Factory)", "35°C", "37°C"), 0),
+
+            // HKFM — Tailgate Extra
+            CodingPreset("hkfm_beep_off", "Disable Power Tailgate Closing Warning Beep", "Mutes exterior warning beep while power tailgate closes.", CodingCategory.COMFORT, "HKFM", 0x6E, "HKL_WARNTON_CLOSE", listOf("Active (Factory)", "Silent"), 0),
+
+            // IHKA — Climate Extra
+            CodingPreset("ihka_ac_auto_off", "Do Not Auto-Enable A/C When Pressing AUTO", "Prevents A/C compressor from turning on automatically when AUTO climate is pressed.", CodingCategory.COMFORT, "IHKA", EcuAddress.IHKA, "AC_NICHT_EIN_BEI_AUTO", listOf("Factory (A/C On)", "Keep A/C Off"), 0),
+
+            // ACSM — Safety Extra
+            CodingPreset("acsm_sbr_duration", "Seatbelt Reminder Chime Duration", "Shortens seatbelt reminder gong duration from 90s to 15s.", CodingCategory.COMFORT, "ACSM", EcuAddress.ACSM, "GURTWARNUNG_DAUER", listOf("90s (Factory)", "30s", "15s"), 0),
+
+            // ASD — Active Sound Design Extra
+            CodingPreset("asd_m5_profile", "ASD Engine Sound Profile (M3 / M5 / M6)", "Selects synthetic cabin engine acoustics profile in ASD amplifier.", CodingCategory.MULTIMEDIA, "ASD", 0x3F, "ASD_ENGINE_PROFILE", listOf("Factory Engine", "Off (Silent)", "S55 (M3/M4)", "S63 (M5/M6 V8)", "B58 Competition"), 0)
         )
     }
 
@@ -158,7 +215,43 @@ object BmwCodingCatalog {
 
             // ACSM Crash Safety Module
             CafdParameter("cafd_sbr_driver", "ACSM", EcuAddress.ACSM, "CAFD_00000911_004_000", "3000 Ausstattungsflags", "SBR_PREWARNING_FAHRER", 0x05, 0x01, "0x01", mapOf("aktiv (0x01)" to "0x01", "nicht_aktiv (0x00)" to "0x00"), "aktiv (0x01)"),
-            CafdParameter("cafd_sbr_pass", "ACSM", EcuAddress.ACSM, "CAFD_00000911_004_000", "3000 Ausstattungsflags", "SBR_PREWARNING_BEIFAHRER", 0x05, 0x02, "0x02", mapOf("aktiv (0x02)" to "0x02", "nicht_aktiv (0x00)" to "0x00"), "aktiv (0x02)")
+            CafdParameter("cafd_sbr_pass", "ACSM", EcuAddress.ACSM, "CAFD_00000911_004_000", "3000 Ausstattungsflags", "SBR_PREWARNING_BEIFAHRER", 0x05, 0x02, "0x02", mapOf("aktiv (0x02)" to "0x02", "nicht_aktiv (0x00)" to "0x00"), "aktiv (0x02)"),
+            CafdParameter("cafd_sbr_dur", "ACSM", EcuAddress.ACSM, "CAFD_00000911_004_000", "3001 Gurtwarnung", "GURTWARNUNG_DAUER", 0x08, 0xFF, "0x5A", mapOf("90s (0x5A)" to "0x5A", "30s (0x1E)" to "0x1E", "15s (0x0F)" to "0x0F"), "90s (0x5A)"),
+
+            // EGS ZF8 Transmission Control
+            CafdParameter("cafd_egs_2tb", "EGS", EcuAddress.EGS, "CAFD_0000023F_016_016", "3000 Applikation", "SPORTSCHALTER", 0x04, 0x01, "0x00", mapOf("nicht_aktiv (0x00)" to "0x00", "aktiv_2TB (0x01)" to "0x01"), "nicht_aktiv (0x00)"),
+            CafdParameter("cafd_egs_lc", "EGS", EcuAddress.EGS, "CAFD_0000023F_016_016", "3000 Applikation", "LC_ENABLE", 0x06, 0x01, "0x00", mapOf("nicht_aktiv (0x00)" to "0x00", "aktiv (0x01)" to "0x01"), "nicht_aktiv (0x00)"),
+            CafdParameter("cafd_egs_sail", "EGS", EcuAddress.EGS, "CAFD_0000023F_016_016", "3000 Applikation", "SEGELN_ENABLE", 0x07, 0x01, "0x01", mapOf("aktiv (0x01)" to "0x01", "nicht_aktiv (0x00)" to "0x00"), "aktiv (0x01)"),
+            CafdParameter("cafd_egs_gear", "EGS", EcuAddress.EGS, "CAFD_0000023F_016_016", "3001 Anzeige", "GANG_ANZEIGE_D_S", 0x0A, 0x01, "0x00", mapOf("nicht_aktiv (0x00)" to "0x00", "aktiv (0x01)" to "0x01"), "nicht_aktiv (0x00)"),
+
+            // FRM / REM Rear Electronic & Lighting
+            CafdParameter("cafd_rem_turn_led", "FRM / REM", 0x72, "CAFD_000007A1_005_034", "3061 LceLampMapping", "FRA_H_L_IS_LED", 0x10, 0x01, "0x00", mapOf("nicht_aktiv (0x00)" to "0x00", "aktiv (0x01)" to "0x01"), "nicht_aktiv (0x00)"),
+            CafdParameter("cafd_rem_rfs_led", "FRM / REM", 0x72, "CAFD_000007A1_005_034", "3061 LceLampMapping", "RFS_L_IS_LED", 0x12, 0x01, "0x00", mapOf("nicht_aktiv (0x00)" to "0x00", "aktiv (0x01)" to "0x01"), "nicht_aktiv (0x00)"),
+            CafdParameter("cafd_rem_bl_led", "FRM / REM", 0x72, "CAFD_000007A1_005_034", "3061 LceLampMapping", "BL_L_IS_LED", 0x14, 0x01, "0x00", mapOf("nicht_aktiv (0x00)" to "0x00", "aktiv (0x01)" to "0x01"), "nicht_aktiv (0x00)"),
+            CafdParameter("cafd_rem_pdc_rear", "FRM / REM", 0x72, "CAFD_000007A1_005_034", "3203 PdcMaster", "V_SCHWELLE_2", 0x20, 0xFF, "0x0F", mapOf("15_kmh (0x0F)" to "0x0F", "50_kmh (0x32)" to "0x32", "255_kmh (0xFF)" to "0xFF"), "15_kmh (0x0F)"),
+
+            // DSC / ICM Stability & Driver Assist
+            CafdParameter("cafd_dsc_dry", "DSC", EcuAddress.DSC, "CAFD_000002A3_004_001", "3000 Allgemein", "C_TROCKENBREMSEN", 0x08, 0x01, "0x01", mapOf("aktiv (0x01)" to "0x01", "nicht_aktiv (0x00)" to "0x00"), "aktiv (0x01)"),
+            CafdParameter("cafd_dsc_hill", "DSC", EcuAddress.DSC, "CAFD_000002A3_004_001", "3000 Allgemein", "C_ANFAHRASSISTENT", 0x09, 0x03, "0x01", mapOf("standard_2s (0x01)" to "0x01", "extended_4s (0x02)" to "0x02"), "standard_2s (0x01)"),
+            CafdParameter("cafd_icm_blindspot", "ICM", EcuAddress.DSC, "CAFD_0000067B_002_003", "3000 Daten", "C_ZSW_AKTIVIERUNG_GESCHW", 0x12, 0xFF, "0x32", mapOf("50_kmh (0x32)" to "0x32", "30_kmh (0x1E)" to "0x1E", "20_kmh (0x14)" to "0x14"), "50_kmh (0x32)"),
+
+            // PMA / PDC Park Distance & Cameras
+            CafdParameter("cafd_pdc_vmax", "PMA / PDC", 0x64, "CAFD_00000909_004_002", "3009 D_SCHWELLE", "V_SCHWELLE_2", 0x04, 0xFF, "0x0F", mapOf("15_kmh (0x0F)" to "0x0F", "50_kmh (0x32)" to "0x32", "unlimited (0xFF)" to "0xFF"), "15_kmh (0x0F)"),
+            CafdParameter("cafd_pdc_dmax", "PMA / PDC", 0x64, "CAFD_00000909_004_002", "3009 D_SCHWELLE", "D_SCHWELLE_2", 0x05, 0xFF, "0x32", mapOf("50m (0x32)" to "0x32", "255m (0xFF)" to "0xFF"), "50m (0x32)"),
+            CafdParameter("cafd_pdc_auto", "PMA / PDC", 0x64, "CAFD_00000909_004_002", "3000 Parken", "AUTO_PDC", 0x08, 0x01, "0x01", mapOf("aktiv (0x01)" to "0x01", "nicht_aktiv (0x00)" to "0x00"), "aktiv (0x01)"),
+
+            // KAFAS Camera Assistance
+            CafdParameter("cafd_kafas_sli", "KAFAS", 0x5D, "CAFD_00001148_000_029", "3010 SLI_CODING", "SLI_AKTIV", 0x02, 0x01, "0x00", mapOf("nicht_aktiv (0x00)" to "0x00", "aktiv (0x01)" to "0x01"), "nicht_aktiv (0x00)"),
+            CafdParameter("cafd_kafas_hba", "KAFAS", 0x5D, "CAFD_00001148_000_029", "3050 FLA_CODING", "C_HBA_ENA_V_HI", 0x06, 0xFF, "0x28", mapOf("40_kmh (0x28)" to "0x28", "30_kmh (0x1E)" to "0x1E", "20_kmh (0x14)" to "0x14"), "40_kmh (0x28)"),
+            CafdParameter("cafd_kafas_ldw", "KAFAS", 0x5D, "CAFD_00001148_000_029", "3020 TLC_CODING", "TLC_VIB_STRENGTH", 0x0B, 0x03, "0x01", mapOf("soft (0x00)" to "0x00", "medium (0x01)" to "0x01", "strong (0x02)" to "0x02"), "medium (0x01)"),
+
+            // ASD Active Sound Design
+            CafdParameter("cafd_asd_model", "ASD", 0x3F, "CAFD_00000F9B_001_016", "3000 ASD_Configuration", "ASD_MODEL_RANGE", 0x00, 0xFF, "0x02", mapOf("factory (0x02)" to "0x02", "off_silent (0x00)" to "0x00", "m3_m4_s55 (0x06)" to "0x06", "m5_m6_s63 (0x08)" to "0x08"), "factory (0x02)"),
+
+            // SM2 Seat Module
+            CafdParameter("cafd_sm2_easy", "SM2", 0x6D, "CAFD_000000B5_012_004", "3000 SM_GLOBAL", "EINAUSSTIEGSHILFE_MODUS", 0x04, 0x03, "0x00", mapOf("nicht_aktiv (0x00)" to "0x00", "standard_40mm (0x01)" to "0x01", "max_80mm (0x02)" to "0x02"), "nicht_aktiv (0x00)"),
+            CafdParameter("cafd_sm2_vent", "SM2", 0x6D, "CAFD_000000B5_012_004", "3000 SM_GLOBAL", "SKL_MEMORY_ZEIT", 0x06, 0x03, "0x00", mapOf("15_min (0x00)" to "0x00", "dauerhaft (0x01)" to "0x01"), "15_min (0x00)"),
+            CafdParameter("cafd_sm2_heat1", "SM2", 0x6D, "CAFD_000000B5_012_004", "3007 SITZHEIZUNG", "TEMP_SITZ_STUFE_1", 0x0C, 0xFF, "0x20", mapOf("32C (0x20)" to "0x20", "35C (0x23)" to "0x23", "37C (0x25)" to "0x25"), "32C (0x20)")
         )
     }
 }
