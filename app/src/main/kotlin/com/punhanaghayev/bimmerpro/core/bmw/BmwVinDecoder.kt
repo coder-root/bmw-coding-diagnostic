@@ -129,7 +129,6 @@ object BmwVinDecoder {
             SeriesFamily.F_SERIES -> 2015
             SeriesFamily.G_SERIES -> 2020
             SeriesFamily.I_SERIES -> 2022
-            else -> 2024
         }
         val plant = plantMap[clean[10]] ?: "BMW AG Germany"
 

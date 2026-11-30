@@ -675,10 +675,108 @@ object InspectionReportGenerator {
         workshopProfile: WorkshopProfile? = null
     ): File {
         val labels = ReportLocalization.labelsFor(language)
+        val appStrings = com.punhanaghayev.bimmerpro.core.i18n.AppLocalization.stringsFor(language)
         val loc = { text: String -> ReportLocalization.loc(text, language) }
         val reportsDir = File(context.cacheDir, "reports").apply { mkdirs() }
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
         val outFile = File(reportsDir, "BMW_Expert_Report_${profile.chassis.code}_$stamp.html")
+
+        val hTitle = when (language) {
+            AppLanguage.EN -> "BMW Expert PRO — Vehicle Inspection Report"
+            AppLanguage.AZ -> "BMW Expert PRO — Avtomobil Ekspertiza Hesabatı"
+            AppLanguage.RU -> "BMW Expert PRO — Отчет об осмотре автомобиля"
+            AppLanguage.TR -> "BMW Expert PRO — Araç Ekspertiz Raporu"
+        }
+        val hDate = when (language) {
+            AppLanguage.EN -> "Date"
+            AppLanguage.AZ -> "Tarix"
+            AppLanguage.RU -> "Дата"
+            AppLanguage.TR -> "Tarih"
+        }
+        val hClean = when (language) {
+            AppLanguage.EN -> "CLEAN"
+            AppLanguage.AZ -> "TƏMİZ"
+            AppLanguage.RU -> "ЧИСТО"
+            AppLanguage.TR -> "TEMİZ"
+        }
+        val hClutch = when (language) {
+            AppLanguage.EN -> "Clutch"
+            AppLanguage.AZ -> "Mufta"
+            AppLanguage.RU -> "Муфта"
+            AppLanguage.TR -> "Kavrama"
+        }
+        val hFillPress = when (language) {
+            AppLanguage.EN -> "Fill Pressure"
+            AppLanguage.AZ -> "Dolum Təzyiqi"
+            AppLanguage.RU -> "Давление нап."
+            AppLanguage.TR -> "Dolum Basıncı"
+        }
+        val hFillTime = when (language) {
+            AppLanguage.EN -> "Fill Time"
+            AppLanguage.AZ -> "Dolum Müddəti"
+            AppLanguage.RU -> "Время нап."
+            AppLanguage.TR -> "Dolum Süresi"
+        }
+        val hStatus = when (language) {
+            AppLanguage.EN -> "Status"
+            AppLanguage.AZ -> "Status"
+            AppLanguage.RU -> "Статус"
+            AppLanguage.TR -> "Durum"
+        }
+        val hCode = when (language) {
+            AppLanguage.EN -> "Code"
+            AppLanguage.AZ -> "Kod"
+            AppLanguage.RU -> "Код"
+            AppLanguage.TR -> "Kod"
+        }
+        val hDesc = when (language) {
+            AppLanguage.EN -> "Description"
+            AppLanguage.AZ -> "Təsvir"
+            AppLanguage.RU -> "Описание"
+            AppLanguage.TR -> "Açıklama"
+        }
+        val hApp = when (language) {
+            AppLanguage.EN -> "Application"
+            AppLanguage.AZ -> "Tətbiq"
+            AppLanguage.RU -> "Приложение"
+            AppLanguage.TR -> "Uygulama"
+        }
+        val hEngHours = when (language) {
+            AppLanguage.EN -> "Engine Hours"
+            AppLanguage.AZ -> "Mühərrik Saatı"
+            AppLanguage.RU -> "Моточасы"
+            AppLanguage.TR -> "Motor Saati"
+        }
+        val hBattery = when (language) {
+            AppLanguage.EN -> "Battery Voltage"
+            AppLanguage.AZ -> "Akkumulyator Gərginliyi"
+            AppLanguage.RU -> "Напряжение АКБ"
+            AppLanguage.TR -> "Akü Voltajı"
+        }
+        val hSoot = when (language) {
+            AppLanguage.EN -> "Soot Mass"
+            AppLanguage.AZ -> "Qurum Kütləsi"
+            AppLanguage.RU -> "Масса сажи"
+            AppLanguage.TR -> "Kurum Kütlesi"
+        }
+        val hAsh = when (language) {
+            AppLanguage.EN -> "Ash Mass"
+            AppLanguage.AZ -> "Kül Kütləsi"
+            AppLanguage.RU -> "Масса золы"
+            AppLanguage.TR -> "Kül Kütlesi"
+        }
+        val hBackpress = when (language) {
+            AppLanguage.EN -> "Exhaust Backpressure"
+            AppLanguage.AZ -> "Qaz Əks Təzyiqi"
+            AppLanguage.RU -> "Противодавление ОГ"
+            AppLanguage.TR -> "Egzoz Geri Basıncı"
+        }
+        val hLastRegen = when (language) {
+            AppLanguage.EN -> "Last Regeneration"
+            AppLanguage.AZ -> "Son Rejenerasiya"
+            AppLanguage.RU -> "Последняя регенерация"
+            AppLanguage.TR -> "Son Rejenerasyon"
+        }
 
         val html = buildString {
             appendLine("<!DOCTYPE html>")
@@ -708,89 +806,114 @@ object InspectionReportGenerator {
             appendLine("<body>")
             appendLine("<div class=\"container\">")
             appendLine("<div class=\"header\">")
-            appendLine("<h1>BMW Expert PRO — Araç Ekspertiz Raporu</h1>")
-            appendLine("<p style=\"color: #94a3b8; margin: 4px 0;\">VIN: ${profile.vin} | Tarih: ${SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.US).format(Date())}</p>")
+            appendLine("<h1>$hTitle</h1>")
+            appendLine("<p style=\"color: #94a3b8; margin: 4px 0;\">VIN: ${profile.vin} | $hDate: ${SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.US).format(Date())}</p>")
             appendLine("<div class=\"m-strip\"></div>")
             appendLine("</div>")
 
             // Identity
-            appendLine("<h2>1. Araç Kimlik Bilgileri</h2>")
+            appendLine("<h2>${labels.sec1Identity}</h2>")
             appendLine("<div class=\"grid\">")
-            appendLine("<div class=\"card\"><b>Model:</b> ${profile.modelDisplayName}<br><b>Şasi:</b> ${profile.chassis.code} (${profile.chassis.family.label})<br><b>Motor:</b> ${profile.engineCode}</div>")
-            appendLine("<div class=\"card\"><b>I-Level:</b> ${profile.iLevel}<br><b>Kilometre:</b> %,d km<br><b>Akü Voltajı:</b> %.1f V</div>".format(profile.odometerKm, profile.batteryVoltage))
+            appendLine("<div class=\"card\"><b>Model:</b> ${profile.modelDisplayName}<br><b>${appStrings.chassisLabel}:</b> ${profile.chassis.code} (${loc(profile.chassis.family.label)})<br><b>${appStrings.engineLabel}:</b> ${loc(profile.engineCode)}</div>")
+            appendLine("<div class=\"card\"><b>I-Level:</b> ${profile.iLevel}<br><b>${appStrings.mileageLabel}:</b> %,d km<br><b>$hBattery:</b> %.1f V</div>".format(profile.odometerKm, profile.batteryVoltage))
             appendLine("</div>")
 
             // Anti-Tamper
-            appendLine("<h2>2. Kilometre Doğrulama (Anti-Tamper)</h2>")
+            appendLine("<h2>${labels.sec2Mileage}</h2>")
             appendLine("<div class=\"card\">")
-            appendLine("<p><span class=\"badge-ok\">${profile.mileageVerification.status.label}</span> ${profile.mileageVerification.summary}</p>")
+            appendLine("<p><span class=\"badge-ok\">${loc(profile.mileageVerification.status.label)}</span> ${loc(profile.mileageVerification.summary)}</p>")
             appendLine("<ul>")
             profile.mileageVerification.readings.forEach { r ->
-                val hours = r.engineHours?.let { " (Motor Saati: $it h)" } ?: ""
-                appendLine("<li><b>${r.moduleName}:</b> %,d km%s</li>".format(r.mileageKm, hours))
+                val hours = r.engineHours?.let { " ($hEngHours: $it h)" } ?: ""
+                appendLine("<li><b>${loc(r.moduleName)}:</b> %,d km%s</li>".format(r.mileageKm, hours))
             }
             appendLine("</ul></div>")
 
             // DPF & ZF8
             if (dpfHealth != null) {
-                appendLine("<h2>3. DPF ve Egzoz Sağlığı</h2>")
+                val hDpf = when (language) {
+                    AppLanguage.EN -> "3. DPF & Exhaust Health"
+                    AppLanguage.AZ -> "3. DPF və Qaz Çıxışı Sağlamlığı"
+                    AppLanguage.RU -> "3. Состояние DPF и выхлопа"
+                    AppLanguage.TR -> "3. DPF ve Egzoz Sağlığı"
+                }
+                appendLine("<h2>$hDpf</h2>")
                 appendLine("<div class=\"grid\">")
-                appendLine("<div class=\"card\"><b>Kurum Kütlesi:</b> %.1f g / 45g<br><b>Kül Kütlesi:</b> %.1f g</div>".format(dpfHealth.sootMassGrams, dpfHealth.ashMassGrams))
-                appendLine("<div class=\"card\"><b>Egzoz Geri Basıncı:</b> %.1f mbar<br><b>Son Rejenerasyon:</b> %,d km önce</div>".format(dpfHealth.backpressureMbar, dpfHealth.distanceSinceLastRegenKm))
+                appendLine("<div class=\"card\"><b>$hSoot:</b> %.1f g / 45g<br><b>$hAsh:</b> %.1f g</div>".format(dpfHealth.sootMassGrams, dpfHealth.ashMassGrams))
+                appendLine("<div class=\"card\"><b>$hBackpress:</b> %.1f mbar<br><b>$hLastRegen:</b> %,d km</div>".format(dpfHealth.backpressureMbar, dpfHealth.distanceSinceLastRegenKm))
                 appendLine("</div>")
             }
 
             if (zfHealth != null) {
-                appendLine("<h2>4. ZF Şanzıman Durumu (%${zfHealth.overallHealthScorePercent})</h2>")
-                appendLine("<div class=\"card\"><p>${zfHealth.wearSummary}</p>")
-                appendLine("<table class=\"table\"><thead><tr><th>Kavrama</th><th>Dolum Basıncı</th><th>Dolum Süresi</th><th>Durum</th></tr></thead><tbody>")
+                val hZf = when (language) {
+                    AppLanguage.EN -> "4. ZF Transmission Health"
+                    AppLanguage.AZ -> "4. ZF Sürətlər Qutusu Sağlamlığı"
+                    AppLanguage.RU -> "4. Состояние АКПП ZF"
+                    AppLanguage.TR -> "4. ZF Şanzıman Durumu"
+                }
+                appendLine("<h2>$hZf (${zfHealth.overallHealthScorePercent}%)</h2>")
+                appendLine("<div class=\"card\"><p>${loc(zfHealth.wearSummary)}</p>")
+                appendLine("<table class=\"table\"><thead><tr><th>$hClutch</th><th>$hFillPress</th><th>$hFillTime</th><th>$hStatus</th></tr></thead><tbody>")
                 zfHealth.clutches.forEach { c ->
-                    appendLine("<tr><td>${c.clutchName}</td><td>%+d mbar</td><td>%+d ms</td><td><span class=\"badge-ok\">${c.wearLevel.label}</span></td></tr>".format(c.pressureMbar, c.fillTimeMs))
+                    appendLine("<tr><td>${loc(c.clutchName)}</td><td>%+d mbar</td><td>%+d ms</td><td><span class=\"badge-ok\">${loc(c.wearLevel.label)}</span></td></tr>".format(c.pressureMbar, c.fillTimeMs))
                 }
                 appendLine("</tbody></table></div>")
             }
 
             // DTCs
-            appendLine("<h2>5. Arıza Kayıtları (${dtcs.size} Adet)</h2>")
+            appendLine("<h2>${labels.sec8Dtcs} (${dtcs.size})</h2>")
             if (dtcs.isEmpty()) {
-                appendLine("<div class=\"card\"><span class=\"badge-ok\">TEMİZ</span> Araçta hiçbir arıza kodu bulunmamaktadır.</div>")
+                appendLine("<div class=\"card\"><span class=\"badge-ok\">$hClean</span> ${labels.noDtcsClean}</div>")
             } else {
-                appendLine("<table class=\"table\"><thead><tr><th>ECU</th><th>Kod</th><th>Açıklama</th><th>Freeze-Frame</th></tr></thead><tbody>")
+                appendLine("<table class=\"table\"><thead><tr><th>ECU</th><th>$hCode</th><th>$hDesc</th><th>Freeze-Frame</th></tr></thead><tbody>")
                 dtcs.forEach { d ->
                     val badgeClass = if (d.severity == DtcSeverity.CRITICAL) "badge-err" else "badge-warn"
-                    appendLine("<tr><td>${d.ecuName}</td><td><span class=\"$badgeClass\">${d.code}</span></td><td><b>${d.title}</b><br><small>${d.technicalDetail}</small></td><td>%,d km | %.1f V | %d rpm</td></tr>".format(d.freezeFrame.mileageKm, d.freezeFrame.batteryVoltage, d.freezeFrame.engineRpm))
+                    appendLine("<tr><td>${d.ecuName}</td><td><span class=\"$badgeClass\">${d.code}</span></td><td><b>${loc(d.localizedTitle(appStrings))}</b><br><small>${loc(d.technicalDetail)}</small></td><td>%,d km | %.1f V | %d rpm</td></tr>".format(d.freezeFrame.mileageKm, d.freezeFrame.batteryVoltage, d.freezeFrame.engineRpm))
                 }
                 appendLine("</tbody></table>")
             }
 
             val htmlCorrs = offlineReport?.rootCauseCorrelations.orEmpty()
             if (htmlCorrs.isNotEmpty()) {
-                appendLine("<h2>6. Kök-Neden Arıza Korelasyonları (${htmlCorrs.size})</h2>")
+                val hRoot = when (language) {
+                    AppLanguage.EN -> "6. Root-Cause Fault Correlations"
+                    AppLanguage.AZ -> "6. Kök-Səbəb Xəta Korrelyasiyaları"
+                    AppLanguage.RU -> "6. Корреляция первопричин ошибок"
+                    AppLanguage.TR -> "6. Kök-Neden Arıza Korelasyonları"
+                }
+                appendLine("<h2>$hRoot (${htmlCorrs.size})</h2>")
                 htmlCorrs.forEach { rc ->
-                    appendLine("<div class=\"card\"><b>${rc.title}</b> (${rc.involvedCodes.joinToString(" + ")})<br>${rc.rootCauseSummary}<br><small>${rc.actionPlan}</small></div>")
+                    appendLine("<div class=\"card\"><b>${rc.localizedTitle(appStrings)}</b> (${rc.involvedCodes.joinToString(" + ")})<br>${rc.localizedSummary(appStrings)}<br><small>${rc.localizedAction(appStrings)}</small></div>")
                 }
             }
 
             if (comparativeDiff != null) {
-                appendLine("<h2>7. Kıyaslamalı Ekspertiz Farkı</h2>")
-                appendLine("<div class=\"card\"><b>Dönem:</b> ${comparativeDiff.previousTimestamp} &rarr; ${comparativeDiff.currentTimestamp}<br><b>KM Farkı:</b> %+d km | <b>Sağlık Δ:</b> %+d<br><b>Yeni DTC:</b> ${comparativeDiff.newlyAppearedDtcs.joinToString(", ").ifBlank { "-" }} | <b>Çözülen:</b> ${comparativeDiff.resolvedDtcs.joinToString(", ").ifBlank { "-" }}</div>".format(comparativeDiff.kmDelta, comparativeDiff.healthScoreDelta))
+                val hComp = when (language) {
+                    AppLanguage.EN -> "7. Comparative Inspection Diff"
+                    AppLanguage.AZ -> "7. Müqayisəli Ekspertiza Fərqi"
+                    AppLanguage.RU -> "7. Сравнительный анализ осмотров"
+                    AppLanguage.TR -> "7. Kıyaslamalı Ekspertiz Farkı"
+                }
+                appendLine("<h2>$hComp</h2>")
+                appendLine("<div class=\"card\"><b>${comparativeDiff.previousTimestamp} &rarr; ${comparativeDiff.currentTimestamp}</b><br><b>Δ KM:</b> %+d km | <b>Δ Health:</b> %+d<br><b>+DTC:</b> ${comparativeDiff.newlyAppearedDtcs.joinToString(", ").ifBlank { "-" }} | <b>-DTC:</b> ${comparativeDiff.resolvedDtcs.joinToString(", ").ifBlank { "-" }}</div>".format(comparativeDiff.kmDelta, comparativeDiff.healthScoreDelta))
             }
 
             if (fscCertificates.isNotEmpty()) {
-                appendLine("<h2>8. FSC Aktivasyon Sertifikaları</h2>")
-                appendLine("<table class=\"table\"><thead><tr><th>Uygulama</th><th>ECU</th><th>AppID</th><th>Durum</th></tr></thead><tbody>")
+                appendLine("<h2>${labels.sec12Fsc}</h2>")
+                appendLine("<table class=\"table\"><thead><tr><th>$hApp</th><th>ECU</th><th>AppID</th><th>$hStatus</th></tr></thead><tbody>")
                 fscCertificates.forEach { cert ->
                     val cls = when (cert.status) {
                         FscCertificateStatus.ACCEPTED -> "badge-ok"
                         FscCertificateStatus.NOT_LOADED -> "badge-warn"
                         else -> "badge-err"
                     }
-                    appendLine("<tr><td>${cert.title}</td><td>${cert.ecuName}</td><td>${cert.appIdHex}</td><td><span class=\"$cls\">${cert.status.label}</span></td></tr>")
+                    appendLine("<tr><td>${loc(cert.title)}</td><td>${cert.ecuName}</td><td>${cert.appIdHex}</td><td><span class=\"$cls\">${loc(cert.status.label)}</span></td></tr>")
                 }
                 appendLine("</tbody></table>")
             }
 
-            appendLine("<p style=\"text-align: center; color: #64748b; margin-top: 32px; font-size: 11px;\">BMW Expert PRO — Lead Developer: Punhan Aghayev</p>")
+            val footerSig = if (workshopProfile?.isConfigured == true) workshopProfile.footerSignature() else "Lead Developer: Punhan Aghayev"
+            appendLine("<p style=\"text-align: center; color: #64748b; margin-top: 32px; font-size: 11px;\">BMW Expert PRO — $footerSig</p>")
             appendLine("</div></body></html>")
         }
 
