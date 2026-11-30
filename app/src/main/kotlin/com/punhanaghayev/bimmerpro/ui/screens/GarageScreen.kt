@@ -117,7 +117,7 @@ fun GarageScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = com.punhanaghayev.bimmerpro.ui.theme.adaptiveListPadding(),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
@@ -171,7 +171,7 @@ fun GarageScreen(
             val profile = session.vehicleProfile
             item {
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = theme.card),
+                    colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
                     border = BorderStroke(1.dp, theme.primary.copy(alpha = 0.6f)),
                     shape = RoundedCornerShape(16.dp)
                 ) {
@@ -243,7 +243,7 @@ fun GarageScreen(
                                     softWrap = false
                                 )
                             }
-                            if (showVehicleInfo) {
+                            com.punhanaghayev.bimmerpro.ui.components.BmwSmoothExpandable(visible = showVehicleInfo) {
                                 Column(
                                     modifier = Modifier.fillMaxWidth(),
                                     verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -319,22 +319,26 @@ fun GarageScreen(
                                     softWrap = false
                                 )
                             }
-                            if (showEquipment) {
-                                profile.faOptions.forEach { opt ->
-                                    Text(
-                                        text = "• ${opt.code} — ${com.punhanaghayev.bimmerpro.core.i18n.GlobalTextLocalizer.localize(opt.description, strings.language)}",
-                                        color = theme.textPrimary,
-                                        fontSize = 11.sp
-                                    )
-                                }
-                                if (session.connectionPurpose == ConnectionPurpose.CODING) {
-                                    Spacer(Modifier.height(4.dp))
-                                    com.punhanaghayev.bimmerpro.ui.components.BmwOutlinedButton(
-                                        text = strings.codeEquipmentBtn,
-                                        icon = Icons.Default.Memory,
-                                        onClick = { onNavigateToTab(2) },
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
+                            com.punhanaghayev.bimmerpro.ui.components.BmwSmoothExpandable(visible = showEquipment) {
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    profile.faOptions.forEach { opt ->
+                                        val localizedOptDesc = com.punhanaghayev.bimmerpro.core.bmw.BmwFaOptionDictionary.lookup(opt.code, strings.language)
+                                            ?: com.punhanaghayev.bimmerpro.core.i18n.GlobalTextLocalizer.localize(opt.description, strings.language)
+                                        Text(
+                                            text = "• ${opt.code} — $localizedOptDesc",
+                                            color = theme.textPrimary,
+                                            fontSize = 11.sp
+                                        )
+                                    }
+                                    if (session.connectionPurpose == ConnectionPurpose.CODING) {
+                                        Spacer(Modifier.height(4.dp))
+                                        com.punhanaghayev.bimmerpro.ui.components.BmwOutlinedButton(
+                                            text = strings.codeEquipmentBtn,
+                                            icon = Icons.Default.Memory,
+                                            onClick = { onNavigateToTab(2) },
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -396,8 +400,8 @@ fun GarageScreen(
         if (session.connectionState !is ConnectionState.Connected) {
             item {
                 Card(
-                colors = CardDefaults.cardColors(containerColor = theme.card),
-                border = BorderStroke(1.dp, theme.outline),
+                colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+                border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -640,7 +644,7 @@ fun GarageScreen(
                     null -> theme.outline
                 }
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = theme.card),
+                    colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
                     border = BorderStroke(1.dp, gradeColor.copy(alpha = 0.6f)),
                     shape = RoundedCornerShape(14.dp)
                 ) {
@@ -751,8 +755,8 @@ private fun GarageHeroHeader(connectionState: ConnectionState) {
     val strings = LocalAppStrings.current
     val theme = LocalThemeStyle.current
     Card(
-        colors = CardDefaults.cardColors(containerColor = theme.card),
-        border = BorderStroke(1.dp, theme.outline),
+        colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+        border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
         shape = RoundedCornerShape(18.dp)
     ) {
         Column {

@@ -351,14 +351,14 @@ fun LiveScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = com.punhanaghayev.bimmerpro.ui.theme.adaptiveListPadding(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // Telemetry Stream Header + Start & CSV Buttons below UDS 0x22 DID
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = theme.card),
-                border = BorderStroke(1.dp, theme.outline),
+                colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+                border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Column(
@@ -599,8 +599,8 @@ fun LiveScreen(
                 // Sensor Cards List
                 itemsIndexed(session.liveChannels, key = { _, ch -> ch.id }) { index, channel ->
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = theme.card),
-                        border = BorderStroke(1.dp, theme.outline),
+                        colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+                        border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -764,8 +764,8 @@ private fun ActualVsExpectedCard(
     }
 
     Card(
-        colors = CardDefaults.cardColors(containerColor = theme.card),
-        border = BorderStroke(1.dp, theme.outline),
+        colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+        border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
         shape = RoundedCornerShape(14.dp)
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -844,8 +844,8 @@ private fun LiveTelemetryChartCard(
     val plotted = channels.filter { it.id in selectedIds }.take(4)
 
     Card(
-        colors = CardDefaults.cardColors(containerColor = theme.card),
-        border = BorderStroke(1.dp, theme.outline),
+        colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+        border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
         shape = RoundedCornerShape(14.dp)
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -961,8 +961,8 @@ private fun DashboardArcGaugeCard(
 
     Card(
         modifier = modifier,
-        colors = CardDefaults.cardColors(containerColor = theme.card),
-        border = BorderStroke(1.dp, theme.outline),
+        colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+        border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
         shape = RoundedCornerShape(14.dp)
     ) {
         Column(
@@ -1069,8 +1069,8 @@ private fun VirtualDynoCard(
     val strings = LocalAppStrings.current
 
     Card(
-        colors = CardDefaults.cardColors(containerColor = theme.card),
-        border = BorderStroke(1.dp, theme.outline),
+        colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+        border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
         shape = RoundedCornerShape(14.dp)
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

@@ -189,6 +189,29 @@ object PhysicalUdsParser {
     }
 
     /**
+     * Parses BMW FA/VO SALAPA option codes (3-char alphanumeric codes such as 2TB, 337, 609, 6WB)
+     * from a physical UDS 0x22 response payload on ZGW / FEM / BDC / CAS4.
+     */
+    fun parseFaOptions(payload: ByteArray): List<com.punhanaghayev.bimmerpro.core.bmw.VehicleOrderOption> {
+        if (payload.size <= 3) return emptyList()
+        val ascii = String(payload.copyOfRange(2, payload.size), StandardCharsets.US_ASCII)
+            .uppercase()
+        val tokenRegex = Regex("""(?<![A-Z0-9])S?([1-9][0-9A-Z]{2})(?![A-Z0-9])""")
+        val found = LinkedHashMap<String, com.punhanaghayev.bimmerpro.core.bmw.VehicleOrderOption>()
+        for (m in tokenRegex.findAll(ascii)) {
+            val code3 = m.groupValues[1]
+            val desc = com.punhanaghayev.bimmerpro.core.bmw.BmwFaOptionDictionary.lookup(
+                code3,
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR
+            )
+            if (desc != null && !found.containsKey(code3)) {
+                found[code3] = com.punhanaghayev.bimmerpro.core.bmw.VehicleOrderOption("S$code3", desc)
+            }
+        }
+        return found.values.toList()
+    }
+
+    /**
      * Decodes physical UDS 0x22 positive response payload (`[didHi, didLo, A, B, ...]`)
      * into engineering units for any PID defined in [BmwEcuAndPidCatalog].
      */

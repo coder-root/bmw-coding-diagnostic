@@ -97,13 +97,7 @@ fun LiveOscilloscopeCard(
         AppLanguage.TR -> "4x Overlay"
     }
 
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = theme.card),
-        border = BorderStroke(1.dp, theme.outline),
-        shape = RoundedCornerShape(14.dp)
-    ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    BmwSectionSurface(modifier = modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -150,7 +144,7 @@ fun LiveOscilloscopeCard(
                 }
             }
 
-            AnimatedVisibility(visible = showOscilloscope) {
+            BmwSmoothExpandable(visible = showOscilloscope) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
 
             // Oscilloscope Canvas
@@ -254,7 +248,6 @@ fun LiveOscilloscopeCard(
                         )
                     }
                 }
-            }
             }
             }
         }

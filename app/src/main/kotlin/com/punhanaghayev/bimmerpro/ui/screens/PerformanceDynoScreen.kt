@@ -73,7 +73,7 @@ fun PerformanceDynoScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = com.punhanaghayev.bimmerpro.ui.theme.adaptiveListPadding(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -94,7 +94,7 @@ fun PerformanceDynoScreen(
         item {
             val timer = session.performanceTimer
             Card(
-                colors = CardDefaults.cardColors(containerColor = theme.card),
+                colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
                 border = BorderStroke(1.dp, if (timer.isArmed) theme.primaryBright else theme.outline),
                 shape = RoundedCornerShape(14.dp)
             ) {
@@ -208,8 +208,8 @@ fun PerformanceDynoScreen(
             }
 
             Card(
-                colors = CardDefaults.cardColors(containerColor = theme.card),
-                border = BorderStroke(1.dp, theme.outline),
+                colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+                border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -267,8 +267,8 @@ private fun PerformanceVirtualDynoCard(
     val strings = LocalAppStrings.current
 
     Card(
-        colors = CardDefaults.cardColors(containerColor = theme.card),
-        border = BorderStroke(1.dp, theme.outline),
+        colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+        border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
         shape = RoundedCornerShape(14.dp)
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

@@ -373,7 +373,7 @@ fun ServiceScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = com.punhanaghayev.bimmerpro.ui.theme.adaptiveListPadding(),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         // IBS Battery Health Overview
@@ -385,7 +385,7 @@ fun ServiceScreen(
             val isAgm = ibs?.isAgm ?: true
             val socColor = if (soc >= 70) StatusGreen else StatusAmber
             Card(
-                colors = CardDefaults.cardColors(containerColor = theme.card),
+                colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
                 border = BorderStroke(1.dp, socColor.copy(alpha = 0.5f)),
                 shape = RoundedCornerShape(14.dp)
             ) {
@@ -434,7 +434,7 @@ fun ServiceScreen(
                             )
                         }
                     }
-                    AnimatedVisibility(visible = showIbsDetails) {
+                    com.punhanaghayev.bimmerpro.ui.components.BmwSmoothExpandable(visible = showIbsDetails) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Box(
                                 modifier = Modifier
@@ -548,7 +548,7 @@ fun ServiceScreen(
                         else -> StatusRed
                     }
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = theme.card),
+                        colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
                         border = BorderStroke(1.dp, deltaColor.copy(alpha = 0.5f)),
                         shape = RoundedCornerShape(14.dp)
                     ) {
@@ -597,7 +597,7 @@ fun ServiceScreen(
                                     )
                                 }
                             }
-                            AnimatedVisibility(visible = showHvDetails) {
+                            com.punhanaghayev.bimmerpro.ui.components.BmwSmoothExpandable(visible = showHvDetails) {
                                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                     Box(
                                         modifier = Modifier
@@ -717,12 +717,24 @@ fun ServiceScreen(
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "ECU Modülüne Göre Filtrele"
             }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = strings.serviceRoutinesTitle,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = theme.textPrimary
-                )
+                val baseServiceTitle = strings.serviceRoutinesTitle
+                    .replace(" (UDS 0x31)", "")
+                    .replace("(UDS 0x31)", "")
+                    .trim()
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = baseServiceTitle,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = theme.textPrimary
+                    )
+                    Text(
+                        text = "UDS 0x31",
+                        color = theme.primaryBright,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
                 com.punhanaghayev.bimmerpro.ui.components.BmwCompactDropdown(
                     label = filterByEcuLabel,
                     selectedLabel = selectedServiceEcuGroup?.let { grp ->
@@ -740,8 +752,8 @@ fun ServiceScreen(
 
         items(filteredRoutines) { routine ->
             Card(
-                colors = CardDefaults.cardColors(containerColor = theme.card),
-                border = BorderStroke(1.dp, theme.outline),
+                colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+                border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -805,7 +817,7 @@ fun ServiceScreen(
                     else -> StatusGreen
                 }
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = theme.card),
+                    colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
                     border = BorderStroke(1.dp, sootColor.copy(alpha = 0.5f)),
                     shape = RoundedCornerShape(14.dp)
                 ) {
@@ -941,7 +953,7 @@ fun ServiceScreen(
             val isEpbOpen = session.epbServiceState == EpbServiceState.SERVICE_MODE_OPEN
             val epbColor = if (isEpbOpen) StatusAmber else StatusGreen
             Card(
-                colors = CardDefaults.cardColors(containerColor = theme.card),
+                colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
                 border = BorderStroke(1.dp, epbColor.copy(alpha = 0.5f)),
                 shape = RoundedCornerShape(14.dp)
             ) {
@@ -996,8 +1008,8 @@ fun ServiceScreen(
         session.adasStatus?.let { adas ->
             item {
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = theme.card),
-                    border = BorderStroke(1.dp, theme.outline),
+                    colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+                    border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1110,7 +1122,7 @@ fun ServiceScreen(
             val overallScore = zf?.overallHealthScorePercent ?: 95
             val scoreColor = if (overallScore >= 85) StatusGreen else StatusAmber
             Card(
-                colors = CardDefaults.cardColors(containerColor = theme.card),
+                colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
                 border = BorderStroke(1.dp, scoreColor.copy(alpha = 0.5f)),
                 shape = RoundedCornerShape(14.dp)
             ) {
@@ -1240,8 +1252,8 @@ fun ServiceScreen(
         }
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = theme.card),
-                border = BorderStroke(1.dp, theme.outline),
+                colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+                border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1280,8 +1292,8 @@ fun ServiceScreen(
         // CBS Digital Service History
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = theme.card),
-                border = BorderStroke(1.dp, theme.outline),
+                colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+                border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1331,8 +1343,8 @@ fun ServiceScreen(
         item {
             val sound = session.soundTuning
             Card(
-                colors = CardDefaults.cardColors(containerColor = theme.card),
-                border = BorderStroke(1.dp, theme.outline),
+                colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+                border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1396,8 +1408,8 @@ fun ServiceScreen(
         if (session.shortCircuitChannels.isNotEmpty()) {
             item {
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = theme.card),
-                    border = BorderStroke(1.dp, theme.outline),
+                    colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+                    border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1456,8 +1468,8 @@ fun ServiceScreen(
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Test..."
             }
             Card(
-                colors = CardDefaults.cardColors(containerColor = theme.card),
-                border = BorderStroke(1.dp, theme.outline),
+                colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+                border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1538,8 +1550,8 @@ fun ServiceScreen(
         // ECU Diagnostic Reset Controls
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = theme.card),
-                border = BorderStroke(1.dp, theme.outline),
+                colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+                border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

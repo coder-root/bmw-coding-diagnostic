@@ -507,6 +507,24 @@ class BimmerRepository(
                     maxDiffKm > 20 -> TamperStatus.MINOR_DRIFT
                     else -> TamperStatus.VERIFIED
                 }
+                // Probe physical FA/VO SALAPA options on ZGW/BDC/FEM/CAS (UDS 0x22 0xF102 / 0x1700 / 0x2502)
+                val physicalFaOptions = mutableListOf<VehicleOrderOption>()
+                val faProbeTargets = listOf(
+                    EcuAddress.ZGW_BDC to 0xF102,
+                    EcuAddress.FEM_CAS to 0xF102,
+                    EcuAddress.FEM_CAS to 0x1700,
+                    EcuAddress.ZGW_BDC to 0x2502
+                )
+                for ((faEcu, faDid) in faProbeTargets) {
+                    if (physicalFaOptions.isNotEmpty()) break
+                    val faResp = runCatching {
+                        udsClient.sendUds(faEcu, UdsCodec.buildReadDataById(faDid), "UDS 0x22 FA/VO 0x%04X".format(faDid))
+                    }.getOrNull()
+                    if (faResp is UdsResponse.Positive) {
+                        physicalFaOptions.addAll(PhysicalUdsParser.parseFaOptions(faResp.payload))
+                    }
+                }
+
                 val physicalProfile = VehicleProfile(
                     vin = finalVin,
                     chassis = resolvedChassis,
@@ -519,7 +537,9 @@ class BimmerRepository(
                     odometerKm = liveOdoKm,
                     typeCode = decodedVin?.typeCode ?: "LIVE",
                     productionDate = decodedVin?.let { "${it.productionYear} • ${it.plantName}" } ?: "Live ECU",
-                    faOptions = listOf(VehicleOrderOption("LIVE", "Canlı ECU Okuması Aktif")),
+                    faOptions = physicalFaOptions.ifEmpty {
+                        listOf(VehicleOrderOption("LIVE", "Canlı ECU Okuması Aktif"))
+                    },
                     mileageVerification = MileageVerificationResult(
                         readings = initMileageReadings.ifEmpty { listOf(MileageModuleReading("ZGW / Gateway", liveOdoKm)) },
                         maxDifferenceKm = maxDiffKm,

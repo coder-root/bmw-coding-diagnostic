@@ -167,6 +167,9 @@ fun MainNavigation(
     var langMenuExpanded by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
+    var layoutStyle by remember {
+        mutableStateOf(com.punhanaghayev.bimmerpro.ui.theme.UiLayoutStorage.load(context))
+    }
 
     // Keep activeTab valid when visibleTabs changes (e.g. on disconnect or purpose change)
     LaunchedEffect(visibleTabs) {
@@ -255,7 +258,7 @@ fun MainNavigation(
         }
     }
 
-    BimmerProTheme(themeStyle = themeStyle) {
+    BimmerProTheme(themeStyle = themeStyle, layoutStyle = layoutStyle) {
         val theme = LocalThemeStyle.current
         CompositionLocalProvider(LocalAppStrings provides strings) {
             // 1. First-launch Language Picker (auto-detected, EN default)
@@ -789,6 +792,13 @@ fun MainNavigation(
                                 dataPackStatus = session.dataPackStatus,
                                 currentLanguage = appLanguage,
                                 currentTheme = themeStyle,
+                                currentLayoutStyle = layoutStyle,
+                                onSelectLayoutStyle = {
+                                    layoutStyle = it
+                                    com.punhanaghayev.bimmerpro.ui.theme.UiLayoutStorage.save(context, it)
+                                },
+                                protocolLogs = protocolLogs,
+                                onOpenLiveTerminal = { activeOverlay = OverlayRoute.PACKET_INSPECTOR },
                                 isPhysicalSafeMode = session.isPhysicalSafeMode,
                                 isPhysicalWriteUnlocked = session.isPhysicalWriteUnlocked,
                                 dtcDictionaryCount = session.dtcDictionaryCount,

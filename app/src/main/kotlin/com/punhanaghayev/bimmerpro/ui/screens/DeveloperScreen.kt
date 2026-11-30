@@ -1,4 +1,4 @@
-﻿package com.punhanaghayev.bimmerpro.ui.screens
+package com.punhanaghayev.bimmerpro.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -73,6 +73,10 @@ fun DeveloperScreen(
     dataPackStatus: DataPackStatus,
     currentLanguage: AppLanguage,
     currentTheme: AppThemeStyle,
+    currentLayoutStyle: com.punhanaghayev.bimmerpro.ui.theme.UiLayoutStyle = com.punhanaghayev.bimmerpro.ui.theme.UiLayoutStyle.FRAMED,
+    onSelectLayoutStyle: (com.punhanaghayev.bimmerpro.ui.theme.UiLayoutStyle) -> Unit = {},
+    protocolLogs: List<com.punhanaghayev.bimmerpro.core.protocol.ProtocolLogEntry> = emptyList(),
+    onOpenLiveTerminal: () -> Unit = {},
     isPhysicalSafeMode: Boolean,
     isPhysicalWriteUnlocked: Boolean,
     dtcDictionaryCount: Int,
@@ -94,14 +98,14 @@ fun DeveloperScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = com.punhanaghayev.bimmerpro.ui.theme.adaptiveListPadding(),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         // Modern App Language Selector Card
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = theme.card),
-                border = BorderStroke(1.dp, theme.outline),
+                colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+                border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Column {
@@ -213,29 +217,181 @@ fun DeveloperScreen(
             }
         }
 
-        // Compact App Theme Selector Card (Standard BmwCompactDropdown template)
+        // Compact App Theme & Dual UI Layout Style Selector
         item {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = theme.card),
-                border = BorderStroke(1.dp, theme.outline),
-                shape = RoundedCornerShape(14.dp)
-            ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    com.punhanaghayev.bimmerpro.ui.components.BmwCompactDropdown(
-                        label = strings.themeTitle,
-                        selectedLabel = currentTheme.displayName,
-                        leadingIcon = Icons.Default.Palette,
-                        items = AppThemeStyle.entries,
-                        itemLabel = { it.displayName },
-                        itemLeadingContent = { style ->
-                            Box(
-                                modifier = Modifier
-                                    .size(14.dp)
-                                    .clip(CircleShape)
-                                    .background(style.primaryBright)
+            com.punhanaghayev.bimmerpro.ui.components.BmwSectionSurface {
+                com.punhanaghayev.bimmerpro.ui.components.BmwCompactDropdown(
+                    label = strings.themeTitle,
+                    selectedLabel = currentTheme.displayName,
+                    leadingIcon = Icons.Default.Palette,
+                    items = AppThemeStyle.entries,
+                    itemLabel = { it.displayName },
+                    itemLeadingContent = { style ->
+                        Box(
+                            modifier = Modifier
+                                .size(14.dp)
+                                .clip(CircleShape)
+                                .background(style.primaryBright)
+                        )
+                    },
+                    onSelect = onSelectTheme
+                )
+
+                HorizontalDivider(color = theme.outline.copy(alpha = 0.35f))
+
+                val layoutSectionLabel = when (strings.language) {
+                    AppLanguage.EN -> "UI Layout Style"
+                    AppLanguage.AZ -> "İnterfeys Dizayn Üslubu"
+                    AppLanguage.RU -> "Стиль интерфейса"
+                    AppLanguage.TR -> "Arayüz Tasarım Stili"
+                }
+                Text(
+                    text = layoutSectionLabel,
+                    color = theme.textSecondary,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    com.punhanaghayev.bimmerpro.ui.theme.UiLayoutStyle.entries.forEach { style ->
+                        val selected = currentLayoutStyle == style
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (selected) theme.primary.copy(alpha = 0.18f) else theme.cardElevated)
+                                .border(
+                                    width = if (selected) 1.5.dp else 1.dp,
+                                    color = if (selected) theme.primaryBright else theme.outline,
+                                    shape = RoundedCornerShape(10.dp)
+                                )
+                                .clickable { onSelectLayoutStyle(style) }
+                                .padding(horizontal = 10.dp, vertical = 9.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = style.localizedTitle(strings.language),
+                                    color = if (selected) theme.primaryBright else theme.textPrimary,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                if (selected) {
+                                    Icon(
+                                        imageVector = Icons.Default.CheckCircle,
+                                        contentDescription = null,
+                                        tint = StatusGreen,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                }
+                            }
+                            Text(
+                                text = style.localizedSubtitle(strings.language),
+                                color = theme.textSecondary,
+                                fontSize = 10.sp,
+                                maxLines = 2,
+                                lineHeight = 13.sp
                             )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Live OBD / CAN Terminal & Connection Diagnostics Console
+        item {
+            val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+            var copiedNotice by remember { mutableStateOf(false) }
+            val termTitle = when (strings.language) {
+                AppLanguage.EN -> "Live OBD / CAN Terminal & AT Console"
+                AppLanguage.AZ -> "Canlı OBD / CAN Terminalı & AT Konsolu"
+                AppLanguage.RU -> "Живой терминал OBD / CAN и консоль AT"
+                AppLanguage.TR -> "Canlı OBD / CAN Terminali & AT Konsolu"
+            }
+            val termEmpty = when (strings.language) {
+                AppLanguage.EN -> "No AT/CAN/UDS traffic captured yet. Connect to a vehicle or simulator to stream live hex frames."
+                AppLanguage.AZ -> "Hələlik AT/CAN/UDS trafiki qeydə alınmayıb. Canlı hex paketləri görmək üçün qoşulun."
+                AppLanguage.RU -> "Трафик AT/CAN/UDS пока не зафиксирован. Подключитесь к авто для просмотра hex-кадров."
+                AppLanguage.TR -> "Henüz AT/CAN/UDS trafiği yakalanmadı. Canlı hex paketleri için araca veya simülatöre bağlanın."
+            }
+            val copyLabel = when (strings.language) {
+                AppLanguage.EN -> if (copiedNotice) "Copied!" else "Copy Raw Hex Log"
+                AppLanguage.AZ -> if (copiedNotice) "Kopyalandı!" else "Ham Hex Logu Kopyala"
+                AppLanguage.RU -> if (copiedNotice) "Скопировано!" else "Копировать Hex лог"
+                AppLanguage.TR -> if (copiedNotice) "Kopyalandı!" else "Ham Hex Logu Kopyala"
+            }
+            val openConsoleLabel = when (strings.language) {
+                AppLanguage.EN -> "Open Full Packet Inspector (${protocolLogs.size})"
+                AppLanguage.AZ -> "Tam Paket İnspektorunu Aç (${protocolLogs.size})"
+                AppLanguage.RU -> "Открыть инспектор пакетов (${protocolLogs.size})"
+                AppLanguage.TR -> "Tam Paket Konsolunu Aç (${protocolLogs.size})"
+            }
+            com.punhanaghayev.bimmerpro.ui.components.BmwSectionSurface {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(Icons.Default.Code, contentDescription = null, tint = theme.primaryBright, modifier = Modifier.size(18.dp))
+                        Text(termTitle, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    }
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color(0xFF0A0F18))
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    if (protocolLogs.isEmpty()) {
+                        Text(termEmpty, color = Color(0xFF94A3B8), fontSize = 10.sp)
+                    } else {
+                        protocolLogs.takeLast(6).forEach { entry ->
+                            val dirColor = when {
+                                entry.isError -> Color(0xFFF87171)
+                                entry.direction.equals("TX", ignoreCase = true) -> Color(0xFF38BDF8)
+                                entry.direction.equals("RX", ignoreCase = true) -> Color(0xFF4ADE80)
+                                else -> Color(0xFFFBBF24)
+                            }
+                            Text(
+                                text = "[${entry.direction}] 0x%02X ${entry.rawHex}  ${entry.summary}".format(entry.ecuAddress),
+                                color = dirColor,
+                                fontSize = 10.sp,
+                                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    BmwOutlinedButton(
+                        text = copyLabel,
+                        onClick = {
+                            val raw = protocolLogs.joinToString("\n") {
+                                "[${it.timestamp}] [${it.direction}] 0x%02X | ${it.rawHex} | ${it.summary}".format(it.ecuAddress)
+                            }
+                            clipboard.setText(androidx.compose.ui.text.AnnotatedString(raw))
+                            copiedNotice = true
                         },
-                        onSelect = onSelectTheme
+                        enabled = protocolLogs.isNotEmpty(),
+                        modifier = Modifier.weight(1f)
+                    )
+                    BmwOutlinedButton(
+                        text = openConsoleLabel,
+                        onClick = onOpenLiveTerminal,
+                        modifier = Modifier.weight(1f)
                     )
                 }
             }
@@ -244,8 +400,8 @@ fun DeveloperScreen(
         // Physical Safe Mode, Cloud DTC DataPack & Support Bundle Card
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = theme.card),
-                border = BorderStroke(1.dp, theme.outline),
+                colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+                border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

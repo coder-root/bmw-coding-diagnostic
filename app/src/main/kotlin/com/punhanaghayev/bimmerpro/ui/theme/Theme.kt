@@ -13,6 +13,7 @@ val LocalThemeStyle = compositionLocalOf { AppThemeStyle.M_CARBON }
 @Composable
 fun BimmerProTheme(
     themeStyle: AppThemeStyle = AppThemeStyle.M_CARBON,
+    layoutStyle: UiLayoutStyle = UiLayoutStyle.FRAMED,
     content: @Composable () -> Unit
 ) {
     val scheme = if (themeStyle.isDark) {
@@ -57,7 +58,10 @@ fun BimmerProTheme(
         )
     }
 
-    CompositionLocalProvider(LocalThemeStyle provides themeStyle) {
+    CompositionLocalProvider(
+        LocalThemeStyle provides themeStyle,
+        LocalUiLayoutStyle provides layoutStyle
+    ) {
         MaterialTheme(
             colorScheme = scheme,
             typography = Typography,

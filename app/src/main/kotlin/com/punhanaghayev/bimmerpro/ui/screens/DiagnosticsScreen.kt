@@ -323,7 +323,7 @@ fun DiagnosticsScreen(
                         modifier = Modifier.size(18.dp)
                     )
                 }
-                AnimatedVisibility(visible = showEcuSelector) {
+                com.punhanaghayev.bimmerpro.ui.components.BmwSmoothExpandable(visible = showEcuSelector) {
                     Column(
                         modifier = Modifier.padding(top = 6.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -408,14 +408,14 @@ fun DiagnosticsScreen(
 
         LazyColumn(
             modifier = Modifier.fillMaxWidth().weight(1f),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = com.punhanaghayev.bimmerpro.ui.theme.adaptiveListPadding(),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
         if (session.isScanning || session.scanStatusText.isNotBlank()) {
             item {
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = theme.card),
-                    border = BorderStroke(1.dp, theme.outline)
+                    colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+                    border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline)
                 ) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(GlobalTextLocalizer.localize(session.scanStatusText, strings.language), color = theme.textPrimary, fontSize = 12.sp)
@@ -472,7 +472,7 @@ fun DiagnosticsScreen(
                     else -> StatusRed
                 }
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = theme.card),
+                    colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
                     border = BorderStroke(1.dp, overallColor.copy(alpha = 0.5f)),
                     shape = RoundedCornerShape(14.dp)
                 ) {
@@ -531,7 +531,7 @@ fun DiagnosticsScreen(
                                 )
                             }
                         }
-                        AnimatedVisibility(visible = showOfflineHealth) {
+                        com.punhanaghayev.bimmerpro.ui.components.BmwSmoothExpandable(visible = showOfflineHealth) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 healthReport.subsystemScores.forEach { sub ->
                                     val subColor = when {
@@ -624,7 +624,7 @@ fun DiagnosticsScreen(
                                     )
                                 }
                             }
-                            AnimatedVisibility(visible = showRootCause) {
+                            com.punhanaghayev.bimmerpro.ui.components.BmwSmoothExpandable(visible = showRootCause) {
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     healthReport.rootCauseCorrelations.forEach { rc ->
                                         Column(
@@ -658,7 +658,7 @@ fun DiagnosticsScreen(
         if (compDiff != null) {
             item {
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = theme.card),
+                    colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
                     border = BorderStroke(1.dp, theme.primaryBright.copy(alpha = 0.5f)),
                     shape = RoundedCornerShape(14.dp)
                 ) {
@@ -682,11 +682,19 @@ fun DiagnosticsScreen(
         }
 
         item {
+            com.punhanaghayev.bimmerpro.ui.components.EcuTopologyMapCard(
+                ecus = session.ecus,
+                dtcs = session.dtcs,
+                chassisCode = profile.chassis.code
+            )
+        }
+
+        item {
             val mv = profile.mileageVerification
             val isTampered = mv.status == TamperStatus.SUSPICIOUS_MISMATCH
             val badgeColor = if (isTampered) StatusRed else StatusGreen
             Card(
-                colors = CardDefaults.cardColors(containerColor = theme.card),
+                colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
                 border = BorderStroke(1.dp, badgeColor.copy(alpha = 0.6f)),
                 shape = RoundedCornerShape(14.dp)
             ) {
@@ -743,7 +751,7 @@ fun DiagnosticsScreen(
                             )
                         }
                     }
-                    AnimatedVisibility(visible = showMileageCheck) {
+                    com.punhanaghayev.bimmerpro.ui.components.BmwSmoothExpandable(visible = showMileageCheck) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(mv.localizedSummary(strings), color = theme.textSecondary, fontSize = 12.sp)
                             mv.readings.forEach { reading ->
@@ -883,7 +891,7 @@ fun DiagnosticsScreen(
         if (filteredDtcs.isEmpty()) {
             item {
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = theme.card),
+                    colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
                     border = BorderStroke(1.dp, StatusGreen.copy(alpha = 0.4f))
                 ) {
                     Text(
@@ -963,8 +971,8 @@ private fun ExpandableEcuCard(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { expanded = !expanded },
-        colors = CardDefaults.cardColors(containerColor = theme.card),
-        border = BorderStroke(1.dp, theme.outline),
+        colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+        border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
         shape = RoundedCornerShape(12.dp)
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1063,7 +1071,7 @@ private fun ExpandableDtcCard(
                 expanded = next
                 if (next) onExpand()
             },
-        colors = CardDefaults.cardColors(containerColor = theme.card),
+        colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
         border = BorderStroke(1.dp, severityColor.copy(alpha = 0.5f)),
         shape = RoundedCornerShape(12.dp)
     ) {
@@ -1163,8 +1171,8 @@ fun DisconnectedPlaceholder(
         contentAlignment = Alignment.Center
     ) {
         Card(
-            colors = CardDefaults.cardColors(containerColor = theme.card),
-            border = BorderStroke(1.dp, theme.outline),
+            colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+            border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
             shape = RoundedCornerShape(16.dp)
         ) {
             Column(

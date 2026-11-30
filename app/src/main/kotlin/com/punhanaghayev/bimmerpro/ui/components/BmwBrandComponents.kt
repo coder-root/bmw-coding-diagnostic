@@ -697,3 +697,88 @@ fun BmwCompactTextField(
         }
     }
 }
+
+/**
+ * Dual-mode adaptive container supporting both Classic Framed (bordered card)
+ * and Modern Borderless (edge-to-edge flat with crisp horizontal divider, +30% usable space).
+ */
+@Composable
+fun BmwSectionSurface(
+    modifier: Modifier = Modifier,
+    borderColor: Color? = null,
+    containerColor: Color? = null,
+    shape: RoundedCornerShape = RoundedCornerShape(14.dp),
+    contentPadding: androidx.compose.ui.unit.Dp = 14.dp,
+    verticalSpacing: androidx.compose.ui.unit.Dp = 10.dp,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
+) {
+    val theme = LocalThemeStyle.current
+    val layoutStyle = com.punhanaghayev.bimmerpro.ui.theme.LocalUiLayoutStyle.current
+    val resolvedBorder = borderColor ?: theme.outline
+    val resolvedBg = containerColor ?: theme.card
+
+    if (layoutStyle == com.punhanaghayev.bimmerpro.ui.theme.UiLayoutStyle.FRAMED) {
+        androidx.compose.material3.Card(
+            modifier = modifier.fillMaxWidth(),
+            colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = resolvedBg),
+            border = androidx.compose.foundation.BorderStroke(1.dp, resolvedBorder),
+            shape = shape
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(contentPadding),
+                verticalArrangement = Arrangement.spacedBy(verticalSpacing),
+                content = content
+            )
+        }
+    } else {
+        Column(modifier = modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 2.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(verticalSpacing),
+                content = content
+            )
+            androidx.compose.material3.HorizontalDivider(
+                color = resolvedBorder.copy(alpha = 0.35f),
+                thickness = 0.8.dp
+            )
+        }
+    }
+}
+
+/**
+ * Smooth hardware-accelerated Show/Hide transition eliminating abrupt snap/tick glitches
+ * across Garage, Diagnostics, Live, and Service collapsible sections.
+ */
+@Composable
+fun BmwSmoothExpandable(
+    visible: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    androidx.compose.animation.AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = androidx.compose.animation.expandVertically(
+            animationSpec = androidx.compose.animation.core.tween(
+                durationMillis = 240,
+                easing = androidx.compose.animation.core.FastOutSlowInEasing
+            )
+        ) + androidx.compose.animation.fadeIn(
+            animationSpec = androidx.compose.animation.core.tween(durationMillis = 180)
+        ),
+        exit = androidx.compose.animation.shrinkVertically(
+            animationSpec = androidx.compose.animation.core.tween(
+                durationMillis = 200,
+                easing = androidx.compose.animation.core.FastOutSlowInEasing
+            )
+        ) + androidx.compose.animation.fadeOut(
+            animationSpec = androidx.compose.animation.core.tween(durationMillis = 140)
+        )
+    ) {
+        content()
+    }
+}

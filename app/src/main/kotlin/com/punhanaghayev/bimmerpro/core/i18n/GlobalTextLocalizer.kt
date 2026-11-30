@@ -999,7 +999,20 @@ object GlobalTextLocalizer {
         "Hava Filtresi" to "Hava Filtri",
         "Kayıtlı" to "Yaddaşda",
         "Aktif" to "Aktiv",
-        "Pasif" to "Passiv"
+        "Pasif" to "Passiv",
+        // Extended Technical DTC & ISTA Guidance (AZ)
+        "DPF diferansiyel basınç değeri nominal aralığın üst sınırına yaklaştı" to "DPF diferensial təzyiq dəyəri nominal həddin yuxarı sərhədinə yaxınlaşdı",
+        "Araç kilitliyken 80 mA üzeri parazit akım çekimi tespit edildi" to "Avtomobil kilidli olarkən 80 mA-dan yuxarı parazit cərəyan sərfi aşkarlandı",
+        "Bilgi / Gölge hafıza (Info Memory)" to "Məlumat / Kölgə yaddaşı (Info Memory)",
+        "Soğuk çalıştırmada MOST fiber optik halka geçici olarak yeniden başlatıldı." to "Soyuq işəsalmada MOST fiber-optik halqa müvəqqəti yenidən başladıldı.",
+        "İstenen basınç ile ölçülen basınç sapması > 350 mbar" to "Tələb olunan təzyiq ilə ölçülən təzyiq fərqi > 350 mbar",
+        "Hava kütlesi hesaplama modeli ile MAP sensörü okuması arasında sapma." to "Hava kütləsi hesablama modeli ilə MAP sensoru göstəricisi arasında sapma.",
+        "Canlı veriden DPF Egzoz Karşı Basıncı ve Kül Miktarını kontrol edin." to "Canlı məlumatlardan DPF əks təzyiqini və kül miqdarını yoxlayın.",
+        "Servis sekmesinden zorunlu DPF Rejenerasyonu başlatın." to "Servis bölməsindən məcburi DPF rejenerasiyasını başladın.",
+        "Diverter valf (hava tahliye) diyaframında yırtık kontrolü yapın." to "Diverter klapanının diyaframında yırtıq olub-olmadığını yoxlayın.",
+        "Emme manifoldu ve intercooler boru bağlantılarında duman testi ile hava kaçağı arayın." to "Giriş kollektoru və interkuler borularında tüstü testi ilə hava sızmasını yoxlayın.",
+        "Ses/iDrive kesintisi yaşanmıyorsa temizlenip izlenebilir." to "Səs/iDrive kəsilməsi yoxdursa təmizlənib izlənilə bilər.",
+        "Mekanik takılma yoksa ve hata aktifleşmiyorsa yalnızca bilgi amaçlı kayıttır; temizlenebilir." to "Mexaniki ilişmə yoxdursa və xəta aktivləşmirsə, yalnız məlumat qeydidir; təmizlənə bilər."
     )
 
     private val phrasesRu = listOf(
@@ -1123,6 +1136,19 @@ object GlobalTextLocalizer {
         "Hava Filtresi" to "Воздушный фильтр",
         "Kayıtlı" to "Сохраненная",
         "Aktif" to "Активная",
-        "Pasif" to "Выкл."
+        "Pasif" to "Выкл.",
+        // Extended Technical DTC & ISTA Guidance (RU)
+        "DPF diferansiyel basınç değeri nominal aralığın üst sınırına yaklaştı" to "Дифференциальное давление DPF приблизилось к верхнему пределу нормы",
+        "Araç kilitliyken 80 mA üzeri parazit akım çekimi tespit edildi" to "Обнаружена утечка тока покоя свыше 80 мА при закрытом автомобиле",
+        "Bilgi / Gölge hafıza (Info Memory)" to "Информационная / Теневая память (Info Memory)",
+        "Soğuk çalıştırmada MOST fiber optik halka geçici olarak yeniden başlatıldı." to "При холодном запуске оптическое кольцо MOST было временно перезапущено.",
+        "İstenen basınç ile ölçülen basınç sapması > 350 mbar" to "Отклонение фактического давления наддува от заданного > 350 мбар",
+        "Hava kütlesi hesaplama modeli ile MAP sensörü okuması arasında sapma." to "Расхождение между расчетной моделью расхода воздуха и датчиком MAP.",
+        "Canlı veriden DPF Egzoz Karşı Basıncı ve Kül Miktarını kontrol edin." to "Проверьте противодавление DPF и массу золы в живых данных.",
+        "Servis sekmesinden zorunlu DPF Rejenerasyonu başlatın." to "Запустите принудительную регенерацию DPF во вкладке Сервис.",
+        "Diverter valf (hava tahliye) diyaframında yırtık kontrolü yapın." to "Проверьте мембрану перепускного клапана (diverter valve) на разрыв.",
+        "Emme manifoldu ve intercooler boru bağlantılarında duman testi ile hava kaçağı arayın." to "Проверьте впускной тракт и патрубки интеркулера дымогенератором на утечки.",
+        "Ses/iDrive kesintisi yaşanmıyorsa temizlenip izlenebilir." to "Если прерываний звука/iDrive нет, ошибку можно стереть и наблюдать.",
+        "Mekanik takılma yoksa ve hata aktifleşmiyorsa yalnızca bilgi amaçlı kayıttır; temizlenebilir." to "При отсутствии механического заедания запись носит информационный характер; можно очистить."
     )
 }

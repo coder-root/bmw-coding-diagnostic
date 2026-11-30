@@ -600,7 +600,7 @@ fun CodingScreen(
 
         LazyColumn(
             modifier = Modifier.fillMaxWidth().weight(1f),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = com.punhanaghayev.bimmerpro.ui.theme.adaptiveListPadding(),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             when (selectedMode) {
@@ -723,8 +723,8 @@ fun CodingScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable { selectedCafdSection = secName },
-                                colors = CardDefaults.cardColors(containerColor = theme.card),
-                                border = BorderStroke(1.dp, theme.outline),
+                                colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+                                border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
                                 shape = RoundedCornerShape(12.dp)
                             ) {
                                 Row(
@@ -803,8 +803,8 @@ fun CodingScreen(
                 2 -> {
                     item {
                         Card(
-                            colors = CardDefaults.cardColors(containerColor = theme.card),
-                            border = BorderStroke(1.dp, theme.outline),
+                            colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+                            border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
                             shape = RoundedCornerShape(14.dp)
                         ) {
                             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -820,7 +820,9 @@ fun CodingScreen(
                                                 .background(theme.cardElevated)
                                                 .padding(horizontal = 10.dp, vertical = 6.dp)
                                         ) {
-                                            Text("${opt.code} • ${com.punhanaghayev.bimmerpro.core.i18n.GlobalTextLocalizer.localize(opt.description, strings.language)}", color = theme.textPrimary, fontSize = 11.sp)
+                                            val localizedOptDesc = com.punhanaghayev.bimmerpro.core.bmw.BmwFaOptionDictionary.lookup(opt.code, strings.language)
+                                                ?: com.punhanaghayev.bimmerpro.core.i18n.GlobalTextLocalizer.localize(opt.description, strings.language)
+                                            Text("${opt.code} • $localizedOptDesc", color = theme.textPrimary, fontSize = 11.sp)
                                         }
                                     }
                                 }
@@ -830,9 +832,14 @@ fun CodingScreen(
                                         value = newVoCode,
                                         onValueChange = { input ->
                                             newVoCode = input.uppercase().take(6)
-                                            val autoDesc = VoDependencyMapper.lookupOptionDescription(newVoCode)
-                                            if (!autoDesc.startsWith("BMW Fabrika Opsiyonu") && autoDesc.isNotBlank()) {
-                                                newVoDesc = GlobalTextLocalizer.localize(autoDesc, strings.language)
+                                            val dictDesc = com.punhanaghayev.bimmerpro.core.bmw.BmwFaOptionDictionary.lookup(newVoCode, strings.language)
+                                            if (dictDesc != null) {
+                                                newVoDesc = dictDesc
+                                            } else {
+                                                val autoDesc = VoDependencyMapper.lookupOptionDescription(newVoCode)
+                                                if (!autoDesc.startsWith("BMW Fabrika Opsiyonu") && autoDesc.isNotBlank()) {
+                                                    newVoDesc = GlobalTextLocalizer.localize(autoDesc, strings.language)
+                                                }
                                             }
                                         },
                                         placeholder = "6NS / 2TB / 6WB"
@@ -886,8 +893,8 @@ fun CodingScreen(
 
                     item {
                         Card(
-                            colors = CardDefaults.cardColors(containerColor = theme.card),
-                            border = BorderStroke(1.dp, theme.outline),
+                            colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+                            border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
                             shape = RoundedCornerShape(14.dp)
                         ) {
                             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -994,8 +1001,8 @@ fun CodingScreen(
                     } else {
                         items(session.backups, key = { it.id }) { backup ->
                             Card(
-                                colors = CardDefaults.cardColors(containerColor = theme.card),
-                                border = BorderStroke(1.dp, theme.outline)
+                                colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+                                border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline)
                             ) {
                                 Row(
                                     modifier = Modifier
@@ -1094,7 +1101,7 @@ private fun PresetCodingCard(
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "(Bekliyor)"
     }
     Card(
-        colors = CardDefaults.cardColors(containerColor = theme.card),
+        colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
         border = BorderStroke(
             1.dp,
             if (isStaged) theme.primaryBright
@@ -1171,7 +1178,7 @@ private fun ExpertCafdCard(
     val effectiveOption = stagedOption ?: param.selectedOptionLabel
     val isStaged = stagedOption != null && stagedOption != param.selectedOptionLabel
     Card(
-        colors = CardDefaults.cardColors(containerColor = theme.card),
+        colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
         border = BorderStroke(1.dp, if (isStaged) theme.primaryBright else theme.outline)
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1248,8 +1255,8 @@ private fun CodingModuleSelectorCard(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = theme.card),
-        border = BorderStroke(1.dp, theme.outline),
+        colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+        border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
         shape = RoundedCornerShape(12.dp)
     ) {
         Row(
