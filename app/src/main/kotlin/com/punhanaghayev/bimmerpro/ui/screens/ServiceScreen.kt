@@ -130,6 +130,7 @@ fun ServiceScreen(
     var showZfResetConfirm by remember { mutableStateOf(false) }
     var showIbsDetails by remember { mutableStateOf(true) }
     var showHvDetails by remember { mutableStateOf(true) }
+    var selectedServiceEcuGroup by remember { mutableStateOf<String?>(null) }
     val showLabel = when (strings.language) {
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Show"
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Göstər"
@@ -695,17 +696,49 @@ fun ServiceScreen(
             }
         }
 
-        // Service Routines (UDS 0x31)
+        // Service Routines (UDS 0x31) — Grouped by ECU Module (BimmerTool style)
+        val routineEcuGroups = session.serviceRoutines.map { it.targetEcu }.distinct()
+        val filteredRoutines = if (selectedServiceEcuGroup == null) {
+            session.serviceRoutines
+        } else {
+            session.serviceRoutines.filter { it.targetEcu == selectedServiceEcuGroup }
+        }
         item {
-            Text(
-                text = strings.serviceRoutinesTitle,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = theme.textPrimary
-            )
+            val allEcusGroupLabel = when (strings.language) {
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "All ECU Modules (${session.serviceRoutines.size})"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Bütün ECU Modulları (${session.serviceRoutines.size})"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Все модули ЭБУ (${session.serviceRoutines.size})"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Tüm ECU Modülleri (${session.serviceRoutines.size})"
+            }
+            val filterByEcuLabel = when (strings.language) {
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Filter by ECU Module"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "ECU Moduluna Görə Filtr"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Фильтр по модулю ЭБУ"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "ECU Modülüne Göre Filtrele"
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = strings.serviceRoutinesTitle,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = theme.textPrimary
+                )
+                com.punhanaghayev.bimmerpro.ui.components.BmwCompactDropdown(
+                    label = filterByEcuLabel,
+                    selectedLabel = selectedServiceEcuGroup?.let { grp ->
+                        "$grp (${session.serviceRoutines.count { it.targetEcu == grp }})"
+                    } ?: allEcusGroupLabel,
+                    items = listOf<String?>(null) + routineEcuGroups,
+                    itemLabel = { grp ->
+                        if (grp == null) allEcusGroupLabel
+                        else "$grp (${session.serviceRoutines.count { it.targetEcu == grp }})"
+                    },
+                    onSelect = { selectedServiceEcuGroup = it }
+                )
+            }
         }
 
-        items(session.serviceRoutines) { routine ->
+        items(filteredRoutines) { routine ->
             Card(
                 colors = CardDefaults.cardColors(containerColor = theme.card),
                 border = BorderStroke(1.dp, theme.outline),

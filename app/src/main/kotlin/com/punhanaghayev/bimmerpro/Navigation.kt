@@ -742,6 +742,7 @@ fun MainNavigation(
                                 onApplyBatchCoding = viewModel::applyBatchCoding,
                                 onRestoreBackup = viewModel::restoreBackup,
                                 onCreateFullNcdSnapshot = viewModel::createFullNcdSnapshot,
+                                onReadLiveCafdNcd = { addr, name -> viewModel.readAndExportCafdNcd(context, addr, name) },
                                 onExportBackupsJson = { viewModel.exportBackupsJson(context) },
                                 onImportBackupsJson = { importJsonLauncher.launch(arrayOf("application/json", "*/*")) },
                                 onAddVoOption = viewModel::addVehicleOrderOption,

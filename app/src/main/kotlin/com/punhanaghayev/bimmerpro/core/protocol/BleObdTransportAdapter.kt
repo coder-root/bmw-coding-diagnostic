@@ -46,6 +46,12 @@ class BleObdTransportAdapter(
     private var writeChar: BluetoothGattCharacteristic? = null
     private var responseDeferred: CompletableDeferred<String>? = null
     private val rxAccumulator = StringBuilder()
+    private var isStnChip: Boolean = false
+    private var lastRoutedEcu: Int = -1
+    private var lastWasStandardObd: Boolean = false
+
+    var lastReadVoltage: Double? = null
+        private set
 
     @SuppressLint("MissingPermission")
     override suspend fun connect() = withContext(Dispatchers.IO) {
@@ -115,7 +121,7 @@ class BleObdTransportAdapter(
         // Initialize STN/ELM327 for BMW 500kbps CAN + ISO 15765-4 with ISO-TP framing
         sendAtCommand("ATZ")
         val chipId = sendAtCommand("STI")
-        val isStn = chipId.contains("STN", ignoreCase = true) || chipId.contains("UniCar", ignoreCase = true)
+        isStnChip = chipId.contains("STN", ignoreCase = true) || chipId.contains("UniCar", ignoreCase = true) || chipId.contains("vLinker", ignoreCase = true)
         sendAtCommand("ATE0")
         sendAtCommand("ATL0")
         sendAtCommand("ATS0")
@@ -124,9 +130,11 @@ class BleObdTransportAdapter(
         sendAtCommand("ATCAF1")
         sendAtCommand("ATAL")
         sendAtCommand("ATAT2")
-        if (isStn) {
+        sendAtCommand("ATST64")
+        if (isStnChip) {
             sendAtCommand("STCSEGR 1")
         }
+        lastReadVoltage = ElmIsoTpHelper.parseVoltage(sendAtCommand("ATRV"))
 
         _connectionState.value = ConnectionState.Connected(adapterType, deviceAddress)
     }
@@ -137,39 +145,72 @@ class BleObdTransportAdapter(
         runCatching { gatt?.close() }
         gatt = null
         writeChar = null
+        lastRoutedEcu = -1
+        lastWasStandardObd = false
         _connectionState.value = ConnectionState.Disconnected
     }
 
     override suspend fun transceive(frame: ByteArray): ByteArray = withContext(Dispatchers.IO) {
         val hsfz = HsfzFrame.decode(frame)
         val targetEcu = hsfz.targetAddress and 0xFF
-        sendAtCommand("ATSH6F1")
-        sendAtCommand("ATCEA%02X".format(targetEcu))
-        sendAtCommand("ATCRA6%02X".format(targetEcu))
+        val sid = hsfz.payload.firstOrNull()?.toInt()?.and(0xFF) ?: 0
+        val isStandardObd = sid == 0x01 || sid == 0x09
 
-        val rawCombined = if (hsfz.payload.size <= 7) {
+        val rawCombined = if (isStandardObd) {
+            if (!lastWasStandardObd) {
+                sendAtCommand("ATCEA")
+                sendAtCommand("ATSH7DF")
+                sendAtCommand("ATCRA7E8")
+                sendAtCommand("ATFCSM0")
+                lastWasStandardObd = true
+                lastRoutedEcu = -1
+            }
             val hexPayload = hsfz.payload.joinToString("") { "%02X".format(it) }
-            val firstResp = sendAtCommand(hexPayload)
-            if (ElmIsoTpHelper.isFirstFrameResponse(firstResp)) {
-                val fcHex = IsoTpCodec.flowControlFrame().take(3).joinToString("") { "%02X".format(it) }
-                val cfResp = sendAtCommand(fcHex)
-                "$firstResp\n$cfResp"
-            } else {
-                firstResp
-            }
+            sendAtCommand(hexPayload)
         } else {
-            // Long UDS write / coding payload segmented via IsoTpCodec (FF + CF)
-            sendAtCommand("ATCAF0")
-            var lastResp = ""
-            try {
-                IsoTpCodec.segment(hsfz.payload).forEach { seg ->
-                    val segHex = seg.joinToString("") { "%02X".format(it) }
-                    lastResp = sendAtCommand(segHex)
-                }
-            } finally {
-                sendAtCommand("ATCAF1")
+            val ecuHex = "%02X".format(targetEcu)
+            if (lastWasStandardObd || lastRoutedEcu != targetEcu) {
+                sendAtCommand("ATSH6F1")
+                sendAtCommand("ATCEA$ecuHex")
+                sendAtCommand("ATCRA6$ecuHex")
+                sendAtCommand("ATFCSH6F1")
+                sendAtCommand("ATFCSD${ecuHex}300000")
+                sendAtCommand("ATFCSM1")
+                lastRoutedEcu = targetEcu
+                lastWasStandardObd = false
             }
-            lastResp
+
+            if (hsfz.payload.size <= 7) {
+                val hexPayload = hsfz.payload.joinToString("") { "%02X".format(it) }
+                val firstResp = if (isStnChip) {
+                    val stpx = sendAtCommand("STPX h:6F1, x:$ecuHex, d:$hexPayload, t:400")
+                    if (stpx.contains("?", ignoreCase = true) || stpx.contains("NO DATA", ignoreCase = true)) {
+                        sendAtCommand(hexPayload)
+                    } else stpx
+                } else {
+                    sendAtCommand(hexPayload)
+                }
+                if (ElmIsoTpHelper.isFirstFrameResponse(firstResp)) {
+                    val fcHex = IsoTpCodec.flowControlFrame().take(3).joinToString("") { "%02X".format(it) }
+                    val cfResp = sendAtCommand(fcHex)
+                    "$firstResp\n$cfResp"
+                } else {
+                    firstResp
+                }
+            } else {
+                // Long UDS write / coding payload segmented via IsoTpCodec (FF + CF)
+                sendAtCommand("ATCAF0")
+                var lastResp = ""
+                try {
+                    IsoTpCodec.segment(hsfz.payload).forEach { seg ->
+                        val segHex = seg.joinToString("") { "%02X".format(it) }
+                        lastResp = sendAtCommand(segHex)
+                    }
+                } finally {
+                    sendAtCommand("ATCAF1")
+                }
+                lastResp
+            }
         }
 
         val parsedUds = ElmIsoTpHelper.parseUdsResponse(rawCombined)

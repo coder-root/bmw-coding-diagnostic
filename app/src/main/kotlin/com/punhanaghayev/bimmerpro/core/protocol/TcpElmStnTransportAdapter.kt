@@ -41,6 +41,9 @@ class TcpElmStnTransportAdapter(
     var isStnChip: Boolean = false
         private set
 
+    private var lastRoutedEcu: Int = -1
+    private var lastWasStandardObd: Boolean = false
+
     override suspend fun connect() = withContext(Dispatchers.IO) {
         _connectionState.value = ConnectionState.Connecting("${adapterType.displayName} ($host:$port)")
         val candidatePorts = listOf(port, 35000, 23).distinct()
@@ -131,6 +134,8 @@ class TcpElmStnTransportAdapter(
         socket = null
         input = null
         output = null
+        lastRoutedEcu = -1
+        lastWasStandardObd = false
         _connectionState.value = ConnectionState.Disconnected
     }
 
@@ -138,17 +143,43 @@ class TcpElmStnTransportAdapter(
         val hsfz = HsfzFrame.decode(frame)
         val targetEcu = hsfz.targetAddress and 0xFF
         val hexPayload = hsfz.payload.joinToString("") { "%02X".format(it) }
+        val sid = hsfz.payload.firstOrNull()?.toInt()?.and(0xFF) ?: 0
+        val isStandardObd = sid == 0x01 || sid == 0x09
 
-        val udsBytes = if (isStnChip) {
-            // STN high-speed direct ISO-TP single command: STPX h:6F1, d:<hexPayload>, r:1, t:350
-            val stpxCmd = "STPX h:6F1, d:$hexPayload, r:1, t:350"
-            val rawResponse = sendAtCommand(stpxCmd)
+        val udsBytes = if (isStandardObd) {
+            if (!lastWasStandardObd) {
+                sendAtCommand("ATCEA")
+                sendAtCommand("ATSH7DF")
+                sendAtCommand("ATCRA7E8")
+                sendAtCommand("ATFCSM0")
+                lastWasStandardObd = true
+                lastRoutedEcu = -1
+            }
+            val rawResponse = sendAtCommand(hexPayload)
             parseStnUdsResponse(rawResponse)
         } else {
-            sendAtCommand("ATSH6F1")
-            sendAtCommand("ATCEA%02X".format(targetEcu))
-            sendAtCommand("ATCRA6F1")
-            val rawResponse = sendAtCommand(hexPayload)
+            val ecuHex = "%02X".format(targetEcu)
+            if (lastWasStandardObd || lastRoutedEcu != targetEcu) {
+                sendAtCommand("ATSH6F1")
+                sendAtCommand("ATCEA$ecuHex")
+                sendAtCommand("ATCRA6$ecuHex")
+                sendAtCommand("ATFCSH6F1")
+                sendAtCommand("ATFCSD${ecuHex}300000")
+                sendAtCommand("ATFCSM1")
+                lastRoutedEcu = targetEcu
+                lastWasStandardObd = false
+            }
+            val rawResponse = if (isStnChip) {
+                // STN2255 / vLinker fast ISO-TP with explicit BMW extended address (x:<ecuHex>)
+                val stpxResp = sendAtCommand("STPX h:6F1, x:$ecuHex, d:$hexPayload, t:400")
+                if (stpxResp.contains("?", ignoreCase = true) || stpxResp.contains("NO DATA", ignoreCase = true)) {
+                    sendAtCommand(hexPayload)
+                } else {
+                    stpxResp
+                }
+            } else {
+                sendAtCommand(hexPayload)
+            }
             parseStnUdsResponse(rawResponse)
         }
 

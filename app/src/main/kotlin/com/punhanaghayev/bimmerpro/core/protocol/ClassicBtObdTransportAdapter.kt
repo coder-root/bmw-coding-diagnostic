@@ -41,6 +41,9 @@ class ClassicBtObdTransportAdapter(
     var isStnChip: Boolean = false
         private set
 
+    private var lastRoutedEcu: Int = -1
+    private var lastWasStandardObd: Boolean = false
+
     @SuppressLint("MissingPermission")
     override suspend fun connect() = withContext(Dispatchers.IO) {
         _connectionState.value = ConnectionState.Connecting("${adapterType.displayName} ($deviceAddress)")
@@ -101,6 +104,8 @@ class ClassicBtObdTransportAdapter(
         socket = null
         input = null
         output = null
+        lastRoutedEcu = -1
+        lastWasStandardObd = false
         _connectionState.value = ConnectionState.Disconnected
     }
 
@@ -108,15 +113,39 @@ class ClassicBtObdTransportAdapter(
         val hsfz = HsfzFrame.decode(frame)
         val targetEcu = hsfz.targetAddress and 0xFF
         val hexPayload = hsfz.payload.joinToString("") { "%02X".format(it) }
+        val sid = hsfz.payload.firstOrNull()?.toInt()?.and(0xFF) ?: 0
+        val isStandardObd = sid == 0x01 || sid == 0x09
 
-        val udsBytes = if (isStnChip) {
-            val raw = sendAtCommand("STPX h:6F1, d:$hexPayload, r:1, t:350")
-            ElmIsoTpHelper.parseUdsResponse(raw)
+        val udsBytes = if (isStandardObd) {
+            if (!lastWasStandardObd) {
+                sendAtCommand("ATCEA")
+                sendAtCommand("ATSH7DF")
+                sendAtCommand("ATCRA7E8")
+                sendAtCommand("ATFCSM0")
+                lastWasStandardObd = true
+                lastRoutedEcu = -1
+            }
+            ElmIsoTpHelper.parseUdsResponse(sendAtCommand(hexPayload))
         } else {
-            sendAtCommand("ATSH6F1")
-            sendAtCommand("ATCEA%02X".format(targetEcu))
-            sendAtCommand("ATCRA6%02X".format(targetEcu))
-            val raw = sendIsoTpPayload(hsfz.payload)
+            val ecuHex = "%02X".format(targetEcu)
+            if (lastWasStandardObd || lastRoutedEcu != targetEcu) {
+                sendAtCommand("ATSH6F1")
+                sendAtCommand("ATCEA$ecuHex")
+                sendAtCommand("ATCRA6$ecuHex")
+                sendAtCommand("ATFCSH6F1")
+                sendAtCommand("ATFCSD${ecuHex}300000")
+                sendAtCommand("ATFCSM1")
+                lastRoutedEcu = targetEcu
+                lastWasStandardObd = false
+            }
+            val raw = if (isStnChip) {
+                val stpx = sendAtCommand("STPX h:6F1, x:$ecuHex, d:$hexPayload, t:400")
+                if (stpx.contains("?", ignoreCase = true) || stpx.contains("NO DATA", ignoreCase = true)) {
+                    sendIsoTpPayload(hsfz.payload)
+                } else stpx
+            } else {
+                sendIsoTpPayload(hsfz.payload)
+            }
             ElmIsoTpHelper.parseUdsResponse(raw)
         }
 

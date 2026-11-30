@@ -241,6 +241,23 @@ class BimmerViewModel(
         }
     }
 
+    fun readAndExportCafdNcd(context: Context, ecuAddress: Int, ecuName: String) {
+        viewModelScope.launch {
+            runCatching {
+                val bytes = repository.readLiveCafdDump(ecuAddress, ecuName)
+                val vin = repository.session.value.vehicleProfile?.vin ?: "BMW"
+                val ncdDir = java.io.File(context.cacheDir, "ncd").apply { mkdirs() }
+                val safeEcu = ecuName.replace(Regex("[^A-Za-z0-9_-]"), "_")
+                val outFile = java.io.File(ncdDir, "${vin}_${safeEcu}_CAFD.ncd")
+                outFile.writeBytes(bytes)
+                _uiEvents.emit(UiEvent.Snackbar("CAFD .NCD dump saved: ${outFile.name} (${bytes.size} B)"))
+                _uiEvents.emit(UiEvent.ShareFile(outFile, "application/octet-stream", "Export CAFD .NCD"))
+            }.onFailure { err ->
+                _uiEvents.emit(UiEvent.Snackbar("CAFD Read Error: ${err.message ?: "Unknown"}"))
+            }
+        }
+    }
+
     fun executeServiceRoutine(routine: ServiceRoutine, optionByte: Byte = 0x01) {
         viewModelScope.launch {
             repository.executeServiceRoutine(routine, optionByte)

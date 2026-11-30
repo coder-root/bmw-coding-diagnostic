@@ -98,6 +98,7 @@ fun CodingScreen(
     onApplyBatchCoding: (Map<String, Int>, Map<String, String>) -> Unit = { _, _ -> },
     onRestoreBackup: (String) -> Unit,
     onCreateFullNcdSnapshot: () -> Unit,
+    onReadLiveCafdNcd: (Int, String) -> Unit = { _, _ -> },
     onExportBackupsJson: () -> Unit,
     onImportBackupsJson: () -> Unit,
     onAddVoOption: (String, String) -> Unit,
@@ -686,18 +687,33 @@ fun CodingScreen(
                         // BimmerCode / BimmerTool style CAFD Section Tree (3000 HMI, 3001 EXBOX, 3002 AUDIO_TUNER_TRAFFIC, ...)
                         val moduleParams = session.cafdParameters.filter { it.ecuName == selectedCafdModule }
                         val sections = moduleParams.groupBy { it.section }
+                        val moduleAddr = moduleParams.firstOrNull()?.ecuAddress ?: 0x10
+                        val readNcdLabel = when (strings.language) {
+                            AppLanguage.EN -> "Read Live CAFD & Export .NCD ($selectedCafdModule)"
+                            AppLanguage.AZ -> "Canlı CAFD Oxu & .NCD Yadda Saxla ($selectedCafdModule)"
+                            AppLanguage.RU -> "Считать CAFD и экспорт .NCD ($selectedCafdModule)"
+                            AppLanguage.TR -> "Canlı CAFD Oku & .NCD Dışa Aktar ($selectedCafdModule)"
+                        }
                         item {
-                            OutlinedButton(
-                                onClick = {
-                                    selectedCafdModule = null
-                                    selectedCafdSection = null
-                                },
-                                modifier = Modifier.height(34.dp),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp)
-                            ) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(14.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text("${strings.backToModulesBtn} ($selectedCafdModule)", fontSize = 11.sp, maxLines = 1, softWrap = false)
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(
+                                    onClick = {
+                                        selectedCafdModule = null
+                                        selectedCafdSection = null
+                                    },
+                                    modifier = Modifier.height(34.dp),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp)
+                                ) {
+                                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(14.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("${strings.backToModulesBtn} ($selectedCafdModule)", fontSize = 11.sp, maxLines = 1, softWrap = false)
+                                }
+                                BmwOutlinedButton(
+                                    text = readNcdLabel,
+                                    icon = Icons.Default.Download,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    onClick = { onReadLiveCafdNcd(moduleAddr, selectedCafdModule ?: "ECU") }
+                                )
                             }
                         }
                         items(sections.keys.toList().sorted(), key = { "sec_${selectedCafdModule}_$it" }) { secName ->

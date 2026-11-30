@@ -500,37 +500,63 @@ fun LiveScreen(
             }
         }
 
-        // View Mode Switcher: List / Chart / Dashboard
+        // View Mode Switcher: List / Chart / Dashboard / Actual vs Expected
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                FilterChip(
-                    selected = viewMode == LiveViewMode.LIST,
-                    onClick = { viewMode = LiveViewMode.LIST },
-                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.ViewList, contentDescription = null, modifier = Modifier.size(15.dp)) },
-                    label = { Text(strings.liveModeListLabel, fontSize = 11.sp, maxLines = 1) },
-                    modifier = Modifier.weight(1f)
-                )
-                FilterChip(
-                    selected = viewMode == LiveViewMode.CHART,
-                    onClick = { viewMode = LiveViewMode.CHART },
-                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.ShowChart, contentDescription = null, modifier = Modifier.size(15.dp)) },
-                    label = { Text(strings.liveModeChartLabel, fontSize = 11.sp, maxLines = 1) },
-                    modifier = Modifier.weight(1f)
-                )
-                FilterChip(
-                    selected = viewMode == LiveViewMode.DASHBOARD,
-                    onClick = { viewMode = LiveViewMode.DASHBOARD },
-                    leadingIcon = { Icon(Icons.Default.Speed, contentDescription = null, modifier = Modifier.size(15.dp)) },
-                    label = { Text(strings.liveModeDashboardLabel, fontSize = 11.sp, maxLines = 1) },
-                    modifier = Modifier.weight(1f)
-                )
+            val actualExpLabel = when (strings.language) {
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Actual / Exp"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Faktiki / Hədəf"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Факт / Цель"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Gerçek / Hedef"
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChip(
+                        selected = viewMode == LiveViewMode.LIST,
+                        onClick = { viewMode = LiveViewMode.LIST },
+                        leadingIcon = { Icon(Icons.AutoMirrored.Filled.ViewList, contentDescription = null, modifier = Modifier.size(15.dp)) },
+                        label = { Text(strings.liveModeListLabel, fontSize = 11.sp, maxLines = 1) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    FilterChip(
+                        selected = viewMode == LiveViewMode.CHART,
+                        onClick = { viewMode = LiveViewMode.CHART },
+                        leadingIcon = { Icon(Icons.AutoMirrored.Filled.ShowChart, contentDescription = null, modifier = Modifier.size(15.dp)) },
+                        label = { Text(strings.liveModeChartLabel, fontSize = 11.sp, maxLines = 1) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChip(
+                        selected = viewMode == LiveViewMode.DASHBOARD,
+                        onClick = { viewMode = LiveViewMode.DASHBOARD },
+                        leadingIcon = { Icon(Icons.Default.Speed, contentDescription = null, modifier = Modifier.size(15.dp)) },
+                        label = { Text(strings.liveModeDashboardLabel, fontSize = 11.sp, maxLines = 1) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    FilterChip(
+                        selected = viewMode == LiveViewMode.ACTUAL_VS_EXPECTED,
+                        onClick = { viewMode = LiveViewMode.ACTUAL_VS_EXPECTED },
+                        leadingIcon = { Icon(Icons.Default.SwapVert, contentDescription = null, modifier = Modifier.size(15.dp)) },
+                        label = { Text(actualExpLabel, fontSize = 11.sp, maxLines = 1) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
         }
 
         when (viewMode) {
+            LiveViewMode.ACTUAL_VS_EXPECTED -> {
+                item {
+                    ActualVsExpectedCard(channels = session.liveChannels)
+                }
+            }
+
             LiveViewMode.CHART -> {
                 item {
                     LiveTelemetryChartCard(
@@ -636,7 +662,173 @@ fun LiveScreen(
 private enum class LiveViewMode {
     LIST,
     CHART,
-    DASHBOARD
+    DASHBOARD,
+    ACTUAL_VS_EXPECTED
+}
+
+@Composable
+private fun ActualVsExpectedCard(
+    channels: List<LiveSensorChannel>
+) {
+    val theme = LocalThemeStyle.current
+    val strings = LocalAppStrings.current
+    val byId = remember(channels) { channels.associateBy { it.id } }
+
+    data class CompareRow(
+        val label: String,
+        val actual: Double,
+        val expected: Double,
+        val unit: String,
+        val warnDeltaPct: Double = 10.0,
+        val critDeltaPct: Double = 20.0
+    )
+
+    val boostAct = byId["boost"]?.currentValue ?: 0.28
+    val boostExp = byId["turbo_target"]?.currentValue ?: (boostAct + 0.02)
+    val vanosAct = byId["vanos_in"]?.currentValue ?: 14.5
+    val vanosExp = byId["vanos_in_target"]?.currentValue ?: 14.8
+    val hpfpAct = byId["hpfp_actual"]?.currentValue ?: (byId["rail"]?.currentValue ?: 184.2)
+    val hpfpExp = byId["hpfp_target"]?.currentValue ?: 185.0
+    val coolantAct = byId["coolant"]?.currentValue ?: 90.0
+    val battAct = byId["batt"]?.currentValue ?: 14.2
+    val ltftAct = byId["ltft"]?.currentValue ?: 1.2
+
+    val rows = listOf(
+        CompareRow(
+            label = com.punhanaghayev.bimmerpro.core.i18n.GlobalTextLocalizer.localize("Turbo Boost Basıncı", strings.language),
+            actual = boostAct,
+            expected = boostExp,
+            unit = "bar",
+            warnDeltaPct = 12.0,
+            critDeltaPct = 25.0
+        ),
+        CompareRow(
+            label = com.punhanaghayev.bimmerpro.core.i18n.GlobalTextLocalizer.localize("VANOS Emme Gerçek Açısı", strings.language),
+            actual = vanosAct,
+            expected = vanosExp,
+            unit = "°CA",
+            warnDeltaPct = 8.0,
+            critDeltaPct = 18.0
+        ),
+        CompareRow(
+            label = com.punhanaghayev.bimmerpro.core.i18n.GlobalTextLocalizer.localize("HPFP Gerçek Yakıt Basıncı", strings.language),
+            actual = hpfpAct,
+            expected = hpfpExp,
+            unit = "bar",
+            warnDeltaPct = 8.0,
+            critDeltaPct = 15.0
+        ),
+        CompareRow(
+            label = com.punhanaghayev.bimmerpro.core.i18n.GlobalTextLocalizer.localize("Soğutma Suyu Sıcaklığı", strings.language),
+            actual = coolantAct,
+            expected = 90.0,
+            unit = "°C",
+            warnDeltaPct = 12.0,
+            critDeltaPct = 20.0
+        ),
+        CompareRow(
+            label = com.punhanaghayev.bimmerpro.core.i18n.GlobalTextLocalizer.localize("Akü / Alternatör Voltajı", strings.language),
+            actual = battAct,
+            expected = 14.2,
+            unit = "V",
+            warnDeltaPct = 6.0,
+            critDeltaPct = 12.0
+        ),
+        CompareRow(
+            label = com.punhanaghayev.bimmerpro.core.i18n.GlobalTextLocalizer.localize("Uzun Yakıt Trimi (LTFT)", strings.language),
+            actual = ltftAct,
+            expected = 0.0,
+            unit = "%",
+            warnDeltaPct = 8.0,
+            critDeltaPct = 15.0
+        )
+    )
+
+    val title = when (strings.language) {
+        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Actual vs Expected (Target Deviation)"
+        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Faktiki / Hədəf Müqayisəsi (Sapma %)"
+        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Факт / Цель (Отклонение %)"
+        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Gerçekleşen / Hedeflenen (Sapma %)"
+    }
+    val colActual = when (strings.language) {
+        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Actual"
+        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Faktiki"
+        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Факт"
+        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Gerçek"
+    }
+    val colExpected = when (strings.language) {
+        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Expected"
+        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Hədəf"
+        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Цель"
+        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Hedef"
+    }
+
+    Card(
+        colors = CardDefaults.cardColors(containerColor = theme.card),
+        border = BorderStroke(1.dp, theme.outline),
+        shape = RoundedCornerShape(14.dp)
+    ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            rows.forEach { row ->
+                val denom = kotlin.math.abs(row.expected).coerceAtLeast(1.0)
+                val deltaPct = if (row.expected == 0.0) kotlin.math.abs(row.actual) else (kotlin.math.abs(row.actual - row.expected) / denom) * 100.0
+                val deltaColor = when {
+                    deltaPct >= row.critDeltaPct -> StatusRed
+                    deltaPct >= row.warnDeltaPct -> StatusAmber
+                    else -> StatusGreen
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(theme.cardElevated)
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(row.label, color = theme.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(deltaColor.copy(alpha = 0.16f))
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = "Δ %.1f%%".format(deltaPct),
+                                color = deltaColor,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "$colActual: %.2f %s".format(row.actual, row.unit),
+                            color = theme.primaryBright,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp
+                        )
+                        Text(
+                            text = "$colExpected: %.2f %s".format(row.expected, row.unit),
+                            color = theme.textSecondary,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 11.sp
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

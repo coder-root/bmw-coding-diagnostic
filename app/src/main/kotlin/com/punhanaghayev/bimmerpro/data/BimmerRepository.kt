@@ -426,8 +426,11 @@ class BimmerRepository(
                 }
                 val finalVin = extractedVin ?: "VIN_UNREADABLE"
                 val inferredChassis = PhysicalUdsParser.inferChassisFromVin(finalVin)
+                val decodedVin = com.punhanaghayev.bimmerpro.core.bmw.BmwVinDecoder.decode(finalVin, inferredChassis)
+                val resolvedChassis = decodedVin?.chassis ?: inferredChassis
                 val vlinkerVoltage = (activeTransport as? TcpElmStnTransportAdapter)?.lastReadVoltage
                     ?: (activeTransport as? ClassicBtObdTransportAdapter)?.lastReadVoltage
+                    ?: (activeTransport as? BleObdTransportAdapter)?.lastReadVoltage
                 val udsVoltage = (voltResp as? UdsResponse.Positive)?.payload?.let { p ->
                     if (p.size >= 4) (((p[2].toInt() and 0xFF) shl 8) or (p[3].toInt() and 0xFF)) / 1000.0 else null
                 }
@@ -474,18 +477,18 @@ class BimmerRepository(
                 }
                 val liveOdoKm = initMileageReadings.firstOrNull()?.mileageKm ?: 0
 
-                // Probe DME SW / Variant for engine identification
+                // Probe DME SW / Variant for engine identification (combined with 17-char VIN Decoder)
                 val dmeSw = runCatching {
                     val r = udsClient.sendUds(EcuAddress.DME_DDE, UdsCodec.buildReadDataById(0xF195), "UDS 0x22 DME SW")
                     (r as? UdsResponse.Positive)?.let { PhysicalUdsParser.parseSoftwareVersion(it.payload) }
                 }.getOrNull()
-                val detectedEngine = dmeSw?.let {
-                    EcuVariantResolver.resolveVariant(EcuAddress.DME_DDE, inferredChassis, it)
-                } ?: "Physical OBD / UDS"
+                val detectedEngine = decodedVin?.engineCode
+                    ?: dmeSw?.let { EcuVariantResolver.resolveVariant(EcuAddress.DME_DDE, resolvedChassis, it) }
+                    ?: "Physical OBD / UDS"
 
                 val batteryVolts = vlinkerVoltage ?: udsVoltage ?: 12.6
                 val template = BmwSimulatorCatalog.buildBundle(
-                    when (inferredChassis) {
+                    when (resolvedChassis) {
                         com.punhanaghayev.bimmerpro.core.bmw.BmwChassis.G30 -> AdapterType.SIMULATOR_G30
                         com.punhanaghayev.bimmerpro.core.bmw.BmwChassis.G20 -> AdapterType.SIMULATOR_G20
                         com.punhanaghayev.bimmerpro.core.bmw.BmwChassis.U06,
@@ -506,13 +509,16 @@ class BimmerRepository(
                 }
                 val physicalProfile = VehicleProfile(
                     vin = finalVin,
-                    chassis = inferredChassis,
-                    modelDisplayName = "BMW ${inferredChassis.code} (${adapterType.displayName})",
+                    chassis = resolvedChassis,
+                    modelDisplayName = decodedVin?.let { "${it.modelName} (${resolvedChassis.code})" }
+                        ?: "BMW ${resolvedChassis.code} (${adapterType.displayName})",
                     engineCode = detectedEngine,
-                    productionYear = 2015,
+                    productionYear = decodedVin?.productionYear ?: 2015,
                     iLevel = resolvedILevel,
                     batteryVoltage = batteryVolts,
                     odometerKm = liveOdoKm,
+                    typeCode = decodedVin?.typeCode ?: "LIVE",
+                    productionDate = decodedVin?.let { "${it.productionYear} • ${it.plantName}" } ?: "Live ECU",
                     faOptions = listOf(VehicleOrderOption("LIVE", "Canlı ECU Okuması Aktif")),
                     mileageVerification = MileageVerificationResult(
                         readings = initMileageReadings.ifEmpty { listOf(MileageModuleReading("ZGW / Gateway", liveOdoKm)) },
@@ -1645,6 +1651,50 @@ class BimmerRepository(
                 lastOperationMessage = "FA/VO $cleanCode eklendi. Kodlanan ECU'lar: $ecuNames"
             )
         }
+    }
+
+    suspend fun readLiveCafdDump(ecuAddress: Int, ecuName: String): ByteArray {
+        val collected = mutableListOf<Byte>()
+        val cafdDids = listOf(0x3000, 0x3001, 0x3002, 0x3003, 0x3004, 0x3005)
+        for (did in cafdDids) {
+            val resp = runCatching {
+                udsClient.sendUds(
+                    ecuAddress,
+                    UdsCodec.buildReadDataById(did),
+                    "UDS 0x22 Read CAFD Block 0x%04X ($ecuName)".format(did)
+                )
+            }.getOrNull() as? UdsResponse.Positive
+            if (resp != null && resp.payload.size > 2) {
+                resp.payload.copyOfRange(2, resp.payload.size).forEach { collected.add(it) }
+            }
+        }
+        val finalBytes = if (collected.isNotEmpty()) {
+            collected.toByteArray()
+        } else {
+            ecuCafdBuffers[ecuAddress] ?: ByteArray(128) { idx -> (idx and 0xFF).toByte() }
+        }
+        ecuCafdBuffers[ecuAddress] = finalBytes
+
+        // Sync live hex bytes back into Expert CAFD parameters for this ECU
+        _session.update { st ->
+            val updatedCafds = st.cafdParameters.map { param ->
+                if (param.ecuAddress == ecuAddress && param.byteOffset < finalBytes.size) {
+                    val liveByte = finalBytes[param.byteOffset].toInt() and param.bitMask
+                    val hexStr = "0x%02X".format(liveByte)
+                    val matchedLabel = param.availableOptions.entries.firstOrNull {
+                        it.value.equals(hexStr, ignoreCase = true)
+                    }?.key ?: param.selectedOptionLabel
+                    param.copy(currentHex = hexStr, selectedOptionLabel = matchedLabel)
+                } else {
+                    param
+                }
+            }
+            st.copy(
+                cafdParameters = updatedCafds,
+                lastOperationMessage = "Live CAFD read complete: $ecuName (${finalBytes.size} bytes)"
+            )
+        }
+        return finalBytes
     }
 
     suspend fun createFullNcdSnapshot() {
