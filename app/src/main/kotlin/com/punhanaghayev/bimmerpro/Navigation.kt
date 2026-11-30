@@ -178,6 +178,23 @@ fun MainNavigation(
         }
     }
 
+    // Auto-close Performance & Dyno overlay if disconnected or switched to Coding mode
+    LaunchedEffect(isConnected, session.connectionPurpose) {
+        if (activeOverlay == OverlayRoute.PERFORMANCE_DYNO &&
+            (!isConnected || session.connectionPurpose != ConnectionPurpose.DIAGNOSTICS)
+        ) {
+            activeOverlay = null
+        }
+    }
+
+    // CAN Bus Collision Guard: Auto-pause live PID polling when leaving Live / Performance screens
+    LaunchedEffect(activeTab, activeOverlay, isLiveRunning) {
+        val onLiveSurface = activeTab == BimmerTab.LIVE || activeOverlay == OverlayRoute.PERFORMANCE_DYNO
+        if (isLiveRunning && !onLiveSurface) {
+            viewModel.stopLiveTelemetry()
+        }
+    }
+
     // Automatic silent OTA check on startup once onboarding dialogs are done
     LaunchedEffect(isLanguageConfirmed, isDisclaimerAccepted) {
         if (isLanguageConfirmed && isDisclaimerAccepted) {
@@ -506,31 +523,35 @@ fun MainNavigation(
                                         expanded = topMenuExpanded,
                                         onDismissRequest = { topMenuExpanded = false }
                                     ) {
-                                        DropdownMenuItem(
-                                            leadingIcon = { Icon(Icons.Default.Speed, contentDescription = null, tint = theme.primaryBright) },
-                                            text = {
-                                                Text(
-                                                    when (strings.language) {
-                                                        AppLanguage.EN -> "Performance & Dyno"
-                                                        AppLanguage.AZ -> "Performans & Dyno"
-                                                        AppLanguage.RU -> "Динамика и Dyno"
-                                                        AppLanguage.TR -> "Performans & Dyno"
-                                                    }
-                                                )
-                                            },
-                                            onClick = {
-                                                topMenuExpanded = false
-                                                activeOverlay = OverlayRoute.PERFORMANCE_DYNO
-                                            }
-                                        )
-                                        DropdownMenuItem(
-                                            leadingIcon = { Icon(Icons.Default.Code, contentDescription = null, tint = theme.primaryBright) },
-                                            text = { Text("Live HSFZ") },
-                                            onClick = {
-                                                topMenuExpanded = false
-                                                activeOverlay = OverlayRoute.PACKET_INSPECTOR
-                                            }
-                                        )
+                                        if (isConnected && session.connectionPurpose == ConnectionPurpose.DIAGNOSTICS) {
+                                            DropdownMenuItem(
+                                                leadingIcon = { Icon(Icons.Default.Speed, contentDescription = null, tint = theme.primaryBright) },
+                                                text = {
+                                                    Text(
+                                                        when (strings.language) {
+                                                            AppLanguage.EN -> "Performance & Dyno"
+                                                            AppLanguage.AZ -> "Performans & Dyno"
+                                                            AppLanguage.RU -> "Динамика и Dyno"
+                                                            AppLanguage.TR -> "Performans & Dyno"
+                                                        }
+                                                    )
+                                                },
+                                                onClick = {
+                                                    topMenuExpanded = false
+                                                    activeOverlay = OverlayRoute.PERFORMANCE_DYNO
+                                                }
+                                            )
+                                        }
+                                        if (isConnected || protocolLogs.isNotEmpty()) {
+                                            DropdownMenuItem(
+                                                leadingIcon = { Icon(Icons.Default.Code, contentDescription = null, tint = theme.primaryBright) },
+                                                text = { Text("Live HSFZ") },
+                                                onClick = {
+                                                    topMenuExpanded = false
+                                                    activeOverlay = OverlayRoute.PACKET_INSPECTOR
+                                                }
+                                            )
+                                        }
                                         DropdownMenuItem(
                                             leadingIcon = { Icon(Icons.Default.History, contentDescription = null, tint = theme.primaryBright) },
                                             text = { Text(strings.savedVehiclesTitle) },
@@ -655,6 +676,8 @@ fun MainNavigation(
 
                         OverlayRoute.PACKET_INSPECTOR -> PacketInspectorScreen(
                             protocolLogs = protocolLogs,
+                            isConnected = isConnected,
+                            onSendManualUds = { addr, hex, cb -> viewModel.sendManualUdsCommand(addr, hex, cb) },
                             onExportTrace = { viewModel.exportSessionTrace(context) },
                             onImportAndReplayTrace = { importTraceLauncher.launch(arrayOf("text/*", "*/*")) },
                             onClearLogs = viewModel::clearProtocolLogs,
@@ -703,6 +726,7 @@ fun MainNavigation(
                                     viewModel.connect(adapter, host, port, purpose)
                                 },
                                 onDisconnect = viewModel::disconnect,
+                                onSwitchPurpose = viewModel::switchConnectionPurpose,
                                 onAdjustSimVoltage = viewModel::adjustSimulatedVoltage,
                                 onScanHardware = {
                                     val missingBt = HardwarePermissionHelper.requiredBluetoothPermissions()
@@ -735,6 +759,13 @@ fun MainNavigation(
                                 onSendEcuReset = viewModel::sendEcuReset,
                                 onFetchFreezeFrame = viewModel::fetchDtcFreezeFrame,
                                 onExportPdf = { viewModel.generateInspectionPdf(context) },
+                                onJumpToLiveSensors = { pidIds ->
+                                    if (pidIds.isNotEmpty()) {
+                                        viewModel.setSelectedLivePids(pidIds)
+                                    }
+                                    viewModel.startLiveTelemetry()
+                                    activeTab = BimmerTab.LIVE
+                                },
                                 onGoToGarage = { activeTab = BimmerTab.GARAGE }
                             )
 
@@ -801,6 +832,7 @@ fun MainNavigation(
                                 onOpenLiveTerminal = { activeOverlay = OverlayRoute.PACKET_INSPECTOR },
                                 isPhysicalSafeMode = session.isPhysicalSafeMode,
                                 isPhysicalWriteUnlocked = session.isPhysicalWriteUnlocked,
+                                isSimulatorActive = session.selectedAdapter.isSimulator || !isConnected,
                                 dtcDictionaryCount = session.dtcDictionaryCount,
                                 onSelectLanguage = viewModel::setAppLanguage,
                                 onSelectTheme = viewModel::setThemeStyle,

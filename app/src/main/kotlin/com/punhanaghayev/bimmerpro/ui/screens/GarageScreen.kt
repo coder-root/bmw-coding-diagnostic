@@ -86,6 +86,7 @@ fun GarageScreen(
     session: BimmerSessionState,
     onConnect: (AdapterType, String, Int?, ConnectionPurpose) -> Unit,
     onDisconnect: () -> Unit,
+    onSwitchPurpose: (ConnectionPurpose) -> Unit = {},
     onAdjustSimVoltage: (Double) -> Unit,
     onScanHardware: () -> Unit,
     onSelectBleDevice: (String) -> Unit,
@@ -377,6 +378,40 @@ fun GarageScreen(
                                     onValueChange = { onAdjustSimVoltage(((it * 10).toInt()) / 10.0) },
                                     valueRange = 11.4f..14.4f
                                 )
+                            }
+                        }
+
+                        // Seamless Diagnostics <-> Coding Mode Switcher while connected
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(theme.cardElevated)
+                                .padding(3.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            listOf(
+                                ConnectionPurpose.DIAGNOSTICS to strings.purposeDiagnosticsLabel,
+                                ConnectionPurpose.CODING to strings.purposeCodingLabel
+                            ).forEach { (purposeOpt, label) ->
+                                val active = session.connectionPurpose == purposeOpt
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(if (active) theme.primary else Color.Transparent)
+                                        .clickable { if (!active) onSwitchPurpose(purposeOpt) }
+                                        .padding(vertical = 8.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = label,
+                                        color = if (active) Color.White else theme.textSecondary,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1
+                                    )
+                                }
                             }
                         }
 

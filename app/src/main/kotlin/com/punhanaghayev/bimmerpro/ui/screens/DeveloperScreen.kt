@@ -79,6 +79,7 @@ fun DeveloperScreen(
     onOpenLiveTerminal: () -> Unit = {},
     isPhysicalSafeMode: Boolean,
     isPhysicalWriteUnlocked: Boolean,
+    isSimulatorActive: Boolean = true,
     dtcDictionaryCount: Int,
     onSelectLanguage: (AppLanguage) -> Unit,
     onSelectTheme: (AppThemeStyle) -> Unit,
@@ -418,7 +419,14 @@ fun DeveloperScreen(
                                 fontSize = 13.sp
                             )
                             Text(
-                                text = if (isPhysicalSafeMode && !isPhysicalWriteUnlocked) {
+                                text = if (isSimulatorActive) {
+                                    when (strings.language) {
+                                        AppLanguage.EN -> "Not required in Simulator / Offline mode — applies to physical OBD/ENET adapters only."
+                                        AppLanguage.AZ -> "Simulyator / Oflayn rejimdə tələb olunmur — yalnız fiziki OBD/ENET adapterlər üçündür."
+                                        AppLanguage.RU -> "Не требуется в симуляторе / офлайн — только для физических адаптеров OBD/ENET."
+                                        AppLanguage.TR -> "Simülatör / Çevrimdışı modda gerekmez — yalnızca fiziksel OBD/ENET adaptörler içindir."
+                                    }
+                                } else if (isPhysicalSafeMode && !isPhysicalWriteUnlocked) {
                                     strings.safeModeBannerLocked
                                 } else if (isPhysicalWriteUnlocked) {
                                     strings.safeModeBannerUnlocked
@@ -431,8 +439,9 @@ fun DeveloperScreen(
                         }
                         Spacer(Modifier.width(8.dp))
                         Switch(
-                            checked = isPhysicalWriteUnlocked,
+                            checked = !isSimulatorActive && isPhysicalWriteUnlocked,
                             onCheckedChange = onTogglePhysicalWriteUnlock,
+                            enabled = !isSimulatorActive,
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = Color.White,
                                 checkedTrackColor = StatusRed,

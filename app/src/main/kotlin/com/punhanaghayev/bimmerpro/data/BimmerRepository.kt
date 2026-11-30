@@ -2581,6 +2581,43 @@ class BimmerRepository(
         return report
     }
 
+    fun switchConnectionPurpose(purpose: ConnectionPurpose) {
+        if (_session.value.connectionState !is ConnectionState.Connected) return
+        _session.update { it.copy(connectionPurpose = purpose) }
+    }
+
+    /**
+     * Pro Terminal manual UDS command executor (e.g. "22 F1 90", "19 02 FF", "3E 00").
+     */
+    suspend fun sendManualUdsHex(ecuAddress: Int, hexCommand: String): String {
+        val cleanTokens = hexCommand.trim()
+            .replace(",", " ")
+            .replace("0x", "", ignoreCase = true)
+            .split(Regex("\\s+"))
+            .filter { it.isNotBlank() }
+        val bytes = try {
+            if (cleanTokens.size == 1 && cleanTokens[0].length >= 2 && cleanTokens[0].length % 2 == 0) {
+                cleanTokens[0].chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+            } else {
+                cleanTokens.map { it.toInt(16).toByte() }.toByteArray()
+            }
+        } catch (_: Exception) {
+            return "ERR: Invalid hex payload (example: 22 F1 90)"
+        }
+        if (bytes.isEmpty()) return "ERR: Empty command"
+        return when (val resp = runCatching {
+            udsClient.sendUds(ecuAddress, bytes, "Manual UDS 0x%02X".format(ecuAddress))
+        }.getOrElse { return "ERR: ${it.message ?: "Transport error"}" }) {
+            is UdsResponse.Positive -> {
+                val hex = resp.payload.joinToString(" ") { "%02X".format(it.toInt() and 0xFF) }
+                "OK [0x%02X]: $hex".format(ecuAddress)
+            }
+            is UdsResponse.Negative -> {
+                "NRC [0x%02X]: 7F %02X %02X (${resp.nrc.name})".format(ecuAddress, resp.requestedServiceId, resp.nrc.code)
+            }
+        }
+    }
+
     companion object {
         const val MIN_SAFE_CODING_VOLTAGE = 12.2
         const val PHYSICAL_SAFE_MODE_MSG =

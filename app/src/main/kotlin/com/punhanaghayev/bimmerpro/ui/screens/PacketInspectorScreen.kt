@@ -23,13 +23,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.punhanaghayev.bimmerpro.core.i18n.AppLanguage
 import com.punhanaghayev.bimmerpro.core.i18n.LocalAppStrings
 import com.punhanaghayev.bimmerpro.core.protocol.ProtocolLogEntry
 import com.punhanaghayev.bimmerpro.ui.theme.LocalThemeStyle
@@ -39,6 +46,8 @@ import com.punhanaghayev.bimmerpro.ui.theme.StatusRed
 @Composable
 fun PacketInspectorScreen(
     protocolLogs: List<ProtocolLogEntry>,
+    isConnected: Boolean = false,
+    onSendManualUds: (ecuAddress: Int, hexPayload: String, onResult: (String) -> Unit) -> Unit = { _, _, _ -> },
     onExportTrace: () -> Unit,
     onImportAndReplayTrace: () -> Unit,
     onClearLogs: () -> Unit,
@@ -46,6 +55,19 @@ fun PacketInspectorScreen(
 ) {
     val strings = LocalAppStrings.current
     val theme = LocalThemeStyle.current
+    var targetEcuAddr by remember { mutableIntStateOf(0x12) }
+    var hexCommand by remember { mutableStateOf("22 F1 90") }
+    var lastManualResponse by remember { mutableStateOf<String?>(null) }
+    val ecuTargets = remember {
+        listOf(
+            0x10 to "ZGW/BDC (0x10)",
+            0x12 to "DME/DDE (0x12)",
+            0x18 to "EGS ZF8 (0x18)",
+            0x40 to "FEM/CAS (0x40)",
+            0x60 to "KOMBI (0x60)",
+            0x63 to "HU_NBT (0x63)"
+        )
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -69,6 +91,79 @@ fun PacketInspectorScreen(
                         color = theme.textPrimary
                     )
                     Text(strings.packetInspectorSub, color = theme.textSecondary, fontSize = 11.sp)
+                }
+            }
+        }
+
+        // Pro Terminal: Interactive Manual UDS / CAN Command Sender
+        item {
+            val terminalTitle = when (strings.language) {
+                AppLanguage.EN -> "Pro Terminal — Manual UDS Command"
+                AppLanguage.AZ -> "Pro Terminal — Manual UDS Əmri"
+                AppLanguage.RU -> "Pro Терминал — Ручная команда UDS"
+                AppLanguage.TR -> "Pro Terminal — Manuel UDS Komutu"
+            }
+            val sendBtnLabel = when (strings.language) {
+                AppLanguage.EN -> "Send Hex"
+                AppLanguage.AZ -> "Hex Göndər"
+                AppLanguage.RU -> "Отправить Hex"
+                AppLanguage.TR -> "Hex Gönder"
+            }
+            com.punhanaghayev.bimmerpro.ui.components.BmwSectionSurface {
+                Text(terminalTitle, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                com.punhanaghayev.bimmerpro.ui.components.BmwCompactDropdown(
+                    label = "Target ECU",
+                    selectedLabel = ecuTargets.firstOrNull { it.first == targetEcuAddr }?.second ?: "0x%02X".format(targetEcuAddr),
+                    items = ecuTargets,
+                    itemLabel = { it.second },
+                    onSelect = { targetEcuAddr = it.first }
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf("22 F1 90" to "VIN", "19 02 FF" to "DTC", "3E 00" to "Ping", "22 F1 01" to "I-Lvl").forEach { (cmd, tag) ->
+                        OutlinedButton(
+                            onClick = { hexCommand = cmd },
+                            modifier = Modifier.weight(1f).height(30.dp),
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
+                        ) {
+                            Text(tag, fontSize = 10.sp, maxLines = 1)
+                        }
+                    }
+                }
+                com.punhanaghayev.bimmerpro.ui.components.BmwCompactTextField(
+                    value = hexCommand,
+                    onValueChange = { hexCommand = it.uppercase() },
+                    placeholder = "22 F1 90 / 19 02 FF / 3E 00"
+                )
+                com.punhanaghayev.bimmerpro.ui.components.BmwPrimaryButton(
+                    text = sendBtnLabel,
+                    enabled = isConnected && hexCommand.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        onSendManualUds(targetEcuAddr, hexCommand) { resp ->
+                            lastManualResponse = resp
+                        }
+                    }
+                )
+                lastManualResponse?.let { resp ->
+                    val respColor = when {
+                        resp.startsWith("OK") -> StatusGreen
+                        resp.startsWith("NRC") -> Color(0xFFF59E0B)
+                        else -> StatusRed
+                    }
+                    Text(
+                        text = resp,
+                        color = respColor,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 11.sp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0xFF0A0F18))
+                            .padding(8.dp)
+                    )
                 }
             }
         }

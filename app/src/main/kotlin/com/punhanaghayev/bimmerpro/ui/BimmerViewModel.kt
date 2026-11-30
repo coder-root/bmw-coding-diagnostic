@@ -141,6 +141,20 @@ class BimmerViewModel(
         }
     }
 
+    fun switchConnectionPurpose(purpose: ConnectionPurpose) {
+        if (purpose == ConnectionPurpose.CODING) {
+            stopLiveTelemetry()
+        }
+        repository.switchConnectionPurpose(purpose)
+    }
+
+    fun sendManualUdsCommand(ecuAddress: Int, hexPayload: String, onResult: (String) -> Unit) {
+        viewModelScope.launch {
+            val result = repository.sendManualUdsHex(ecuAddress, hexPayload)
+            onResult(result)
+        }
+    }
+
     fun runFullScan(selectedAddresses: Set<Int>? = null) {
         viewModelScope.launch {
             repository.runFullVehicleScan(selectedAddresses)
@@ -335,7 +349,7 @@ class BimmerViewModel(
         }
     }
 
-    private fun startLiveTelemetry() {
+    fun startLiveTelemetry() {
         if (telemetryJob?.isActive == true) return
         _isLiveStreamRunning.value = true
         telemetryJob = viewModelScope.launch {
@@ -346,7 +360,7 @@ class BimmerViewModel(
         }
     }
 
-    private fun stopLiveTelemetry() {
+    fun stopLiveTelemetry() {
         telemetryJob?.cancel()
         telemetryJob = null
         _isLiveStreamRunning.value = false

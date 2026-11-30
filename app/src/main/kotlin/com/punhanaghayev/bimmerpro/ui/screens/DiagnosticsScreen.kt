@@ -98,6 +98,7 @@ fun DiagnosticsScreen(
     onSendEcuReset: (Int, String, Int) -> Unit,
     onFetchFreezeFrame: (DtcFault) -> Unit,
     onExportPdf: () -> Unit,
+    onJumpToLiveSensors: (List<String>) -> Unit = {},
     onGoToGarage: () -> Unit
 ) {
     val profile = session.vehicleProfile
@@ -906,7 +907,8 @@ fun DiagnosticsScreen(
             items(filteredDtcs, key = { it.id }) { dtc ->
                 ExpandableDtcCard(
                     dtc = dtc,
-                    onExpand = { onFetchFreezeFrame(dtc) }
+                    onExpand = { onFetchFreezeFrame(dtc) },
+                    onJumpToLive = { pids -> onJumpToLiveSensors(pids) }
                 )
             }
         }
@@ -1006,7 +1008,7 @@ private fun ExpandableEcuCard(
                 }
             }
 
-            AnimatedVisibility(visible = expanded) {
+            com.punhanaghayev.bimmerpro.ui.components.BmwSmoothExpandable(visible = expanded) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "HW: ${ecu.hardwareVersion} • CAFD: ${ecu.cafdId ?: "-"}" +
@@ -1048,10 +1050,30 @@ private fun ExpandableEcuCard(
     }
 }
 
+private fun mapDtcToLivePids(dtc: DtcFault): List<String> {
+    val text = "${dtc.code} ${dtc.title} ${dtc.technicalDetail}".uppercase()
+    return when {
+        text.contains("BOOST") || text.contains("TURBO") || text.contains("120308") || text.contains("ŞARJ BASIN") ->
+            listOf("boost", "turbo_target", "rpm", "load", "throttle", "iat")
+        text.contains("DPF") || text.contains("PARTİKÜL") || text.contains("245700") || text.contains("SOOT") ->
+            listOf("dpf_diff", "dpf_soot", "dpf_regen_km", "coolant", "rpm")
+        text.contains("FUEL") || text.contains("RAIL") || text.contains("HPFP") || text.contains("YAKIT") ->
+            listOf("hpfp_actual", "hpfp_target", "rail", "ltft", "stft", "rpm")
+        text.contains("MISFIRE") || text.contains("ATEŞLEME") || text.contains("VANOS") || text.contains("VALVETRONIC") ->
+            listOf("misfire_total", "vanos_in", "vanos_in_target", "timing_corr", "rpm", "lambda_afr")
+        text.contains("AKÜ") || text.contains("BATTERY") || text.contains("8040B9") || text.contains("IBS") ->
+            listOf("batt", "alt_load", "rpm")
+        dtc.ecuAddress == com.punhanaghayev.bimmerpro.core.bmw.EcuAddress.EGS ->
+            listOf("trans_temp", "rpm", "speed", "load")
+        else -> listOf("rpm", "boost", "coolant", "batt", "load")
+    }
+}
+
 @Composable
 private fun ExpandableDtcCard(
     dtc: DtcFault,
-    onExpand: () -> Unit
+    onExpand: () -> Unit,
+    onJumpToLive: (List<String>) -> Unit = {}
 ) {
     var expanded by remember { mutableStateOf(false) }
     val theme = LocalThemeStyle.current
@@ -1110,7 +1132,7 @@ private fun ExpandableDtcCard(
                 fontSize = 13.sp
             )
 
-            AnimatedVisibility(visible = expanded) {
+            com.punhanaghayev.bimmerpro.ui.components.BmwSmoothExpandable(visible = expanded) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
                     Text(
                         GlobalTextLocalizer.localize(dtc.technicalDetail, strings.language),
@@ -1150,6 +1172,18 @@ private fun ExpandableDtcCard(
                             Text(GlobalTextLocalizer.localize(dtc.istaGuidance, strings.language), color = theme.textPrimary, fontSize = 12.sp)
                         }
                     }
+
+                    val liveJumpLabel = when (strings.language) {
+                        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Inspect Related Live Sensors →"
+                        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Əlaqəli Canlı Sensorları Aç →"
+                        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Открыть связанные датчики Live →"
+                        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "İlgili Canlı Sensörleri Aç →"
+                    }
+                    com.punhanaghayev.bimmerpro.ui.components.BmwOutlinedButton(
+                        text = liveJumpLabel,
+                        onClick = { onJumpToLive(mapDtcToLivePids(dtc)) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
         }

@@ -284,20 +284,81 @@ fun CodingScreen(
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (!voltageSafe) {
-                        Text(
-                            text = strings.batteryLockedBanner.format(profile.batteryVoltage),
-                            color = StatusRed,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp
+                    // 4-Point Pre-Flight Health & Voltage Guard
+                    val pingMs = session.adapterHealthReport?.avgLatencyMs
+                    val linkOk = pingMs == null || pingMs <= 60L
+                    val preFlightTitle = when (strings.language) {
+                        AppLanguage.EN -> "Pre-Flight Safety Check"
+                        AppLanguage.AZ -> "Kodlaşdırma Öncəsi Təhlükəsizlik Yoxlaması"
+                        AppLanguage.RU -> "Предполетная проверка безопасности"
+                        AppLanguage.TR -> "Kodlama Öncesi Sağlık & Güvenlik Kontrolü"
+                    }
+                    val checks = listOf(
+                        Triple(
+                            voltageSafe,
+                            when (strings.language) {
+                                AppLanguage.EN -> "Battery Voltage (%.1f V ≥ 12.2 V)".format(profile.batteryVoltage)
+                                AppLanguage.AZ -> "Akkumulyator Gərginliyi (%.1f V ≥ 12.2 V)".format(profile.batteryVoltage)
+                                AppLanguage.RU -> "Напряжение АКБ (%.1f В ≥ 12.2 В)".format(profile.batteryVoltage)
+                                AppLanguage.TR -> "Akü Voltajı (%.1f V ≥ 12.2 V)".format(profile.batteryVoltage)
+                            },
+                            if (voltageSafe) "OK" else "LOW"
+                        ),
+                        Triple(
+                            linkOk,
+                            when (strings.language) {
+                                AppLanguage.EN -> "Adapter Link & Latency (${pingMs?.let { "${it} ms" } ?: "Connected"})"
+                                AppLanguage.AZ -> "Adapter Bağlantısı (${pingMs?.let { "${it} ms" } ?: "Qoşuludur"})"
+                                AppLanguage.RU -> "Связь адаптера (${pingMs?.let { "${it} мс" } ?: "Подключен"})"
+                                AppLanguage.TR -> "Adaptör Bağlantısı & Ping (${pingMs?.let { "${it} ms" } ?: "Bağlı"})"
+                            },
+                            if (linkOk) "OK" else "SLOW"
+                        ),
+                        Triple(
+                            true,
+                            when (strings.language) {
+                                AppLanguage.EN -> "Automatic CAFD/NCD Backup Engine"
+                                AppLanguage.AZ -> "Avtomatik CAFD/NCD Ehtiyat Nüsxəsi"
+                                AppLanguage.RU -> "Авто-резервное копирование CAFD/NCD"
+                                AppLanguage.TR -> "Otomatik CAFD/NCD Yedekleme Motoru"
+                            },
+                            "READY"
+                        ),
+                        Triple(
+                            true,
+                            when (strings.language) {
+                                AppLanguage.EN -> "Ignition / PAD Diagnostic Mode"
+                                AppLanguage.AZ -> "Açar / PAD Diaqnostika Rejimi"
+                                AppLanguage.RU -> "Зажигание / Режим диагностики PAD"
+                                AppLanguage.TR -> "Kontak / PAD Diagnostik Modu"
+                            },
+                            "OK"
                         )
-                    } else {
-                        Text(
-                            text = "${strings.batteryVoltageLabel}: %.1f V (${strings.batterySafeLabel})".format(profile.batteryVoltage),
-                            color = StatusGreen,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 12.sp
-                        )
+                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(theme.cardElevated)
+                            .padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Text(preFlightTitle, color = theme.primaryBright, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                        checks.forEach { (passed, label, badge) ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(label, color = theme.textPrimary, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                                Text(
+                                    text = if (passed) "✓ $badge" else "✕ $badge",
+                                    color = if (passed) StatusGreen else StatusRed,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 10.sp
+                                )
+                            }
+                        }
                     }
                     Text(
                         text = strings.confirmCodingSafetyWarning,

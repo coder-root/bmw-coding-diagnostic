@@ -419,6 +419,11 @@ fun LiveScreen(
                     channels = session.liveChannels
                 )
             }
+            item {
+                com.punhanaghayev.bimmerpro.ui.components.DatalogReplayCard(
+                    liveChannels = session.liveChannels
+                )
+            }
         }
 
         // Quick navigation shortcut to dedicated Performance & Dyno screen

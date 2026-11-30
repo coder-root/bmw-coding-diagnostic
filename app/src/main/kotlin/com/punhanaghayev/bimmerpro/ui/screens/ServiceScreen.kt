@@ -1116,7 +1116,17 @@ fun ServiceScreen(
             }
         }
 
-        // ZF 8HP Transmission Adaptations & Health
+        // Detect full Electric Vehicle (EV) to hide ICE-only cards (ZF8 Gearbox, Injector IMA, Exhaust Flap)
+        val isElectricVehicle = profile.chassis.family == com.punhanaghayev.bimmerpro.core.bmw.SeriesFamily.I_SERIES ||
+            profile.chassis == com.punhanaghayev.bimmerpro.core.bmw.BmwChassis.U11 ||
+            profile.engineCode.contains("eDrive", ignoreCase = true) ||
+            profile.engineCode.contains("Electric", ignoreCase = true) ||
+            profile.modelDisplayName.contains("iX", ignoreCase = true) ||
+            profile.modelDisplayName.contains("i4", ignoreCase = true) ||
+            profile.modelDisplayName.contains("i3", ignoreCase = true)
+
+        // ZF 8HP Transmission Adaptations & Health (ICE / Hybrid only)
+        if (!isElectricVehicle) {
         item {
             val zf = session.zfHealth
             val overallScore = zf?.overallHealthScorePercent ?: 95
@@ -1234,8 +1244,10 @@ fun ServiceScreen(
                 }
             }
         }
+        }
 
-        // Injector IMA Calibration (dynamic cylinder count based on BMW engine code: 3/4/6/8/12 cyl)
+        // Injector IMA Calibration (ICE / Hybrid only; dynamic cylinder count 3/4/6/8/12 cyl)
+        if (!isElectricVehicle) {
         val engineCylinders = run {
             val e = "${profile.engineCode} ${profile.modelDisplayName}".uppercase()
             when {
@@ -1287,6 +1299,7 @@ fun ServiceScreen(
                     }
                 }
             }
+        }
         }
 
         // CBS Digital Service History
@@ -1352,22 +1365,24 @@ fun ServiceScreen(
                         Icon(Icons.Default.GraphicEq, contentDescription = null, tint = theme.primaryBright, modifier = Modifier.size(18.dp))
                         Text(strings.soundTuningTitle, fontWeight = FontWeight.Bold, color = theme.textPrimary, fontSize = 13.sp)
                     }
-                    Text(strings.exhaustFlapLabel, color = theme.textSecondary, fontSize = 11.sp)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        listOf(
-                            ExhaustFlapMode.OEM_AUTO to strings.exhaustAutoLabel,
-                            ExhaustFlapMode.FORCE_OPEN to strings.exhaustOpenLabel,
-                            ExhaustFlapMode.FORCE_CLOSED to strings.exhaustClosedLabel
-                        ).forEach { (mode, label) ->
-                            FilterChip(
-                                selected = sound.exhaustFlapMode == mode,
-                                onClick = { onSetExhaustFlapMode(mode) },
-                                label = { Text(label, fontSize = 11.sp, maxLines = 1) },
-                                modifier = Modifier.weight(1f)
-                            )
+                    if (!isElectricVehicle) {
+                        Text(strings.exhaustFlapLabel, color = theme.textSecondary, fontSize = 11.sp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            listOf(
+                                ExhaustFlapMode.OEM_AUTO to strings.exhaustAutoLabel,
+                                ExhaustFlapMode.FORCE_OPEN to strings.exhaustOpenLabel,
+                                ExhaustFlapMode.FORCE_CLOSED to strings.exhaustClosedLabel
+                            ).forEach { (mode, label) ->
+                                FilterChip(
+                                    selected = sound.exhaustFlapMode == mode,
+                                    onClick = { onSetExhaustFlapMode(mode) },
+                                    label = { Text(label, fontSize = 11.sp, maxLines = 1) },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
                         }
                     }
 
