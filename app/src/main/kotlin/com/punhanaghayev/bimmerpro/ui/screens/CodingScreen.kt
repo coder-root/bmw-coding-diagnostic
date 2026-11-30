@@ -106,6 +106,7 @@ fun CodingScreen(
     onDismissVoPlan: () -> Unit = {},
     onApplyVoPlan: (VoCodingPlan) -> Unit = {},
     onReadFsc: () -> Unit = {},
+    onImportOemFsc: (Int, String, ByteArray) -> Unit = { _, _, _ -> },
     onGoToGarage: () -> Unit
 ) {
     val profile = session.vehicleProfile
@@ -139,6 +140,43 @@ fun CodingScreen(
     var showPendingDetails by remember { mutableStateOf(true) }
     var showSafetyDialog by remember { mutableStateOf(false) }
     var showCustomBundleQr by remember { mutableStateOf(false) }
+    var activeRetrofitCheck by remember { mutableStateOf<com.punhanaghayev.bimmerpro.core.bmw.RetrofitCheckResult?>(null) }
+    val initialFactoryCodes = remember(profile.vin) { profile.faOptions.map { it.code } }
+    var faXmlStatusMsg by remember { mutableStateOf<String?>(null) }
+    var fscBackupStatusMsg by remember { mutableStateOf<String?>(null) }
+    val screenContext = androidx.compose.ui.platform.LocalContext.current
+
+    val faXmlImportLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                screenContext.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+            }.getOrNull()?.let { xml ->
+                val codes = com.punhanaghayev.bimmerpro.core.bmw.FaVoProEngine.parseFaXmlCodes(xml)
+                codes.forEach { code ->
+                    val desc = com.punhanaghayev.bimmerpro.core.bmw.BmwFaOptionDictionary.lookupOrFallback(code, strings.language)
+                    onAddVoOption(code, desc)
+                }
+                faXmlStatusMsg = "FA.xml imported (${codes.size} codes)"
+            }
+        }
+    }
+
+    val oemFscImportLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            val fileName = uri.lastPathSegment?.substringAfterLast('/') ?: "oem_cert.fsc"
+            val bytes = runCatching {
+                screenContext.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            }.getOrNull()
+            if (bytes != null && bytes.isNotEmpty()) {
+                val targetAddr = if (fileName.contains("kafas", true) || fileName.contains("7e", true)) 0x5D else com.punhanaghayev.bimmerpro.core.bmw.EcuAddress.HU_MEDIA
+                onImportOemFsc(targetAddr, fileName, bytes)
+            }
+        }
+    }
 
     // Auto-close Pending Coding Changes when switching between Easy Mode / Expert CAFD / FA-VO
     androidx.compose.runtime.LaunchedEffect(selectedMode) {
@@ -1057,6 +1095,8 @@ fun CodingScreen(
                             Triple("2TB", "2TB Sport Auto", "Sport Automatic Transmission & Launch Control"),
                             Triple("6NS", "6NS Bluetooth", "Enhanced Bluetooth & Smartphone Integration"),
                             Triple("6WB", "6WB Cluster", "Multifunctional Digital Instrument Display"),
+                            Triple("5AT", "5AT Driving+", "Driving Assistant Plus (ACC & Radar)"),
+                            Triple("8TH", "8TH SLI", "Speed Limit Info (Traffic Sign Recognition)"),
                             Triple("6F1", "B&W Sound DSP", "Bowers & Wilkins Diamond Sound Profile")
                         )
                         com.punhanaghayev.bimmerpro.ui.components.BmwSectionSurface {
@@ -1071,12 +1111,43 @@ fun CodingScreen(
                                         onClick = {
                                             newVoCode = code
                                             newVoDesc = com.punhanaghayev.bimmerpro.core.bmw.BmwFaOptionDictionary.lookup(code, strings.language) ?: fullDesc
-                                            onPreviewVoCoding(code, newVoDesc)
+                                            activeRetrofitCheck = com.punhanaghayev.bimmerpro.core.bmw.FaVoProEngine.evaluateRetrofitCompatibility(
+                                                rawCode = code,
+                                                profile = profile,
+                                                ecus = session.ecus,
+                                                fscCertificates = session.fscCertificates,
+                                                language = strings.language
+                                            )
                                         },
                                         modifier = Modifier.height(32.dp),
                                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
                                     ) {
                                         Text("+ $chipLabel", color = theme.primaryBright, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                    }
+                                }
+                            }
+                            activeRetrofitCheck?.let { chk ->
+                                val chkColor = when (chk.level) {
+                                    com.punhanaghayev.bimmerpro.core.bmw.RetrofitCompatibilityLevel.COMPATIBLE -> StatusGreen
+                                    com.punhanaghayev.bimmerpro.core.bmw.RetrofitCompatibilityLevel.MISSING_FSC -> StatusAmber
+                                    com.punhanaghayev.bimmerpro.core.bmw.RetrofitCompatibilityLevel.HARDWARE_REQUIRED -> StatusRed
+                                }
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(chkColor.copy(alpha = 0.14f))
+                                        .border(1.dp, chkColor.copy(alpha = 0.6f), RoundedCornerShape(10.dp))
+                                        .padding(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text("${chk.voCode} • ${chk.headline}", color = chkColor, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                    Text(chk.detail, color = theme.textPrimary, fontSize = 11.sp)
+                                    if (chk.affectedEcus.isNotEmpty()) {
+                                        Text("ECUs: ${chk.affectedEcus.joinToString(", ")}", color = theme.primaryBright, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                                    }
+                                    if (chk.hardwareRequirements.isNotEmpty()) {
+                                        Text("HW/Cable: ${chk.hardwareRequirements.joinToString(" • ")}", color = theme.textSecondary, fontSize = 10.sp)
                                     }
                                 }
                             }
@@ -1168,6 +1239,60 @@ fun CodingScreen(
                                         enabled = voltageSafe && newVoCode.isNotBlank(),
                                         modifier = Modifier.fillMaxWidth()
                                     )
+                                    // Factory FA vs Current FA Diff + E-Sys FA.xml Export / Import
+                                    val faDiff = com.punhanaghayev.bimmerpro.core.bmw.FaVoProEngine.computeFactoryDiff(
+                                        factoryCodes = initialFactoryCodes,
+                                        currentCodes = profile.faOptions.map { it.code }
+                                    )
+                                    if (faDiff.addedCodes.isNotEmpty() || faDiff.removedCodes.isNotEmpty()) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .background(theme.cardElevated)
+                                                .padding(8.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            if (faDiff.addedCodes.isNotEmpty()) {
+                                                Text(
+                                                    text = "+ " + faDiff.addedCodes.joinToString(", ") { "S$it" },
+                                                    color = StatusGreen,
+                                                    fontSize = 11.sp,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                            }
+                                            if (faDiff.removedCodes.isNotEmpty()) {
+                                                Text(
+                                                    text = "- " + faDiff.removedCodes.joinToString(", ") { "S$it" },
+                                                    color = StatusRed,
+                                                    fontSize = 11.sp,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                            }
+                                        }
+                                    }
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        BmwOutlinedButton(
+                                            text = "Export FA.xml",
+                                            icon = Icons.Default.Download,
+                                            modifier = Modifier.weight(1f),
+                                            onClick = {
+                                                val xml = com.punhanaghayev.bimmerpro.core.bmw.FaVoProEngine.exportFaXml(profile)
+                                                val cm = screenContext.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                                cm.setPrimaryClip(android.content.ClipData.newPlainText("BMW FA.xml", xml))
+                                                faXmlStatusMsg = "E-Sys FA.xml copied (${profile.faOptions.size} options)"
+                                            }
+                                        )
+                                        BmwOutlinedButton(
+                                            text = "Import FA.xml",
+                                            icon = Icons.Default.Upload,
+                                            modifier = Modifier.weight(1f),
+                                            onClick = { faXmlImportLauncher.launch(arrayOf("text/*", "application/xml", "*/*")) }
+                                        )
+                                    }
+                                    faXmlStatusMsg?.let { msg ->
+                                        Text(msg, color = StatusGreen, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                                    }
                                 }
                             }
                         }
@@ -1186,6 +1311,43 @@ fun CodingScreen(
                                     onClick = onReadFsc,
                                     modifier = Modifier.fillMaxWidth()
                                 )
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    BmwOutlinedButton(
+                                        text = when (strings.language) {
+                                            AppLanguage.EN -> "Import .FSC/.DER"
+                                            AppLanguage.AZ -> ".FSC/.DER Yüklə"
+                                            AppLanguage.RU -> "Импорт .FSC/.DER"
+                                            AppLanguage.TR -> ".FSC/.DER Yükle"
+                                        },
+                                        icon = Icons.Default.Upload,
+                                        modifier = Modifier.weight(1f),
+                                        onClick = { oemFscImportLauncher.launch(arrayOf("*/*")) }
+                                    )
+                                    BmwOutlinedButton(
+                                        text = when (strings.language) {
+                                            AppLanguage.EN -> "Backup FSCs"
+                                            AppLanguage.AZ -> "FSC Ehtiyatla"
+                                            AppLanguage.RU -> "Бэкап FSC"
+                                            AppLanguage.TR -> "FSC Yedekle"
+                                        },
+                                        icon = Icons.Default.Download,
+                                        modifier = Modifier.weight(1f),
+                                        onClick = {
+                                            val dump = buildString {
+                                                appendLine("# BMW Expert PRO OEM FSC Backup — VIN: ${profile.vin}")
+                                                session.fscCertificates.forEach { c ->
+                                                    appendLine("${c.ecuName} | AppID=${c.appIdHex} | Upgrade=${c.upgradeIndex} | Status=${c.status.name} | ${c.title}")
+                                                }
+                                            }
+                                            val cm = screenContext.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                            cm.setPrimaryClip(android.content.ClipData.newPlainText("BMW FSC Backup", dump))
+                                            fscBackupStatusMsg = "FSC backup copied (${session.fscCertificates.size} certs)"
+                                        }
+                                    )
+                                }
+                                fscBackupStatusMsg?.let { msg ->
+                                    Text(msg, color = StatusGreen, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                                }
                                 session.fscCertificates.forEach { cert ->
                                     val stColor = when (cert.status) {
                                         FscCertificateStatus.ACCEPTED -> StatusGreen

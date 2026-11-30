@@ -19,7 +19,7 @@ object GlobalTextLocalizer {
         }
         if (exact != null) return exact
 
-        // 2. Dynamic pattern translations (e.g. "10 ECU tarandı, 3 arıza kaydı tespit edildi.")
+        // 2. Dynamic pattern translations (e.g. scan summary, NCD snapshot, compound backup "Title: Old -> New")
         val scanSummaryMatch = Regex("""(\d+) ECU tarandı, (\d+) arıza kaydı tespit edildi\.""").find(text)
         if (scanSummaryMatch != null) {
             val ecuCount = scanSummaryMatch.groupValues[1]
@@ -29,6 +29,42 @@ object GlobalTextLocalizer {
                 AppLanguage.AZ -> "$ecuCount ECU skan edildi, $dtcCount xəta qeydi aşkarlandı."
                 AppLanguage.RU -> "Просканировано $ecuCount ЭБУ, обнаружено $dtcCount ошибок."
                 AppLanguage.TR -> text
+            }
+        }
+
+        val ncdSnapMatch = Regex("""Tam Araç NCD Snapshot \((\d+) parametre, SHA:([^)]+)\)""").find(text)
+        if (ncdSnapMatch != null) {
+            val cnt = ncdSnapMatch.groupValues[1]
+            val sha = ncdSnapMatch.groupValues[2]
+            return when (language) {
+                AppLanguage.EN -> "Full Vehicle NCD Snapshot ($cnt parameters, SHA:$sha)"
+                AppLanguage.AZ -> "Tam Avtomobil NCD Ehtiyat Nüsxəsi ($cnt parametr, SHA:$sha)"
+                AppLanguage.RU -> "Полный снимок авто NCD ($cnt параметров, SHA:$sha)"
+                AppLanguage.TR -> text
+            }
+        }
+
+        val kmReadMatch = Regex("""(\d+) ECU'dan KM okundu \(maks fark: (\d+) km\)\.""").find(text)
+        if (kmReadMatch != null) {
+            val ecus = kmReadMatch.groupValues[1]
+            val diff = kmReadMatch.groupValues[2]
+            return when (language) {
+                AppLanguage.EN -> "Mileage read from $ecus ECUs (max delta: $diff km)."
+                AppLanguage.AZ -> "$ecus ECU-dan yürüş oxundu (maks fərq: $diff km)."
+                AppLanguage.RU -> "Пробег считан с $ecus ЭБУ (макс. разница: $diff км)."
+                AppLanguage.TR -> text
+            }
+        }
+
+        // Compound coding backup summary: "<Preset Title>: <Old Option> -> <New Option>"
+        if (text.contains(": ") && text.contains(" -> ")) {
+            val colonIdx = text.indexOf(": ")
+            val arrowIdx = text.indexOf(" -> ", startIndex = colonIdx + 2)
+            if (colonIdx > 0 && arrowIdx > colonIdx + 2) {
+                val partTitle = localize(text.substring(0, colonIdx), language)
+                val partFrom = localize(text.substring(colonIdx + 2, arrowIdx), language)
+                val partTo = localize(text.substring(arrowIdx + 4), language)
+                return "$partTitle: $partFrom → $partTo"
             }
         }
 

@@ -155,6 +155,17 @@ class BimmerViewModel(
         }
     }
 
+    fun importOemFscCertificate(ecuAddress: Int, fileName: String, bytes: ByteArray) {
+        viewModelScope.launch {
+            val res = repository.importOemFscCertificate(ecuAddress, fileName, bytes)
+            _uiEvents.emit(
+                UiEvent.Snackbar(
+                    res.getOrElse { "FSC Import Error: ${it.message ?: "Failed"}" }
+                )
+            )
+        }
+    }
+
     fun runFullScan(selectedAddresses: Set<Int>? = null) {
         viewModelScope.launch {
             repository.runFullVehicleScan(selectedAddresses)

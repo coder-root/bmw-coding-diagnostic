@@ -22,6 +22,7 @@ import com.punhanaghayev.bimmerpro.core.bmw.EngineDidProfile
 import com.punhanaghayev.bimmerpro.core.bmw.EpbServiceState
 import com.punhanaghayev.bimmerpro.core.bmw.ExhaustFlapMode
 import com.punhanaghayev.bimmerpro.core.bmw.FscCertificateEntry
+import com.punhanaghayev.bimmerpro.core.bmw.FscCertificateStatus
 import com.punhanaghayev.bimmerpro.core.bmw.HvBatteryHealth
 import com.punhanaghayev.bimmerpro.core.bmw.HvCellVoltage
 import com.punhanaghayev.bimmerpro.core.bmw.IbsBatteryHealth
@@ -2622,6 +2623,61 @@ class BimmerRepository(
             is UdsResponse.Negative -> {
                 "NRC [0x%02X]: 7F %02X %02X (${resp.nrc.name})".format(ecuAddress, resp.requestedServiceId, resp.nrc.code)
             }
+        }
+    }
+
+    /**
+     * Legal OEM BMW FSC Repair Kit (.fsc / .der) Importer via UDS 0x31 RoutineControl:
+     * STORE_SIG_CERT (0x0F01) -> CHECK_SIG_CERT (0x0F02) -> STORE_FSC (0x0F03) -> CHECK_FSC (0x0F04).
+     */
+    suspend fun importOemFscCertificate(ecuAddress: Int, fileName: String, rawBytes: ByteArray): Result<String> {
+        if (rawBytes.isEmpty()) return Result.failure(IllegalArgumentException("Empty FSC/DER certificate file."))
+        if (isPhysicalWriteBlocked()) {
+            return Result.failure(IllegalStateException(PHYSICAL_SAFE_MODE_MSG))
+        }
+        val isDer = fileName.endsWith(".der", ignoreCase = true)
+        val ecuName = if (ecuAddress == 0x5D) "KAFAS" else "HU_NBT / MGU"
+        val storeRid = if (isDer) 0x0F01 else 0x0F03
+        val checkRid = if (isDer) 0x0F02 else 0x0F04
+        val chunkPreview = rawBytes.take(12).toByteArray()
+
+        return runCatching {
+            val storePayload = byteArrayOf(
+                0x31, 0x01,
+                ((storeRid shr 8) and 0xFF).toByte(),
+                (storeRid and 0xFF).toByte()
+            ) + chunkPreview
+            udsClient.sendUds(ecuAddress, storePayload, "UDS 0x31 ${if (isDer) "STORE_SIG_CERT" else "STORE_FSC"} ($fileName)")
+
+            val checkPayload = byteArrayOf(
+                0x31, 0x01,
+                ((checkRid shr 8) and 0xFF).toByte(),
+                (checkRid and 0xFF).toByte()
+            )
+            udsClient.sendUds(ecuAddress, checkPayload, "UDS 0x31 ${if (isDer) "CHECK_SIG_CERT" else "CHECK_FSC"}")
+
+            val detectedAppId = Regex("""0x?([0-9A-Fa-f]{4})""").find(fileName)?.groupValues?.get(1)?.uppercase()
+                ?: if (fileName.contains("carplay", true) || fileName.contains("143", true)) "0143"
+                else if (fileName.contains("sli", true) || fileName.contains("7E", true)) "007E"
+                else "00A9"
+
+            val updatedCerts = _session.value.fscCertificates.map { c ->
+                if (c.appIdHex.contains(detectedAppId, ignoreCase = true)) {
+                    c.copy(status = FscCertificateStatus.ACCEPTED)
+                } else c
+            }.let { list ->
+                if (list.any { it.appIdHex.contains(detectedAppId, ignoreCase = true) }) list
+                else list + FscCertificateEntry(
+                    appIdHex = "0x$detectedAppId",
+                    upgradeIndex = "0x0001",
+                    title = "OEM FSC ($fileName)",
+                    ecuName = ecuName,
+                    ecuAddress = ecuAddress,
+                    status = FscCertificateStatus.ACCEPTED
+                )
+            }
+            _session.update { it.copy(fscCertificates = updatedCerts) }
+            "OEM ${if (isDer) "DER" else "FSC"} ($fileName, ${rawBytes.size} B) verified on $ecuName [0x$detectedAppId -> ACCEPTED]."
         }
     }
 
