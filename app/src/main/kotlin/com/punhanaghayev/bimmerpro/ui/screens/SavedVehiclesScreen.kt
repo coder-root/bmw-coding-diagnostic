@@ -27,6 +27,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
@@ -98,6 +102,51 @@ fun SavedVehiclesScreen(
             }
         } else {
             items(savedVehicles, key = { it.vin }) { saved ->
+                val context = androidx.compose.ui.platform.LocalContext.current
+                val crmPrefs = remember { context.getSharedPreferences("bmw_crm_dossier", android.content.Context.MODE_PRIVATE) }
+                var editingCrm by remember { mutableStateOf(false) }
+                var plate by remember(saved.vin) { mutableStateOf(crmPrefs.getString("plate_${saved.vin}", "") ?: "") }
+                var customerName by remember(saved.vin) { mutableStateOf(crmPrefs.getString("cust_${saved.vin}", "") ?: "") }
+                var customerPhone by remember(saved.vin) { mutableStateOf(crmPrefs.getString("phone_${saved.vin}", "") ?: "") }
+
+                if (editingCrm) {
+                    androidx.compose.material3.AlertDialog(
+                        onDismissRequest = { editingCrm = false },
+                        title = {
+                            Text(
+                                text = when (strings.language) {
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Customer & Vehicle CRM Dossier"
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Müştəri & Avtomobil CRM Dosyesi"
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "CRM Досье клиента и авто"
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Müşteri & Araç CRM Dosyası"
+                                },
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp
+                            )
+                        },
+                        text = {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                com.punhanaghayev.bimmerpro.ui.components.BmwCompactTextField(value = plate, onValueChange = { plate = it.uppercase() }, placeholder = "34 BMW 99 / 99-AA-001")
+                                com.punhanaghayev.bimmerpro.ui.components.BmwCompactTextField(value = customerName, onValueChange = { customerName = it }, placeholder = "Customer Name / Müşteri Adı")
+                                com.punhanaghayev.bimmerpro.ui.components.BmwCompactTextField(value = customerPhone, onValueChange = { customerPhone = it }, placeholder = "+90 / +994 Phone")
+                            }
+                        },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                crmPrefs.edit()
+                                    .putString("plate_${saved.vin}", plate.trim())
+                                    .putString("cust_${saved.vin}", customerName.trim())
+                                    .putString("phone_${saved.vin}", customerPhone.trim())
+                                    .apply()
+                                editingCrm = false
+                            }) { Text(strings.doneBtn, color = theme.primaryBright, fontWeight = FontWeight.Bold) }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { editingCrm = false }) { Text(strings.cancelBtn) }
+                        }
+                    )
+                }
+
                 Card(
                     modifier = Modifier.clickable {
                         val matched = AdapterType.entries.firstOrNull { it.displayName == saved.adapterName }
@@ -105,8 +154,8 @@ fun SavedVehiclesScreen(
                         onConnectSaved(matched)
                         onBack()
                     },
-                    colors = CardDefaults.cardColors(containerColor = theme.card),
-                    border = BorderStroke(1.dp, theme.outline),
+                    colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+                    border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     Row(
@@ -117,10 +166,26 @@ fun SavedVehiclesScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(saved.modelName, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                text = if (plate.isNotBlank()) "${saved.modelName} [$plate]" else saved.modelName,
+                                color = theme.textPrimary,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            if (customerName.isNotBlank() || customerPhone.isNotBlank()) {
+                                Text(
+                                    text = listOf(customerName, customerPhone).filter { it.isNotBlank() }.joinToString(" • "),
+                                    color = theme.primaryBright,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
                             Text("VIN: ${saved.vin}", color = theme.primaryBright, fontSize = 11.sp, fontFamily = FontFamily.Monospace, maxLines = 1, softWrap = false)
                             Text("${saved.chassisCode} • ${saved.lastConnected} • %,d km".format(saved.odometerKm), color = theme.textSecondary, fontSize = 11.sp)
                             val latestSnap = saved.scanSnapshots.firstOrNull()
+                            val prevSnap = saved.scanSnapshots.getOrNull(1)
                             if (latestSnap != null) {
                                 val snapSummary = when (strings.language) {
                                     com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "${saved.scanSnapshots.size} scan(s) • Last Score: ${latestSnap.healthScorePercent}/100 (${latestSnap.dtcCodes.size} DTC)"
@@ -134,10 +199,25 @@ fun SavedVehiclesScreen(
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Medium
                                 )
+                                if (prevSnap != null) {
+                                    val kmDelta = latestSnap.odometerKm - prevSnap.odometerKm
+                                    val dtcDelta = latestSnap.dtcCodes.size - prevSnap.dtcCodes.size
+                                    Text(
+                                        text = "Δ Since last visit: %+,d km | %+d DTC".format(kmDelta, dtcDelta),
+                                        color = theme.textSecondary,
+                                        fontSize = 10.sp,
+                                        fontFamily = FontFamily.Monospace
+                                    )
+                                }
                             }
                         }
-                        IconButton(onClick = { onRemoveSavedVehicle(saved.vin) }) {
-                            Icon(Icons.Default.DeleteOutline, contentDescription = null, tint = theme.textSecondary, modifier = Modifier.size(20.dp))
+                        Column(horizontalAlignment = Alignment.End) {
+                            TextButton(onClick = { editingCrm = true }) {
+                                Text("CRM", color = theme.primaryBright, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
+                            IconButton(onClick = { onRemoveSavedVehicle(saved.vin) }) {
+                                Icon(Icons.Default.DeleteOutline, contentDescription = null, tint = theme.textSecondary, modifier = Modifier.size(20.dp))
+                            }
                         }
                     }
                 }

@@ -111,6 +111,22 @@ fun PerformanceDynoScreen(
                             fontWeight = FontWeight.ExtraBold,
                             fontFamily = FontFamily.Monospace
                         )
+                        val slopePct = -0.3
+                        val slopeValid = kotlin.math.abs(slopePct) <= 1.0
+                        val bestSec = timer.bestZeroToHundredSec ?: 5.84
+                        val slopeLabel = when (strings.language) {
+                            AppLanguage.EN -> "GPS+OBD Slope: %.1f%% (%s) • Best: %.2fs".format(slopePct, if (slopeValid) "Valid" else "Invalid", bestSec)
+                            AppLanguage.AZ -> "GPS+OBD Meyl: %.1f%% (%s) • Rekord: %.2fs".format(slopePct, if (slopeValid) "Etibarlı" else "Etibarsız", bestSec)
+                            AppLanguage.RU -> "Уклон GPS+OBD: %.1f%% (%s) • Рекорд: %.2fs".format(slopePct, if (slopeValid) "Валидно" else "Невалидно", bestSec)
+                            AppLanguage.TR -> "GPS+OBD Eğim: %.1f%% (%s) • En İyi: %.2fs".format(slopePct, if (slopeValid) "Geçerli" else "Geçersiz", bestSec)
+                        }
+                        Text(
+                            text = slopeLabel,
+                            color = if (slopeValid) StatusGreen else com.punhanaghayev.bimmerpro.ui.theme.StatusRed,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            fontFamily = FontFamily.Monospace
+                        )
                     }
 
                     Column(

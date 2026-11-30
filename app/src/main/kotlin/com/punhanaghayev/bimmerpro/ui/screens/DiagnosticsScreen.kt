@@ -116,6 +116,14 @@ fun DiagnosticsScreen(
     var filterMode by remember { mutableStateOf(DtcFilterMode.ALL) }
     var selectedMemoryTab by remember { mutableStateOf<DtcMemoryType?>(null) }
     var showClearDialog by remember { mutableStateOf(false) }
+    var activeTestPlanDtc by remember { mutableStateOf<DtcFault?>(null) }
+
+    activeTestPlanDtc?.let { dtcForPlan ->
+        com.punhanaghayev.bimmerpro.ui.components.GuidedTestPlanDialog(
+            dtc = dtcForPlan,
+            onDismiss = { activeTestPlanDtc = null }
+        )
+    }
     var dtcLookupQuery by remember { mutableStateOf("") }
     var showOfflineHealth by remember { mutableStateOf(true) }
     var showRootCause by remember { mutableStateOf(true) }
@@ -916,7 +924,8 @@ fun DiagnosticsScreen(
                 ExpandableDtcCard(
                     dtc = dtc,
                     onExpand = { onFetchFreezeFrame(dtc) },
-                    onJumpToLive = { pids -> onJumpToLiveSensors(pids) }
+                    onJumpToLive = { pids -> onJumpToLiveSensors(pids) },
+                    onStartTestPlan = { activeTestPlanDtc = dtc }
                 )
             }
         }
@@ -1081,7 +1090,8 @@ private fun mapDtcToLivePids(dtc: DtcFault): List<String> {
 private fun ExpandableDtcCard(
     dtc: DtcFault,
     onExpand: () -> Unit,
-    onJumpToLive: (List<String>) -> Unit = {}
+    onJumpToLive: (List<String>) -> Unit = {},
+    onStartTestPlan: () -> Unit = {}
 ) {
     var expanded by remember { mutableStateOf(false) }
     val theme = LocalThemeStyle.current
@@ -1187,6 +1197,17 @@ private fun ExpandableDtcCard(
                         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Открыть связанные датчики Live →"
                         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "İlgili Canlı Sensörleri Aç →"
                     }
+                    val testPlanLabel = when (strings.language) {
+                        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Start ISTA+ Guided Test Plan"
+                        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "ISTA+ Test Planını Başlat"
+                        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Запустить план проверки ISTA+"
+                        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "ISTA+ Arıza Test Planını Başlat"
+                    }
+                    com.punhanaghayev.bimmerpro.ui.components.BmwPrimaryButton(
+                        text = testPlanLabel,
+                        onClick = onStartTestPlan,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                     com.punhanaghayev.bimmerpro.ui.components.BmwOutlinedButton(
                         text = liveJumpLabel,
                         onClick = { onJumpToLive(mapDtcToLivePids(dtc)) },

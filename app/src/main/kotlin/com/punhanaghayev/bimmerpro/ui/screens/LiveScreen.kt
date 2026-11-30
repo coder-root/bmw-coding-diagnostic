@@ -420,6 +420,12 @@ fun LiveScreen(
                 )
             }
             item {
+                com.punhanaghayev.bimmerpro.ui.components.BlackBoxRecorderCard(
+                    channels = session.liveChannels,
+                    isLiveRunning = isLiveStreamRunning
+                )
+            }
+            item {
                 com.punhanaghayev.bimmerpro.ui.components.SmoothRunningBalanceCard(
                     profile = profile,
                     channels = session.liveChannels

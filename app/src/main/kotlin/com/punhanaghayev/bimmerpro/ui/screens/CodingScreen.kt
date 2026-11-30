@@ -135,7 +135,17 @@ fun CodingScreen(
 
     var stagedPresets by remember { mutableStateOf(mapOf<String, Int>()) }
     var stagedCafds by remember { mutableStateOf(mapOf<String, String>()) }
+    var activeBundleKey by remember { mutableStateOf<String?>(null) }
+    var showPendingDetails by remember { mutableStateOf(true) }
     var showSafetyDialog by remember { mutableStateOf(false) }
+    var showCustomBundleQr by remember { mutableStateOf(false) }
+
+    // Auto-close Pending Coding Changes when switching between Easy Mode / Expert CAFD / FA-VO
+    androidx.compose.runtime.LaunchedEffect(selectedMode) {
+        stagedPresets = emptyMap()
+        stagedCafds = emptyMap()
+        activeBundleKey = null
+    }
 
     session.pendingVoCodingPlan?.let { voPlan ->
         AlertDialog(
@@ -267,7 +277,7 @@ fun CodingScreen(
     val voltageSafe = profile.batteryVoltage >= BimmerRepository.MIN_SAFE_CODING_VOLTAGE
 
     if (showSafetyDialog) {
-        var safetyConfirmed by remember { mutableStateOf(false) }
+        var safetyConfirmed by remember { mutableStateOf(voltageSafe) }
         val totalStaged = stagedPresets.size + stagedCafds.size
         AlertDialog(
             onDismissRequest = { showSafetyDialog = false },
@@ -283,7 +293,10 @@ fun CodingScreen(
                 }
             },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(
+                    modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     // 4-Point Pre-Flight Health & Voltage Guard
                     val pingMs = session.adapterHealthReport?.avgLatencyMs
                     val linkOk = pingMs == null || pingMs <= 60L
@@ -695,47 +708,140 @@ fun CodingScreen(
                                 AppLanguage.RU -> "Сбросить все на завод"
                                 AppLanguage.TR -> "Fabrika Ayarlarına Dön"
                             }
+                            val context = androidx.compose.ui.platform.LocalContext.current
+                            val mSportIds = remember(session.presets) {
+                                session.presets.filter { p ->
+                                    val t = "${p.title} ${p.description}".lowercase(java.util.Locale.US)
+                                    val cat = p.category.name.uppercase()
+                                    p.options.size > 1 && (
+                                        cat.contains("CLUSTER") ||
+                                        cat.contains("DRIVING") ||
+                                        t.contains("spor") || t.contains("m performance") || t.contains("dijital")
+                                    )
+                                }.take(5).associate { it.id to it.options.lastIndex.coerceAtLeast(1) }
+                            }
+                            val comfortIds = remember(session.presets) {
+                                session.presets.filter { p ->
+                                    val t = "${p.title} ${p.description}".lowercase(java.util.Locale.US)
+                                    val cat = p.category.name.uppercase()
+                                    p.options.size > 1 && (
+                                        cat.contains("COMFORT") ||
+                                        t.contains("ayna") || t.contains("bagaj") || t.contains("video") || t.contains("uyarı")
+                                    )
+                                }.take(5).associate { it.id to it.options.lastIndex.coerceAtLeast(1) }
+                            }
+                            val shareProfileLabel = when (strings.language) {
+                                AppLanguage.EN -> "Share Profile (JSON / QR)"
+                                AppLanguage.AZ -> "Profili Paylaş (JSON / QR)"
+                                AppLanguage.RU -> "Поделиться (JSON / QR)"
+                                AppLanguage.TR -> "Profili Paylaş (JSON / QR)"
+                            }
                             com.punhanaghayev.bimmerpro.ui.components.BmwSectionSurface {
                                 Text(bundleTitle, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    val mSportActive = activeBundleKey == "MSPORT" && stagedPresets.isNotEmpty()
+                                    val comfortActive = activeBundleKey == "COMFORT" && stagedPresets.isNotEmpty()
+                                    if (mSportActive) {
+                                        BmwPrimaryButton(
+                                            text = "✓ $mSportLabel",
+                                            enabled = voltageSafe,
+                                            modifier = Modifier.weight(1f),
+                                            onClick = {
+                                                activeBundleKey = null
+                                                stagedPresets = emptyMap()
+                                            }
+                                        )
+                                    } else {
+                                        BmwOutlinedButton(
+                                            text = mSportLabel,
+                                            enabled = voltageSafe,
+                                            modifier = Modifier.weight(1f),
+                                            onClick = {
+                                                activeBundleKey = "MSPORT"
+                                                stagedPresets = mSportIds.ifEmpty {
+                                                    session.presets.filter { it.options.size > 1 }.take(4).associate { it.id to 1 }
+                                                }
+                                                showPendingDetails = true
+                                            }
+                                        )
+                                    }
+                                    if (comfortActive) {
+                                        BmwPrimaryButton(
+                                            text = "✓ $comfortLabel",
+                                            enabled = voltageSafe,
+                                            modifier = Modifier.weight(1f),
+                                            onClick = {
+                                                activeBundleKey = null
+                                                stagedPresets = emptyMap()
+                                            }
+                                        )
+                                    } else {
+                                        BmwOutlinedButton(
+                                            text = comfortLabel,
+                                            enabled = voltageSafe,
+                                            modifier = Modifier.weight(1f),
+                                            onClick = {
+                                                activeBundleKey = "COMFORT"
+                                                stagedPresets = comfortIds.ifEmpty {
+                                                    session.presets.filter { it.options.size > 1 }.takeLast(4).associate { it.id to 1 }
+                                                }
+                                                showPendingDetails = true
+                                            }
+                                        )
+                                    }
+                                }
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    val restoreActive = activeBundleKey == "RESTORE" && stagedPresets.isNotEmpty()
                                     BmwOutlinedButton(
-                                        text = mSportLabel,
+                                        text = if (restoreActive) "✓ $restoreLabel" else restoreLabel,
                                         enabled = voltageSafe,
                                         modifier = Modifier.weight(1f),
                                         onClick = {
-                                            val matched = session.presets.filter { p ->
-                                                val t = "${p.title} ${p.description}".uppercase()
-                                                (t.contains("DIJITAL HIZ") || t.contains("M PERFORMANCE") || t.contains("SPOR") || t.contains("START-STOP")) && p.options.size > 1
+                                            if (restoreActive) {
+                                                activeBundleKey = null
+                                                stagedPresets = emptyMap()
+                                            } else {
+                                                activeBundleKey = "RESTORE"
+                                                val factoryMap = session.presets
+                                                    .filter { it.currentOptionIndex != 0 }
+                                                    .associate { it.id to 0 }
+                                                stagedPresets = if (factoryMap.isNotEmpty()) factoryMap else session.presets.take(4).associate { it.id to 0 }
+                                                showPendingDetails = true
                                             }
-                                            val updates = matched.associate { it.id to (it.options.lastIndex.coerceAtLeast(1)) }
-                                            stagedPresets = stagedPresets + updates
                                         }
                                     )
                                     BmwOutlinedButton(
-                                        text = comfortLabel,
-                                        enabled = voltageSafe,
+                                        text = shareProfileLabel,
+                                        enabled = stagedPresets.isNotEmpty(),
                                         modifier = Modifier.weight(1f),
                                         onClick = {
-                                            val matched = session.presets.filter { p ->
-                                                val t = "${p.title} ${p.description}".uppercase()
-                                                (t.contains("AYNA") || t.contains("BAGAJ") || t.contains("UYARI") || t.contains("VIDEO")) && p.options.size > 1
-                                            }
-                                            val updates = matched.associate { it.id to (it.options.lastIndex.coerceAtLeast(1)) }
-                                            stagedPresets = stagedPresets + updates
+                                            val json = stagedPresets.entries.joinToString(",", "{", "}") { "\"${it.key}\":${it.value}" }
+                                            val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                            cm.setPrimaryClip(android.content.ClipData.newPlainText("BMW Coding Profile JSON", json))
+                                            showCustomBundleQr = !showCustomBundleQr
                                         }
                                     )
                                 }
-                                BmwOutlinedButton(
-                                    text = restoreLabel,
-                                    enabled = voltageSafe,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    onClick = {
-                                        val factoryMap = session.presets
-                                            .filter { it.currentOptionIndex != 0 }
-                                            .associate { it.id to 0 }
-                                        stagedPresets = if (factoryMap.isNotEmpty()) factoryMap else session.presets.take(4).associate { it.id to 0 }
+                                if (showCustomBundleQr && stagedPresets.isNotEmpty()) {
+                                    val jsonPayload = "BMW-BUNDLE:" + stagedPresets.entries.joinToString(";") { "${it.key}=${it.value}" }
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(theme.cardElevated)
+                                            .padding(8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Text(
+                                            text = "JSON copied to clipboard!\n${jsonPayload.take(90)}",
+                                            color = StatusGreen,
+                                            fontSize = 10.sp,
+                                            fontFamily = FontFamily.Monospace,
+                                            modifier = Modifier.weight(1f)
+                                        )
                                     }
-                                )
+                                }
                             }
                         }
                         item {
@@ -1160,45 +1266,121 @@ fun CodingScreen(
 
         val totalStaged = stagedPresets.size + stagedCafds.size
         if (totalStaged > 0) {
+            val detailsToggleLabel = when (strings.language) {
+                AppLanguage.EN -> if (showPendingDetails) "Hide Details" else "Show What Will Change"
+                AppLanguage.AZ -> if (showPendingDetails) "Detalları Gizlət" else "Nə Dəyişəcək Göstər"
+                AppLanguage.RU -> if (showPendingDetails) "Скрыть детали" else "Что изменится"
+                AppLanguage.TR -> if (showPendingDetails) "Detayları Gizle" else "Neler Değişecek Göster"
+            }
             Card(
                 colors = CardDefaults.cardColors(containerColor = theme.cardElevated),
                 border = BorderStroke(1.5.dp, theme.primaryBright),
                 shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = strings.stagedChangesTitle.format(totalStaged),
-                            fontWeight = FontWeight.Bold,
-                            color = theme.primaryBright,
-                            fontSize = 13.sp
-                        )
-                        Text(
-                            text = strings.discardStagedBtn,
-                            color = StatusRed,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.clickable {
-                                stagedPresets = emptyMap()
-                                stagedCafds = emptyMap()
-                            }
-                        )
-                    }
-                    Button(
-                        onClick = { showSafetyDialog = true },
-                        colors = ButtonDefaults.buttonColors(containerColor = theme.primary),
-                        modifier = Modifier.height(42.dp)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Default.Memory, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(strings.codeVehicleBatchBtn, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = strings.stagedChangesTitle.format(totalStaged),
+                                fontWeight = FontWeight.Bold,
+                                color = theme.primaryBright,
+                                fontSize = 13.sp
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text(
+                                    text = detailsToggleLabel,
+                                    color = theme.textPrimary,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.clickable { showPendingDetails = !showPendingDetails }
+                                )
+                                Text(
+                                    text = strings.discardStagedBtn,
+                                    color = StatusRed,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.clickable {
+                                        stagedPresets = emptyMap()
+                                        stagedCafds = emptyMap()
+                                        activeBundleKey = null
+                                    }
+                                )
+                            }
+                        }
+                        Button(
+                            onClick = { showSafetyDialog = true },
+                            enabled = voltageSafe,
+                            colors = ButtonDefaults.buttonColors(containerColor = theme.primary),
+                            modifier = Modifier.height(40.dp)
+                        ) {
+                            Icon(Icons.Default.Memory, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(strings.codeVehicleBatchBtn, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, softWrap = false)
+                        }
+                    }
+
+                    com.punhanaghayev.bimmerpro.ui.components.BmwSmoothExpandable(visible = showPendingDetails) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 150.dp)
+                                .verticalScroll(rememberScrollState())
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(theme.card)
+                                .padding(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            stagedPresets.forEach { (presetId, targetIdx) ->
+                                val preset = session.presets.firstOrNull { it.id == presetId }
+                                if (preset != null) {
+                                    val fromOpt = GlobalTextLocalizer.localize(
+                                        preset.options.getOrNull(preset.currentOptionIndex) ?: "-",
+                                        strings.language
+                                    )
+                                    val toOpt = GlobalTextLocalizer.localize(
+                                        preset.options.getOrNull(targetIdx) ?: "-",
+                                        strings.language
+                                    )
+                                    val ecuLoc = GlobalTextLocalizer.localize(preset.targetEcu, strings.language)
+                                    val titleLoc = GlobalTextLocalizer.localize(preset.title, strings.language)
+                                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                        Text(
+                                            text = "[$ecuLoc] $titleLoc",
+                                            color = theme.textPrimary,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(
+                                            text = "  $fromOpt  →  $toOpt",
+                                            color = StatusGreen,
+                                            fontSize = 10.sp,
+                                            fontFamily = FontFamily.Monospace
+                                        )
+                                    }
+                                }
+                            }
+                            stagedCafds.forEach { (paramId, targetLabel) ->
+                                val param = session.cafdParameters.firstOrNull { it.id == paramId }
+                                if (param != null) {
+                                    Text(
+                                        text = "[${param.ecuName}] ${param.section} • ${param.functionName}: ${param.selectedOptionLabel} → $targetLabel",
+                                        color = StatusGreen,
+                                        fontSize = 10.sp,
+                                        fontFamily = FontFamily.Monospace
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -1381,6 +1563,14 @@ private fun CodingModuleSelectorCard(
     onClick: () -> Unit
 ) {
     val theme = LocalThemeStyle.current
+    val strings = LocalAppStrings.current
+    val localizedModule = GlobalTextLocalizer.localize(moduleName, strings.language)
+    val optionsWord = when (strings.language) {
+        AppLanguage.EN -> "$itemCount coding options"
+        AppLanguage.AZ -> "$itemCount kodlaşdırma seçimi"
+        AppLanguage.RU -> "$itemCount параметров кодирования"
+        AppLanguage.TR -> "$itemCount kodlama seçeneği"
+    }
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -1399,8 +1589,8 @@ private fun CodingModuleSelectorCard(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.weight(1f)) {
                 Icon(Icons.Default.Memory, contentDescription = null, tint = theme.primaryBright, modifier = Modifier.size(20.dp))
                 Column {
-                    Text(moduleName, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    Text("ECU $addressHex", color = theme.textSecondary, fontSize = 11.sp)
+                    Text(localizedModule, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text("ECU $addressHex • $optionsWord", color = theme.textSecondary, fontSize = 11.sp)
                 }
             }
             Box(

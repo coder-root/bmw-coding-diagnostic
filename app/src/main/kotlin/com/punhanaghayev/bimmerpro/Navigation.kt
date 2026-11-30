@@ -130,6 +130,7 @@ private enum class OverlayRoute {
     SUPPORTED_BMW,
     WORKSHOP_BRANDING,
     PERFORMANCE_DYNO,
+    M_COCKPIT_HUD,
     UPDATES_RELEASES,
     DEVELOPER_INFO
 }
@@ -178,18 +179,20 @@ fun MainNavigation(
         }
     }
 
-    // Auto-close Performance & Dyno overlay if disconnected or switched to Coding mode
+    // Auto-close Performance & Dyno / M-Cockpit HUD overlays if disconnected or switched to Coding mode
     LaunchedEffect(isConnected, session.connectionPurpose) {
-        if (activeOverlay == OverlayRoute.PERFORMANCE_DYNO &&
+        if ((activeOverlay == OverlayRoute.PERFORMANCE_DYNO || activeOverlay == OverlayRoute.M_COCKPIT_HUD) &&
             (!isConnected || session.connectionPurpose != ConnectionPurpose.DIAGNOSTICS)
         ) {
             activeOverlay = null
         }
     }
 
-    // CAN Bus Collision Guard: Auto-pause live PID polling when leaving Live / Performance screens
+    // CAN Bus Collision Guard: Auto-pause live PID polling when leaving Live / Performance / HUD screens
     LaunchedEffect(activeTab, activeOverlay, isLiveRunning) {
-        val onLiveSurface = activeTab == BimmerTab.LIVE || activeOverlay == OverlayRoute.PERFORMANCE_DYNO
+        val onLiveSurface = activeTab == BimmerTab.LIVE ||
+            activeOverlay == OverlayRoute.PERFORMANCE_DYNO ||
+            activeOverlay == OverlayRoute.M_COCKPIT_HUD
         if (isLiveRunning && !onLiveSurface) {
             viewModel.stopLiveTelemetry()
         }
@@ -541,6 +544,24 @@ fun MainNavigation(
                                                     activeOverlay = OverlayRoute.PERFORMANCE_DYNO
                                                 }
                                             )
+                                            DropdownMenuItem(
+                                                leadingIcon = { Icon(Icons.Default.Speed, contentDescription = null, tint = StatusRed) },
+                                                text = {
+                                                    Text(
+                                                        when (strings.language) {
+                                                            AppLanguage.EN -> "M-Cockpit / Track HUD"
+                                                            AppLanguage.AZ -> "M-Kokpit / Ön Şüşə HUD"
+                                                            AppLanguage.RU -> "M-Кокпит / Проекция HUD"
+                                                            AppLanguage.TR -> "M-Kokpit / Ön Cam HUD"
+                                                        }
+                                                    )
+                                                },
+                                                onClick = {
+                                                    topMenuExpanded = false
+                                                    viewModel.startLiveTelemetry()
+                                                    activeOverlay = OverlayRoute.M_COCKPIT_HUD
+                                                }
+                                            )
                                         }
                                         if (isConnected || protocolLogs.isNotEmpty()) {
                                             DropdownMenuItem(
@@ -699,6 +720,11 @@ fun MainNavigation(
                             onTogglePerformanceRun = viewModel::togglePerformanceRun,
                             onSelectDragMode = viewModel::setDragMode,
                             onRunVirtualDynoPull = viewModel::runVirtualDynoPull,
+                            onBack = { activeOverlay = null }
+                        )
+
+                        OverlayRoute.M_COCKPIT_HUD -> com.punhanaghayev.bimmerpro.ui.screens.MCockpitHudScreen(
+                            session = session,
                             onBack = { activeOverlay = null }
                         )
 

@@ -714,6 +714,19 @@ fun GarageScreen(
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Medium
                             )
+                            val targetFps = when {
+                                report.avgLatencyMs <= 20L -> 40
+                                report.avgLatencyMs <= 45L -> 25
+                                else -> 12
+                            }
+                            val isoBlock = if (report.avgLatencyMs <= 30L) "BS=0 / STmin=0ms (STPX Max)" else "BS=8 / STmin=5ms (Safe)"
+                            Text(
+                                text = "Auto-Baud / STPX Tuner: $targetFps Hz Live FPS • $isoBlock",
+                                color = theme.primaryBright,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                fontFamily = FontFamily.Monospace
+                            )
                         }
 
                         com.punhanaghayev.bimmerpro.ui.components.BmwOutlinedButton(
