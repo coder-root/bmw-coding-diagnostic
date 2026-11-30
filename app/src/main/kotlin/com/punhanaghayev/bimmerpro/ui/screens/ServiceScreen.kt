@@ -1302,6 +1302,14 @@ fun ServiceScreen(
         }
         }
 
+        // Bimmer-Style CBS Maintenance Calendar & Countdowns
+        item {
+            com.punhanaghayev.bimmerpro.ui.components.CbsCountdownCard(
+                profile = profile,
+                serviceHistory = session.serviceHistory
+            )
+        }
+
         // CBS Digital Service History
         item {
             Card(

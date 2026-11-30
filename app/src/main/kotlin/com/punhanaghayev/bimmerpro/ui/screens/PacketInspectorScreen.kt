@@ -168,6 +168,40 @@ fun PacketInspectorScreen(
                             .padding(8.dp)
                     )
                 }
+
+                // Multi-Step UDS Diagnostic Macro Scripts
+                val macroTitle = when (strings.language) {
+                    AppLanguage.EN -> "UDS Macro Scripts (1-Tap Sequence)"
+                    AppLanguage.AZ -> "UDS Makro Skriptləri (1-Klik Ardıcıllıq)"
+                    AppLanguage.RU -> "Макросы UDS (Последовательность 1-Клик)"
+                    AppLanguage.TR -> "UDS Makro Scriptleri (Tek Tuş Test Dizisi)"
+                }
+                Text(macroTitle, color = theme.textSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                val macros = listOf(
+                    "ECU ID" to listOf("10 03", "22 F1 90", "22 F1 01", "22 F1 95"),
+                    "DTC Audit" to listOf("10 03", "19 02 09", "19 02 FF", "3E 00"),
+                    "Ping Burst" to listOf("3E 00", "22 F1 86", "22 F1 90")
+                )
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    macros.forEach { (macroName, seq) ->
+                        OutlinedButton(
+                            onClick = {
+                                val outputs = mutableListOf<String>()
+                                seq.forEach { cmd ->
+                                    onSendManualUds(targetEcuAddr, cmd) { r ->
+                                        outputs.add("$cmd -> $r")
+                                        lastManualResponse = outputs.joinToString("\n")
+                                    }
+                                }
+                            },
+                            enabled = isConnected,
+                            modifier = Modifier.weight(1f).height(32.dp),
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
+                        ) {
+                            Text(macroName, fontSize = 10.sp, maxLines = 1)
+                        }
+                    }
+                }
             }
         }
 

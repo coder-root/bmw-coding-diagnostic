@@ -415,6 +415,17 @@ fun LiveScreen(
         // Multi-Channel Live Oscilloscope (Sprint C)
         if (session.liveChannels.isNotEmpty()) {
             item {
+                com.punhanaghayev.bimmerpro.ui.components.LiveThresholdAlertsCard(
+                    channels = session.liveChannels
+                )
+            }
+            item {
+                com.punhanaghayev.bimmerpro.ui.components.SmoothRunningBalanceCard(
+                    profile = profile,
+                    channels = session.liveChannels
+                )
+            }
+            item {
                 com.punhanaghayev.bimmerpro.ui.components.LiveOscilloscopeCard(
                     channels = session.liveChannels
                 )
@@ -467,30 +478,36 @@ fun LiveScreen(
                             showAndroidAutoDialog = true
                         }
                     )
-                    BmwOutlinedButton(
-                        text = strings.customizeSensorsBtn,
-                        icon = Icons.Default.DashboardCustomize,
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
-                        onClick = {
-                            draftSelectedPids = session.liveChannels.map { it.id }.toSet()
-                            showCustomizeSensorsDialog = true
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        BmwOutlinedButton(
+                            text = strings.customizeSensorsBtn,
+                            icon = Icons.Default.DashboardCustomize,
+                            modifier = Modifier.weight(1.35f),
+                            onClick = {
+                                draftSelectedPids = session.liveChannels.map { it.id }.toSet()
+                                showCustomizeSensorsDialog = true
+                            }
+                        )
+                        if (isReorderMode) {
+                            BmwPrimaryButton(
+                                text = strings.doneBtn,
+                                icon = Icons.Default.Check,
+                                modifier = Modifier.weight(0.65f),
+                                onClick = { isReorderMode = false }
+                            )
+                        } else {
+                            BmwOutlinedButton(
+                                text = strings.editOrderBtn,
+                                icon = Icons.Default.SwapVert,
+                                modifier = Modifier.weight(0.65f),
+                                onClick = { isReorderMode = true }
+                            )
                         }
-                    )
-                }
-                if (isReorderMode) {
-                    BmwPrimaryButton(
-                        text = strings.doneBtn,
-                        icon = Icons.Default.Check,
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = { isReorderMode = false }
-                    )
-                } else {
-                    BmwOutlinedButton(
-                        text = strings.editOrderBtn,
-                        icon = Icons.Default.SwapVert,
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = { isReorderMode = true }
-                    )
+                    }
                 }
             }
         }

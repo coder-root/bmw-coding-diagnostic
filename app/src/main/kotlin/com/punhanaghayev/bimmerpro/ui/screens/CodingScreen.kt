@@ -670,6 +670,75 @@ fun CodingScreen(
                     if (showModuleList) {
                         val easyModules = session.presets.groupBy { it.targetEcu }
                         item {
+                            // 1-Click Coding Preset Bundles & Factory Restore
+                            val bundleTitle = when (strings.language) {
+                                AppLanguage.EN -> "1-Click Coding Profiles & Factory Restore"
+                                AppLanguage.AZ -> "1-Klik Kodlaşdırma Profilləri & Zavod Ayarları"
+                                AppLanguage.RU -> "Профили кодирования (1-Клик) и сброс"
+                                AppLanguage.TR -> "1-Tık Kodlama Profilleri & Fabrika Ayarlarına Dön"
+                            }
+                            val mSportLabel = when (strings.language) {
+                                AppLanguage.EN -> "M-Sport Pack"
+                                AppLanguage.AZ -> "M-Sport Paket"
+                                AppLanguage.RU -> "Пакет M-Sport"
+                                AppLanguage.TR -> "M-Sport Paketi"
+                            }
+                            val comfortLabel = when (strings.language) {
+                                AppLanguage.EN -> "Comfort Daily"
+                                AppLanguage.AZ -> "Komfort Paket"
+                                AppLanguage.RU -> "Комфорт"
+                                AppLanguage.TR -> "Konfor Paketi"
+                            }
+                            val restoreLabel = when (strings.language) {
+                                AppLanguage.EN -> "Restore All to Factory"
+                                AppLanguage.AZ -> "Zavod Ayarlarına Qaytar"
+                                AppLanguage.RU -> "Сбросить все на завод"
+                                AppLanguage.TR -> "Fabrika Ayarlarına Dön"
+                            }
+                            com.punhanaghayev.bimmerpro.ui.components.BmwSectionSurface {
+                                Text(bundleTitle, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    BmwOutlinedButton(
+                                        text = mSportLabel,
+                                        enabled = voltageSafe,
+                                        modifier = Modifier.weight(1f),
+                                        onClick = {
+                                            val matched = session.presets.filter { p ->
+                                                val t = "${p.title} ${p.description}".uppercase()
+                                                (t.contains("DIJITAL HIZ") || t.contains("M PERFORMANCE") || t.contains("SPOR") || t.contains("START-STOP")) && p.options.size > 1
+                                            }
+                                            val updates = matched.associate { it.id to (it.options.lastIndex.coerceAtLeast(1)) }
+                                            stagedPresets = stagedPresets + updates
+                                        }
+                                    )
+                                    BmwOutlinedButton(
+                                        text = comfortLabel,
+                                        enabled = voltageSafe,
+                                        modifier = Modifier.weight(1f),
+                                        onClick = {
+                                            val matched = session.presets.filter { p ->
+                                                val t = "${p.title} ${p.description}".uppercase()
+                                                (t.contains("AYNA") || t.contains("BAGAJ") || t.contains("UYARI") || t.contains("VIDEO")) && p.options.size > 1
+                                            }
+                                            val updates = matched.associate { it.id to (it.options.lastIndex.coerceAtLeast(1)) }
+                                            stagedPresets = stagedPresets + updates
+                                        }
+                                    )
+                                }
+                                BmwOutlinedButton(
+                                    text = restoreLabel,
+                                    enabled = voltageSafe,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    onClick = {
+                                        val factoryMap = session.presets
+                                            .filter { it.currentOptionIndex != 0 }
+                                            .associate { it.id to 0 }
+                                        stagedPresets = if (factoryMap.isNotEmpty()) factoryMap else session.presets.take(4).associate { it.id to 0 }
+                                    }
+                                )
+                            }
+                        }
+                        item {
                             Text(strings.codingModulesHint, color = theme.textSecondary, fontSize = 12.sp)
                         }
                         items(easyModules.keys.toList(), key = { "easy_$it" }) { ecuName ->

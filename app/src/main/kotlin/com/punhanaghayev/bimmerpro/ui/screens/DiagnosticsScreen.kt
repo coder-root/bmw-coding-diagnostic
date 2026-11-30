@@ -683,6 +683,14 @@ fun DiagnosticsScreen(
         }
 
         item {
+            com.punhanaghayev.bimmerpro.ui.components.PrePurchaseWizardCard(
+                session = session,
+                onRunFullScan = { onRunScan(null) },
+                onExportPdf = onExportPdf
+            )
+        }
+
+        item {
             com.punhanaghayev.bimmerpro.ui.components.EcuTopologyMapCard(
                 ecus = session.ecus,
                 dtcs = session.dtcs,
