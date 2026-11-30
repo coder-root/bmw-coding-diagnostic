@@ -34,7 +34,7 @@ data class ReportLabels(
 object ReportLocalization {
 
     fun labelsFor(language: AppLanguage): ReportLabels = when (language) {
-        AppLanguage.EN -> ReportLabels(
+        AppLanguage.EN, AppLanguage.DE -> ReportLabels(
             langCode = "en",
             docTitle = "BMW Expert PRO — Technical Inspection & Diagnostic Report",
             dateLabel = "Date",

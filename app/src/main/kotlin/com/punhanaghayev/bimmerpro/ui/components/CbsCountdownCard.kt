@@ -53,7 +53,7 @@ private data class CbsCountdownItem(
     val iceOnly: Boolean = false
 ) {
     fun localizedLabel(language: AppLanguage): String = when (language) {
-        AppLanguage.EN -> labelEn
+        AppLanguage.EN, AppLanguage.DE -> labelEn
         AppLanguage.TR -> labelTr
         AppLanguage.AZ -> labelAz
         AppLanguage.RU -> labelRu
@@ -94,19 +94,19 @@ fun CbsCountdownCard(
     }
 
     val title = when (strings.language) {
-        AppLanguage.EN -> "CBS Maintenance Calendar & Countdowns"
+        AppLanguage.EN, AppLanguage.DE -> "CBS Maintenance Calendar & Countdowns"
         AppLanguage.AZ -> "CBS Servis Təqvimi & Geri Sayım"
         AppLanguage.RU -> "Календарь ТО (CBS) и остаток ресурса"
         AppLanguage.TR -> "CBS Servis Bakım Takvimi & Geri Sayım"
     }
     val showLabel = when (strings.language) {
-        AppLanguage.EN -> "Show"
+        AppLanguage.EN, AppLanguage.DE -> "Show"
         AppLanguage.AZ -> "Göstər"
         AppLanguage.RU -> "Показать"
         AppLanguage.TR -> "Göster"
     }
     val hideLabel = when (strings.language) {
-        AppLanguage.EN -> "Hide"
+        AppLanguage.EN, AppLanguage.DE -> "Hide"
         AppLanguage.AZ -> "Gizlət"
         AppLanguage.RU -> "Скрыть"
         AppLanguage.TR -> "Gizle"

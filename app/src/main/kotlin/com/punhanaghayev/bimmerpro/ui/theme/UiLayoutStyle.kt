@@ -19,13 +19,13 @@ enum class UiLayoutStyle(val code: String) {
 
     fun localizedTitle(language: AppLanguage): String = when (this) {
         FRAMED -> when (language) {
-            AppLanguage.EN -> "Classic Framed"
+            AppLanguage.EN, AppLanguage.DE -> "Classic Framed"
             AppLanguage.AZ -> "Klassik Çərçivəli"
             AppLanguage.RU -> "Классический (Карточки)"
             AppLanguage.TR -> "Klasik Çerçeveli"
         }
         BORDERLESS -> when (language) {
-            AppLanguage.EN -> "Modern Borderless"
+            AppLanguage.EN, AppLanguage.DE -> "Modern Borderless"
             AppLanguage.AZ -> "Müasir Çərçivəsiz"
             AppLanguage.RU -> "Современный (Без рамок)"
             AppLanguage.TR -> "Modern Çerçevesiz"
@@ -34,13 +34,13 @@ enum class UiLayoutStyle(val code: String) {
 
     fun localizedSubtitle(language: AppLanguage): String = when (this) {
         FRAMED -> when (language) {
-            AppLanguage.EN -> "Structured cards with borders"
+            AppLanguage.EN, AppLanguage.DE -> "Structured cards with borders"
             AppLanguage.AZ -> "Kənarlıqlı kart görünüşü"
             AppLanguage.RU -> "Блоки с рамками и отступами"
             AppLanguage.TR -> "Kenarlıklı klasik kart görünümü"
         }
         BORDERLESS -> when (language) {
-            AppLanguage.EN -> "Edge-to-edge flat layout (+30% space)"
+            AppLanguage.EN, AppLanguage.DE -> "Edge-to-edge flat layout (+30% space)"
             AppLanguage.AZ -> "Geniş ekranlı düz dizayn (+30% yer)"
             AppLanguage.RU -> "Плоский интерфейс (+30% пространства)"
             AppLanguage.TR -> "Çerçevesiz geniş tasarım (+%30 alan)"

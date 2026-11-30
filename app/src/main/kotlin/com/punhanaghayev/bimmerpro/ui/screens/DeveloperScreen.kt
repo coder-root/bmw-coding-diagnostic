@@ -239,7 +239,7 @@ fun DeveloperScreen(
                 HorizontalDivider(color = theme.outline.copy(alpha = 0.35f))
 
                 val layoutSectionLabel = when (strings.language) {
-                    AppLanguage.EN -> "UI Layout Style"
+                    AppLanguage.EN, AppLanguage.DE -> "UI Layout Style"
                     AppLanguage.AZ -> "İnterfeys Dizayn Üslubu"
                     AppLanguage.RU -> "Стиль интерфейса"
                     AppLanguage.TR -> "Arayüz Tasarım Stili"
@@ -329,7 +329,7 @@ fun DeveloperScreen(
                             Text(
                                 text = if (isSimulatorActive) {
                                     when (strings.language) {
-                                        AppLanguage.EN -> "Not required in Simulator / Offline mode — applies to physical OBD/ENET adapters only."
+                                        AppLanguage.EN, AppLanguage.DE -> "Not required in Simulator / Offline mode — applies to physical OBD/ENET adapters only."
                                         AppLanguage.AZ -> "Simulyator / Oflayn rejimdə tələb olunmur — yalnız fiziki OBD/ENET adapterlər üçündür."
                                         AppLanguage.RU -> "Не требуется в симуляторе / офлайн — только для физических адаптеров OBD/ENET."
                                         AppLanguage.TR -> "Simülatör / Çevrimdışı modda gerekmez — yalnızca fiziksel OBD/ENET adaptörler içindir."

@@ -532,7 +532,7 @@ fun MainNavigation(
                                                 text = {
                                                     Text(
                                                         when (strings.language) {
-                                                            AppLanguage.EN -> "Performance & Dyno"
+                                                            AppLanguage.EN, AppLanguage.DE -> "Performance & Dyno"
                                                             AppLanguage.AZ -> "Performans & Dyno"
                                                             AppLanguage.RU -> "Динамика и Dyno"
                                                             AppLanguage.TR -> "Performans & Dyno"
@@ -549,7 +549,7 @@ fun MainNavigation(
                                                 text = {
                                                     Text(
                                                         when (strings.language) {
-                                                            AppLanguage.EN -> "M-Cockpit / Track HUD"
+                                                            AppLanguage.EN, AppLanguage.DE -> "M-Cockpit / Track HUD"
                                                             AppLanguage.AZ -> "M-Kokpit / Ön Şüşə HUD"
                                                             AppLanguage.RU -> "M-Кокпит / Проекция HUD"
                                                             AppLanguage.TR -> "M-Kokpit / Ön Cam HUD"
@@ -586,7 +586,7 @@ fun MainNavigation(
                                             text = {
                                                 Text(
                                                     when (strings.language) {
-                                                        AppLanguage.EN -> "Supported BMW"
+                                                        AppLanguage.EN, AppLanguage.DE -> "Supported BMW"
                                                         AppLanguage.AZ -> "Dəstəklənən BMW"
                                                         AppLanguage.RU -> "Поддерживаемые BMW"
                                                         AppLanguage.TR -> "Desteklenen BMW"
@@ -603,7 +603,7 @@ fun MainNavigation(
                                             text = {
                                                 Text(
                                                     when (strings.language) {
-                                                        AppLanguage.EN -> "Workshop & PDF Branding"
+                                                        AppLanguage.EN, AppLanguage.DE -> "Workshop & PDF Branding"
                                                         AppLanguage.AZ -> "Servis & PDF Markalama"
                                                         AppLanguage.RU -> "Брендинг сервиса и PDF"
                                                         AppLanguage.TR -> "Servis & PDF Markalama"
@@ -620,7 +620,7 @@ fun MainNavigation(
                                             text = {
                                                 Text(
                                                     when (strings.language) {
-                                                        AppLanguage.EN -> "Update & Releases"
+                                                        AppLanguage.EN, AppLanguage.DE -> "Update & Releases"
                                                         AppLanguage.AZ -> "Yeniləmə & Buraxılışlar"
                                                         AppLanguage.RU -> "Обновления и релизы"
                                                         AppLanguage.TR -> "Güncelleme & Sürümler"
@@ -637,7 +637,7 @@ fun MainNavigation(
                                             text = {
                                                 Text(
                                                     when (strings.language) {
-                                                        AppLanguage.EN -> "Developer"
+                                                        AppLanguage.EN, AppLanguage.DE -> "Developer"
                                                         AppLanguage.AZ -> "Tərtibatçı"
                                                         AppLanguage.RU -> "Разработчик"
                                                         AppLanguage.TR -> "Geliştirici"

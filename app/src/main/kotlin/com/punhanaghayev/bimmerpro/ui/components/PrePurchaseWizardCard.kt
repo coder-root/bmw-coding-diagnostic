@@ -97,19 +97,19 @@ fun PrePurchaseWizardCard(
 
     val (verdictLabel, verdictColor) = when {
         profile.mileageVerification.status == TamperStatus.SUSPICIOUS_MISMATCH || buyersScore < 55 -> when (strings.language) {
-            AppLanguage.EN -> "HIGH RISK — Do Not Buy Without Repair"
+            AppLanguage.EN, AppLanguage.DE -> "HIGH RISK — Do Not Buy Without Repair"
             AppLanguage.AZ -> "YÜKSƏK RİSK — Təmir Olmadan Almayın"
             AppLanguage.RU -> "ВЫСОКИЙ РИСК — Покупка не рекомендуется"
             AppLanguage.TR -> "RİSKLİ — Detaylı İnceleme / Onarım Şart"
         } to StatusRed
         buyersScore < 80 -> when (strings.language) {
-            AppLanguage.EN -> "NEGOTIATE — Minor Service / Faults Found"
+            AppLanguage.EN, AppLanguage.DE -> "NEGOTIATE — Minor Service / Faults Found"
             AppLanguage.AZ -> "BAZARLIQ TÖVSİYƏ OLUNUR — Kiçik Xətalar Var"
             AppLanguage.RU -> "ТОРГ — Есть замечания / сервис"
             AppLanguage.TR -> "PAZARLIK GEREKLİ — Bakım / Uyarılar Mevcut"
         } to StatusAmber
         else -> when (strings.language) {
-            AppLanguage.EN -> "RECOMMENDED TO BUY — Clean Inspection"
+            AppLanguage.EN, AppLanguage.DE -> "RECOMMENDED TO BUY — Clean Inspection"
             AppLanguage.AZ -> "ALINABİLƏR — Təmiz Ekspertiza"
             AppLanguage.RU -> "МОЖНО ПОКУПАТЬ — Отличное состояние"
             AppLanguage.TR -> "ALINABİLİR — Temiz Ekspertiz"
@@ -117,25 +117,25 @@ fun PrePurchaseWizardCard(
     }
 
     val title = when (strings.language) {
-        AppLanguage.EN -> "1-Click Pre-Purchase Inspection Wizard"
+        AppLanguage.EN, AppLanguage.DE -> "1-Click Pre-Purchase Inspection Wizard"
         AppLanguage.AZ -> "1-Klik Alqı-Satqı Ekspertiza Sehrbazı"
         AppLanguage.RU -> "Мастер предпродажной проверки (1-Клик)"
         AppLanguage.TR -> "Alım-Satım Hızlı Ekspertiz Sihirbazı (1-Tık)"
     }
     val startBtn = when (strings.language) {
-        AppLanguage.EN -> if (isRunning) "Running 5-Step Audit..." else "Start 1-Click Pre-Purchase Audit"
+        AppLanguage.EN, AppLanguage.DE -> if (isRunning) "Running 5-Step Audit..." else "Start 1-Click Pre-Purchase Audit"
         AppLanguage.AZ -> if (isRunning) "5 Addımlı Yoxlama Gedir..." else "1-Klik Ekspertizanı Başlat"
         AppLanguage.RU -> if (isRunning) "Выполняется проверка..." else "Запустить 5-шаговую проверку"
         AppLanguage.TR -> if (isRunning) "5 Adımlı Ekspertiz Çalışıyor..." else "1-Tık Ekspertizi Başlat"
     }
     val showLabel = when (strings.language) {
-        AppLanguage.EN -> "Show"
+        AppLanguage.EN, AppLanguage.DE -> "Show"
         AppLanguage.AZ -> "Göstər"
         AppLanguage.RU -> "Показать"
         AppLanguage.TR -> "Göster"
     }
     val hideLabel = when (strings.language) {
-        AppLanguage.EN -> "Hide"
+        AppLanguage.EN, AppLanguage.DE -> "Hide"
         AppLanguage.AZ -> "Gizlət"
         AppLanguage.RU -> "Скрыть"
         AppLanguage.TR -> "Gizle"
@@ -143,31 +143,31 @@ fun PrePurchaseWizardCard(
 
     val steps = listOf(
         when (strings.language) {
-            AppLanguage.EN -> "1. Full ECU Scan (${session.ecus.size} ECUs, ${session.dtcs.size} DTC)"
+            AppLanguage.EN, AppLanguage.DE -> "1. Full ECU Scan (${session.ecus.size} ECUs, ${session.dtcs.size} DTC)"
             AppLanguage.AZ -> "1. Tam ECU Skanı (${session.ecus.size} ECU, ${session.dtcs.size} DTC)"
             AppLanguage.RU -> "1. Сканирование ЭБУ (${session.ecus.size} ЭБУ, ${session.dtcs.size} DTC)"
             AppLanguage.TR -> "1. Tüm ECU Tarama (${session.ecus.size} ECU, ${session.dtcs.size} DTC)"
         },
         when (strings.language) {
-            AppLanguage.EN -> "2. Cross-ECU Mileage Anti-Tamper (${profile.mileageVerification.status.name})"
+            AppLanguage.EN, AppLanguage.DE -> "2. Cross-ECU Mileage Anti-Tamper (${profile.mileageVerification.status.name})"
             AppLanguage.AZ -> "2. Çoxlu-ECU KM Doğrulaması (${profile.mileageVerification.status.name})"
             AppLanguage.RU -> "2. Проверка пробега по блокам (${profile.mileageVerification.status.name})"
             AppLanguage.TR -> "2. Çoklu-ECU KM & Motor Saati Doğrulama (${profile.mileageVerification.status.name})"
         },
         when (strings.language) {
-            AppLanguage.EN -> "3. ZF8 Gearbox Clutch Score ($zfScore%)"
+            AppLanguage.EN, AppLanguage.DE -> "3. ZF8 Gearbox Clutch Score ($zfScore%)"
             AppLanguage.AZ -> "3. ZF8 Sürətlər Qutusu Balı ($zfScore%)"
             AppLanguage.RU -> "3. Оценка износа АКПП ZF8 ($zfScore%)"
             AppLanguage.TR -> "3. ZF8 Kavrama Aşınma Puanı (%$zfScore)"
         },
         when (strings.language) {
-            AppLanguage.EN -> "4. IBS Battery ($ibsSoh% SOH) & DPF/HV Check"
+            AppLanguage.EN, AppLanguage.DE -> "4. IBS Battery ($ibsSoh% SOH) & DPF/HV Check"
             AppLanguage.AZ -> "4. IBS Akkumulyator ($ibsSoh% SOH) & DPF/HV"
             AppLanguage.RU -> "4. АКБ IBS ($ibsSoh% SOH) и DPF/HV"
             AppLanguage.TR -> "4. IBS Akü (%$ibsSoh SOH) & DPF/HV Kontrolü"
         },
         when (strings.language) {
-            AppLanguage.EN -> "5. Final Buyers Risk Score: $buyersScore / 100"
+            AppLanguage.EN, AppLanguage.DE -> "5. Final Buyers Risk Score: $buyersScore / 100"
             AppLanguage.AZ -> "5. Yekun Alqı-Satqı Balı: $buyersScore / 100"
             AppLanguage.RU -> "5. Итоговый рейтинг покупки: $buyersScore / 100"
             AppLanguage.TR -> "5. Alım-Satım Risk Skoru: $buyersScore / 100"

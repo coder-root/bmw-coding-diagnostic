@@ -100,19 +100,19 @@ fun SmoothRunningBalanceCard(
     }
     val verdict = when {
         maxAbs >= 2.2 -> when (strings.language) {
-            AppLanguage.EN -> "Warning: Cylinder #$worstCyl high deviation — inspect injector/compression"
+            AppLanguage.EN, AppLanguage.DE -> "Warning: Cylinder #$worstCyl high deviation — inspect injector/compression"
             AppLanguage.AZ -> "Xəbərdarlıq: Silindr #$worstCyl yüksək sapma — enjektor/kompressiya yoxlayın"
             AppLanguage.RU -> "Внимание: Цилиндр #$worstCyl сильное отклонение — проверьте форсунку"
             AppLanguage.TR -> "Uyarı: Silindir #$worstCyl yüksek sapma — enjektör/kompresyon kontrol edin"
         }
         maxAbs >= 1.2 -> when (strings.language) {
-            AppLanguage.EN -> "Mild variance on Cyl #$worstCyl — monitor at warm idle"
+            AppLanguage.EN, AppLanguage.DE -> "Mild variance on Cyl #$worstCyl — monitor at warm idle"
             AppLanguage.AZ -> "Silindr #$worstCyl yüngül sapma — isti rölantidə izləyin"
             AppLanguage.RU -> "Небольшое отклонение на Цил. #$worstCyl — проверьте на прогретом ХХ"
             AppLanguage.TR -> "Silindir #$worstCyl hafif sapma — sıcak rölantide takip edin"
         }
         else -> when (strings.language) {
-            AppLanguage.EN -> "All $cylCount cylinders balanced (±1.0 mg/hub nominal)"
+            AppLanguage.EN, AppLanguage.DE -> "All $cylCount cylinders balanced (±1.0 mg/hub nominal)"
             AppLanguage.AZ -> "Bütün $cylCount silindr balanslıdır (±1.0 mq/gediş normal)"
             AppLanguage.RU -> "Все $cylCount цилиндров сбалансированы (±1.0 мг/ход норма)"
             AppLanguage.TR -> "Tüm $cylCount silindir dengeli (±1.0 mg/stroke fabrika toleransında)"
@@ -120,19 +120,19 @@ fun SmoothRunningBalanceCard(
     }
 
     val title = when (strings.language) {
-        AppLanguage.EN -> "Smooth Running & Injector Balance ($cylCount Cyl)"
+        AppLanguage.EN, AppLanguage.DE -> "Smooth Running & Injector Balance ($cylCount Cyl)"
         AppLanguage.AZ -> "Canlı Enjektor Düzəlişi & Silindr Balansı ($cylCount Sil)"
         AppLanguage.RU -> "Плавность хода и коррекция форсунок ($cylCount цил.)"
         AppLanguage.TR -> "Canlı Enjektör Düzeltme & Silindir Dengesi ($cylCount Sil)"
     }
     val showLabel = when (strings.language) {
-        AppLanguage.EN -> "Show"
+        AppLanguage.EN, AppLanguage.DE -> "Show"
         AppLanguage.AZ -> "Göstər"
         AppLanguage.RU -> "Показать"
         AppLanguage.TR -> "Göster"
     }
     val hideLabel = when (strings.language) {
-        AppLanguage.EN -> "Hide"
+        AppLanguage.EN, AppLanguage.DE -> "Hide"
         AppLanguage.AZ -> "Gizlət"
         AppLanguage.RU -> "Скрыть"
         AppLanguage.TR -> "Gizle"

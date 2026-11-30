@@ -5,6 +5,7 @@ import java.util.Locale
 
 enum class AppLanguage(val code: String, val nativeName: String, val flagCode: String) {
     EN("en", "English", "EN"),
+    DE("de", "Deutsch", "DE"),
     TR("tr", "Türkçe", "TR"),
     AZ("az", "Azərbaycan", "AZ"),
     RU("ru", "Русский", "RU");
@@ -389,7 +390,7 @@ data class AppStrings(
             AdapterType.SIMULATOR_E90 -> "BMW E90 335i Simülasyonu"
             else -> type.displayName
         }
-        AppLanguage.EN -> when (type) {
+        AppLanguage.EN, AppLanguage.DE -> when (type) {
             AdapterType.SIMULATOR_F10 -> "BMW F10 520d Simulation"
             AdapterType.SIMULATOR_F10_528I -> "BMW F10 528i (N20 Petrol) Simulation"
             AdapterType.SIMULATOR_F30 -> "BMW F30 328i Simulation"
@@ -425,7 +426,7 @@ data class AppStrings(
             else -> type.protocolSummary
         }
         AppLanguage.TR -> type.protocolSummary
-        AppLanguage.EN -> type.protocolSummary
+        AppLanguage.EN, AppLanguage.DE -> type.protocolSummary
         AppLanguage.RU -> when (type) {
             AdapterType.SIMULATOR_F10 -> "Виртуальный HSFZ / ENET + UDS"
             AdapterType.SIMULATOR_F10_528I -> "Виртуальный HSFZ / ENET + N20 Бензин"

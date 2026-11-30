@@ -72,28 +72,28 @@ fun LiveOscilloscopeCard(
     var showOscilloscope by remember { mutableStateOf(true) }
     val cursorIndex = if (maxSamples > 1) ((maxSamples - 1) * cursorFraction).toInt().coerceIn(0, maxSamples - 1) else 0
     val showLabel = when (strings.language) {
-        AppLanguage.EN -> "Show"
-        AppLanguage.AZ -> "Göstər"
-        AppLanguage.RU -> "Показать"
-        AppLanguage.TR -> "Göster"
+        AppLanguage.EN, AppLanguage.DE -> "Show"
+        AppLanguage.AZ -> "GÃ¶stÉ™r"
+        AppLanguage.RU -> "ÐŸÐ¾ÐºÐ°Ð·Ð°Ñ‚ÑŒ"
+        AppLanguage.TR -> "GÃ¶ster"
     }
     val hideLabel = when (strings.language) {
-        AppLanguage.EN -> "Hide"
-        AppLanguage.AZ -> "Gizlət"
-        AppLanguage.RU -> "Скрыть"
+        AppLanguage.EN, AppLanguage.DE -> "Hide"
+        AppLanguage.AZ -> "GizlÉ™t"
+        AppLanguage.RU -> "Ð¡ÐºÑ€Ñ‹Ñ‚ÑŒ"
         AppLanguage.TR -> "Gizle"
     }
 
     val mainTitle = when (strings.language) {
-        AppLanguage.EN -> "Multi-Channel Oscilloscope"
-        AppLanguage.AZ -> "Çoxkanallı Osiloskop"
-        AppLanguage.RU -> "Многоканальный осциллограф"
-        AppLanguage.TR -> "Çoklu Sensör Osiloskop Grafiği"
+        AppLanguage.EN, AppLanguage.DE -> "Multi-Channel Oscilloscope"
+        AppLanguage.AZ -> "Ã‡oxkanallÄ± Osiloskop"
+        AppLanguage.RU -> "ÐœÐ½Ð¾Ð³Ð¾ÐºÐ°Ð½Ð°Ð»ÑŒÐ½Ñ‹Ð¹ Ð¾ÑÑ†Ð¸Ð»Ð»Ð¾Ð³Ñ€Ð°Ñ„"
+        AppLanguage.TR -> "Ã‡oklu SensÃ¶r Osiloskop GrafiÄŸi"
     }
     val subOverlayLabel = when (strings.language) {
-        AppLanguage.EN -> "4x Overlay"
+        AppLanguage.EN, AppLanguage.DE -> "4x Overlay"
         AppLanguage.AZ -> "4x Qrafik"
-        AppLanguage.RU -> "4 канала"
+        AppLanguage.RU -> "4 ÐºÐ°Ð½Ð°Ð»Ð°"
         AppLanguage.TR -> "4x Overlay"
     }
 
@@ -113,7 +113,7 @@ fun LiveOscilloscopeCard(
                         fontSize = 13.sp
                     )
                     Text(
-                        text = "$subOverlayLabel • $maxSamples pts",
+                        text = "$subOverlayLabel â€¢ $maxSamples pts",
                         fontWeight = FontWeight.SemiBold,
                         color = theme.primaryBright,
                         fontSize = 11.sp

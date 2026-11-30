@@ -50,7 +50,7 @@ fun DeveloperInfoScreen(
     val theme = LocalThemeStyle.current
 
     val title = when (strings.language) {
-        AppLanguage.EN -> "Developer"
+        AppLanguage.EN, AppLanguage.DE -> "Developer"
         AppLanguage.AZ -> "Tərtibatçı"
         AppLanguage.RU -> "Разработчик"
         AppLanguage.TR -> "Geliştirici"

@@ -107,31 +107,31 @@ fun BlackBoxRecorderCard(
     }
 
     val title = when (strings.language) {
-        AppLanguage.EN -> "Black-Box Pre-Trigger Recorder (60s)"
+        AppLanguage.EN, AppLanguage.DE -> "Black-Box Pre-Trigger Recorder (60s)"
         AppLanguage.AZ -> "Qara Qutu Avtomatik Qeydiyyatçı (60 san)"
         AppLanguage.RU -> "Черный ящик (Буфер 60 сек + автозахват)"
         AppLanguage.TR -> "Arıza Anı Kara Kutusu (60 sn Ring-Buffer)"
     }
     val sub = when (strings.language) {
-        AppLanguage.EN -> if (armed) "Armed • ${ringBuffer.size}s buffered • ${lockedSnapshots.size} locked" else "Disarmed"
+        AppLanguage.EN, AppLanguage.DE -> if (armed) "Armed • ${ringBuffer.size}s buffered • ${lockedSnapshots.size} locked" else "Disarmed"
         AppLanguage.AZ -> if (armed) "Aktiv • ${ringBuffer.size} san bufer • ${lockedSnapshots.size} kilidli" else "Passiv"
         AppLanguage.RU -> if (armed) "Активен • ${ringBuffer.size}с в буфере • ${lockedSnapshots.size} сохр." else "Выключен"
         AppLanguage.TR -> if (armed) "Aktif • ${ringBuffer.size} sn tampon • ${lockedSnapshots.size} kilitli kayıt" else "Devre dışı"
     }
     val showLabel = when (strings.language) {
-        AppLanguage.EN -> "Show"
+        AppLanguage.EN, AppLanguage.DE -> "Show"
         AppLanguage.AZ -> "Göstər"
         AppLanguage.RU -> "Показать"
         AppLanguage.TR -> "Göster"
     }
     val hideLabel = when (strings.language) {
-        AppLanguage.EN -> "Hide"
+        AppLanguage.EN, AppLanguage.DE -> "Hide"
         AppLanguage.AZ -> "Gizlət"
         AppLanguage.RU -> "Скрыть"
         AppLanguage.TR -> "Gizle"
     }
     val manualLockBtn = when (strings.language) {
-        AppLanguage.EN -> "Lock 60s Snapshot Now"
+        AppLanguage.EN, AppLanguage.DE -> "Lock 60s Snapshot Now"
         AppLanguage.AZ -> "60 san Qeydi İndi Kilidlə"
         AppLanguage.RU -> "Зафиксировать 60с сейчас"
         AppLanguage.TR -> "Son 60 Saniyeyi Kilitle"
@@ -185,7 +185,7 @@ fun BlackBoxRecorderCard(
                 ) {
                     Text(
                         text = when (strings.language) {
-                            AppLanguage.EN -> "Auto-Lock on Anomaly"
+                            AppLanguage.EN, AppLanguage.DE -> "Auto-Lock on Anomaly"
                             AppLanguage.AZ -> "Anomaliyada Avto-Kilidləmə"
                             AppLanguage.RU -> "Автозахват при аномалии"
                             AppLanguage.TR -> "Anomalide Otomatik Kilitle"

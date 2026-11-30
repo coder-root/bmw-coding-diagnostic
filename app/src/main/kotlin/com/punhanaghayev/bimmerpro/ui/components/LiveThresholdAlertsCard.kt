@@ -54,7 +54,7 @@ private data class ThresholdRule(
     val triggerBelow: Boolean = false
 ) {
     fun localizedLabel(language: AppLanguage): String = when (language) {
-        AppLanguage.EN -> labelEn
+        AppLanguage.EN, AppLanguage.DE -> labelEn
         AppLanguage.TR -> labelTr
         AppLanguage.AZ -> labelAz
         AppLanguage.RU -> labelRu
@@ -103,7 +103,7 @@ fun LiveThresholdAlertsCard(
     }
 
     val title = when (strings.language) {
-        AppLanguage.EN -> "Live Threshold Alerts & Audio Guard"
+        AppLanguage.EN, AppLanguage.DE -> "Live Threshold Alerts & Audio Guard"
         AppLanguage.AZ -> "Canlı Sensor Həddi Alarmları & Səsli Xəbərdarlıq"
         AppLanguage.RU -> "Оповещения по порогам датчиков (Звук/Экран)"
         AppLanguage.TR -> "Canlı Sensör Alarmları & Sesli İkaz"
@@ -112,20 +112,20 @@ fun LiveThresholdAlertsCard(
         breached.joinToString(" • ") { (r, v) -> "${r.localizedLabel(strings.language)} (%.1f %s)".format(v, r.unit) }
     } else {
         when (strings.language) {
-            AppLanguage.EN -> if (alertsEnabled) "Armed • All 4 thresholds nominal" else "Alerts paused"
+            AppLanguage.EN, AppLanguage.DE -> if (alertsEnabled) "Armed • All 4 thresholds nominal" else "Alerts paused"
             AppLanguage.AZ -> if (alertsEnabled) "Aktiv • Bütün 4 hədd normadadır" else "Alarmlar dayandırılıb"
             AppLanguage.RU -> if (alertsEnabled) "Активно • Все 4 порога в норме" else "Оповещения выключены"
             AppLanguage.TR -> if (alertsEnabled) "Aktif • 4 güvenlik eşiği normal aralıkta" else "Alarmlar duraklatıldı"
         }
     }
     val showLabel = when (strings.language) {
-        AppLanguage.EN -> "Show"
+        AppLanguage.EN, AppLanguage.DE -> "Show"
         AppLanguage.AZ -> "Göstər"
         AppLanguage.RU -> "Показать"
         AppLanguage.TR -> "Göster"
     }
     val hideLabel = when (strings.language) {
-        AppLanguage.EN -> "Hide"
+        AppLanguage.EN, AppLanguage.DE -> "Hide"
         AppLanguage.AZ -> "Gizlət"
         AppLanguage.RU -> "Скрыть"
         AppLanguage.TR -> "Gizle"
@@ -203,7 +203,7 @@ fun LiveThresholdAlertsCard(
                 ) {
                     Text(
                         text = when (strings.language) {
-                            AppLanguage.EN -> "Enable Threshold Guard"
+                            AppLanguage.EN, AppLanguage.DE -> "Enable Threshold Guard"
                             AppLanguage.AZ -> "Hədd Qorumasını Aktiv Et"
                             AppLanguage.RU -> "Включить контроль порогов"
                             AppLanguage.TR -> "Eşik Korumasını Aktif Et"
@@ -220,7 +220,7 @@ fun LiveThresholdAlertsCard(
                 ) {
                     Text(
                         text = when (strings.language) {
-                            AppLanguage.EN -> "Audio Beep on Alert"
+                            AppLanguage.EN, AppLanguage.DE -> "Audio Beep on Alert"
                             AppLanguage.AZ -> "Alarmda Səsli Siqnal"
                             AppLanguage.RU -> "Звуковой сигнал тревоги"
                             AppLanguage.TR -> "Uyarıda Sesli İkaz (Bip)"

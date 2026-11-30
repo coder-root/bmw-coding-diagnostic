@@ -15,7 +15,7 @@ object BmwFaOptionDictionary {
         val ru: String
     ) {
         fun forLanguage(language: AppLanguage): String = when (language) {
-            AppLanguage.EN -> en
+            AppLanguage.EN, AppLanguage.DE -> en
             AppLanguage.TR -> tr
             AppLanguage.AZ -> az
             AppLanguage.RU -> ru
@@ -174,7 +174,7 @@ object BmwFaOptionDictionary {
         val key = normalizeCode(rawCode)
         entries[key]?.let { return it.forLanguage(language) }
         return when (language) {
-            AppLanguage.EN -> "BMW Factory Option (S$key)"
+            AppLanguage.EN, AppLanguage.DE -> "BMW Factory Option (S$key)"
             AppLanguage.AZ -> "BMW Zavod Opsiyası (S$key)"
             AppLanguage.RU -> "Заводская опция BMW (S$key)"
             AppLanguage.TR -> "BMW Fabrika Opsiyonu (S$key)"

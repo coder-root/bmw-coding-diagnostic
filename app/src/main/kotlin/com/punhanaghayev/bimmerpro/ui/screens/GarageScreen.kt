@@ -660,13 +660,13 @@ fun GarageScreen(
             item {
                 val report = session.adapterHealthReport
                 val healthTitle = when (strings.language) {
-                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Adapter Health & Latency Test"
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Adapter Health & Latency Test"
                     com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Adapter Sağlamlığı və Gecikmə Testi"
                     com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Диагностика адаптера и задержка"
                     com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Adaptör Sağlık & Gecikme Testi"
                 }
                 val runTestBtn = when (strings.language) {
-                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Run 5x Ping & Latency Test"
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Run 5x Ping & Latency Test"
                     com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "5x Ping və Gecikmə Testini Başlat"
                     com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Запустить 5x Ping тест"
                     com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "5x Ping & Gecikme Testi Başlat"

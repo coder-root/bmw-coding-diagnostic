@@ -65,7 +65,7 @@ fun PerformanceDynoScreen(
     val theme = LocalThemeStyle.current
 
     val screenTitle = when (strings.language) {
-        AppLanguage.EN -> "Performance & Dyno"
+        AppLanguage.EN, AppLanguage.DE -> "Performance & Dyno"
         AppLanguage.AZ -> "Performans və Dyno"
         AppLanguage.RU -> "Динамика и Dyno"
         AppLanguage.TR -> "Performans & Dyno"
@@ -115,7 +115,7 @@ fun PerformanceDynoScreen(
                         val slopeValid = kotlin.math.abs(slopePct) <= 1.0
                         val bestSec = timer.bestZeroToHundredSec ?: 5.84
                         val slopeLabel = when (strings.language) {
-                            AppLanguage.EN -> "GPS+OBD Slope: %.1f%% (%s) • Best: %.2fs".format(slopePct, if (slopeValid) "Valid" else "Invalid", bestSec)
+                            AppLanguage.EN, AppLanguage.DE -> "GPS+OBD Slope: %.1f%% (%s) • Best: %.2fs".format(slopePct, if (slopeValid) "Valid" else "Invalid", bestSec)
                             AppLanguage.AZ -> "GPS+OBD Meyl: %.1f%% (%s) • Rekord: %.2fs".format(slopePct, if (slopeValid) "Etibarlı" else "Etibarsız", bestSec)
                             AppLanguage.RU -> "Уклон GPS+OBD: %.1f%% (%s) • Рекорд: %.2fs".format(slopePct, if (slopeValid) "Валидно" else "Невалидно", bestSec)
                             AppLanguage.TR -> "GPS+OBD Eğim: %.1f%% (%s) • En İyi: %.2fs".format(slopePct, if (slopeValid) "Geçerli" else "Geçersiz", bestSec)
@@ -211,13 +211,13 @@ fun PerformanceDynoScreen(
             val estHp = ((rpmVal / 6500.0) * 245.0 * (1.0 + boostVal.coerceAtLeast(0.0) * 0.45)).toInt().coerceAtLeast(20)
             val estNm = (260 + (boostVal.coerceAtLeast(0.0) * 180)).toInt()
             val powerLabel = when (strings.language) {
-                AppLanguage.EN -> "Power"
+                AppLanguage.EN, AppLanguage.DE -> "Power"
                 AppLanguage.AZ -> "Güc"
                 AppLanguage.RU -> "Мощность"
                 AppLanguage.TR -> "Güç"
             }
             val torqueLabel = when (strings.language) {
-                AppLanguage.EN -> "Torque"
+                AppLanguage.EN, AppLanguage.DE -> "Torque"
                 AppLanguage.AZ -> "Fırlanma anı"
                 AppLanguage.RU -> "Крутящий момент"
                 AppLanguage.TR -> "Tork"
@@ -336,7 +336,7 @@ private fun PerformanceVirtualDynoCard(
                 Text("${dyno.summary} • ${dyno.vehicleMassKg} kg", color = theme.textSecondary, fontSize = 11.sp)
             } else {
                 val dynoPrompt = when (strings.language) {
-                    AppLanguage.EN -> "Run a full-throttle 3rd/4th gear pull to plot HP & Nm dyno curve."
+                    AppLanguage.EN, AppLanguage.DE -> "Run a full-throttle 3rd/4th gear pull to plot HP & Nm dyno curve."
                     AppLanguage.AZ -> "HP və Nm qrafikini çəkmək üçün 3-cü/4-cü pillədə tam qaz ölçümü başladın."
                     AppLanguage.RU -> "Выполните разгон на 3/4 передаче для построения кривой мощности и момента."
                     AppLanguage.TR -> "HP ve Nm eğrisini çizmek için 3./4. viteste tam gaz ölçümü başlatın."

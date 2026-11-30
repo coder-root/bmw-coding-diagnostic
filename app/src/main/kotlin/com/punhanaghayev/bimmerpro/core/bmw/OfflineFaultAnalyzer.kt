@@ -64,25 +64,25 @@ data class RootCauseCorrelation(
 ) {
     fun localizedTitle(strings: com.punhanaghayev.bimmerpro.core.i18n.AppStrings): String = when (id) {
         "rc_dpf_dsc_torque" -> when (strings.language) {
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Root Cause: Engine Torque Limiter (DPF/EGR) Cascading to DSC/EGS"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Root Cause: Engine Torque Limiter (DPF/EGR) Cascading to DSC/EGS"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Əsas Səbəb: Mühərrik Tork Məhdudiyyəti (DPF/EGR) → DSC/EGS"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Первопричина: Ограничение момента ДВС (DPF/EGR) → сбой DSC/EGS"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> title
         }
         "rc_boost_leak" -> when (strings.language) {
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Root Cause: Charge Air / Boost Leak & Throttle Correlation"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Root Cause: Charge Air / Boost Leak & Throttle Correlation"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Əsas Səbəb: Şarj Havası / Boost Sızması Korrelyasiyası"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Первопричина: Утечка наддува / негерметичность впуска"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> title
         }
         "rc_ibs_bsd" -> when (strings.language) {
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Root Cause: BSD Bus / Battery Parasitic Drain Energy Cascade"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Root Cause: BSD Bus / Battery Parasitic Drain Energy Cascade"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Əsas Səbəb: BSD Xətti / Akkumulyator Parazit Boşalma Kaskadı"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Первопричина: Сбой шины BSD / ток утечки АКБ"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> title
         }
         "rc_fuel_misfire" -> when (strings.language) {
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Root Cause: HPFP Fuel Pressure Instability Triggering Misfires"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Root Cause: HPFP Fuel Pressure Instability Triggering Misfires"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Əsas Səbəb: HPFP Yanacaq Təzyiqi Qeyri-sabitliyi (Misfire)"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Первопричина: Нестабильность давления топлива (ТНВД → пропуски)"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> title
@@ -92,25 +92,25 @@ data class RootCauseCorrelation(
 
     fun localizedSummary(strings: com.punhanaghayev.bimmerpro.core.i18n.AppStrings): String = when (id) {
         "rc_dpf_dsc_torque" -> when (strings.language) {
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "DSC (D35A53) / drivetrain warnings are secondary effects of DME/DDE torque reduction from EGR/DPF congestion."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "DSC (D35A53) / drivetrain warnings are secondary effects of DME/DDE torque reduction from EGR/DPF congestion."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "DSC (D35A53) xəbərdarlıqları EGR/DPF tıxanmasına görə mühərrikin torku məhdudlaşdırmasının nəticəsidir."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Ошибки DSC (D35A53) вторичны и вызваны ограничением крутящего момента DME/DDE из-за DPF/EGR."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> rootCauseSummary
         }
         "rc_boost_leak" -> when (strings.language) {
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Underboost plus throttle plausibility indicates a pressurized charge pipe, intercooler hose, or diverter valve leak."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Underboost plus throttle plausibility indicates a pressurized charge pipe, intercooler hose, or diverter valve leak."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Aşağı boost və qaz qapağı korrelyasiyası borularda və ya interkullerdə hava sızmasına işarə edir."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Недодув в сочетании с ошибкой дросселя указывает на негерметичность патрубков наддува или байпаса."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> rootCauseSummary
         }
         "rc_ibs_bsd" -> when (strings.language) {
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "BSD/alternator faults combined with quiescent current drain can trigger false CAN/LIN timeouts across comfort ECUs."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "BSD/alternator faults combined with quiescent current drain can trigger false CAN/LIN timeouts across comfort ECUs."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "BSD generator xətası və sükunət cərəyanı sızması digər modullarda yalançı xətalara səbəb olur."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Сбои шины BSD и утечка тока покоя вызывают каскадные ошибки связи в блоках комфорта."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> rootCauseSummary
         }
         "rc_fuel_misfire" -> when (strings.language) {
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Fuel rail pressure deviation under load directly causes cylinder misfire lockouts rather than faulty ignition coils."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Fuel rail pressure deviation under load directly causes cylinder misfire lockouts rather than faulty ignition coils."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Yanacaq rail təzyiqinin düşməsi alışma babinlərindən deyil, yanacaq çatışmazlığından misfire yaradır."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Отклонение давления в топливной рампе вызывает пропуски зажигания без неисправности катушек."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> rootCauseSummary
@@ -120,25 +120,25 @@ data class RootCauseCorrelation(
 
     fun localizedAction(strings: com.punhanaghayev.bimmerpro.core.i18n.AppStrings): String = when (id) {
         "rc_dpf_dsc_torque" -> when (strings.language) {
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Do NOT replace DSC/wheel speed sensors yet. Service EGR/DPF & run forced regeneration, then clear all faults."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Do NOT replace DSC/wheel speed sensors yet. Service EGR/DPF & run forced regeneration, then clear all faults."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "DSC sensorlarını dəyişməyin. Əvvəl EGR/DPF xəttini təmizləyin və rejenerasiya edin."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Не меняйте датчики DSC. Обслужите контур EGR/DPF и выполните регенерацию, затем удалите ошибки."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> actionPlan
         }
         "rc_boost_leak" -> when (strings.language) {
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Smoke-test charge pipe, intercooler seals, and vacuum solenoid lines before replacing MAF/MAP or turbo."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Smoke-test charge pipe, intercooler seals, and vacuum solenoid lines before replacing MAF/MAP or turbo."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Turbo/sensor dəyişməzdən əvvəl şarj borularında tüstü testi ilə sızma yoxlayın."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Проверьте впуск дымогенератором (патрубки, интеркулер) до замены турбины или датчиков."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> actionPlan
         }
         "rc_ibs_bsd" -> when (strings.language) {
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Check IBS negative terminal sensor, oil level sensor/alternator on BSD line, and test AGM battery capacity."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Check IBS negative terminal sensor, oil level sensor/alternator on BSD line, and test AGM battery capacity."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "IBS mənfi qütb sensorunu, BSD xəttini və AGM akkumulyator tutumunu yoxlayın."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Проверьте датчик IBS, линию BSD (генератор/уровень масла) и емкость АКБ."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> actionPlan
         }
         "rc_fuel_misfire" -> when (strings.language) {
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Log HPFP target vs actual fuel pressure under acceleration and inspect injectors/LPFP supply."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Log HPFP target vs actual fuel pressure under acceleration and inspect injectors/LPFP supply."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Hərəkətdə HPFP hədəf vs faktiki təzyiqi yoxlayın, farsunka və alçaq təzyiq nasosunu test edin."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Снимите лог целевого/фактического давления ТНВД под нагрузкой и проверьте форсунки."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> actionPlan

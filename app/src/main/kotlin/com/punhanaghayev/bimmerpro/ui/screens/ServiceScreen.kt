@@ -132,13 +132,13 @@ fun ServiceScreen(
     var showHvDetails by remember { mutableStateOf(true) }
     var selectedServiceEcuGroup by remember { mutableStateOf<String?>(null) }
     val showLabel = when (strings.language) {
-        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Show"
+        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Show"
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Göstər"
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Показать"
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Göster"
     }
     val hideLabel = when (strings.language) {
-        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Hide"
+        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Hide"
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Gizlət"
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Скрыть"
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Gizle"
@@ -265,7 +265,7 @@ fun ServiceScreen(
                     )
                     Text(
                         text = when (strings.language) {
-                            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Performed Service Items:"
+                            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Performed Service Items:"
                             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Görülmüş Baxım İşləri:"
                             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Выполненные работы:"
                             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Yapılan Bakım Kalemleri:"
@@ -299,7 +299,7 @@ fun ServiceScreen(
                 ) {
                     Text(
                         when (strings.language) {
-                            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Write to Headunit (HU)"
+                            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Write to Headunit (HU)"
                             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "HU Moduluna Yaz"
                             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Записать в HU"
                             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "HU Modülüne Yaz"
@@ -705,13 +705,13 @@ fun ServiceScreen(
         }
         item {
             val allEcusGroupLabel = when (strings.language) {
-                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "All ECU Modules (${session.serviceRoutines.size})"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "All ECU Modules (${session.serviceRoutines.size})"
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Bütün ECU Modulları (${session.serviceRoutines.size})"
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Все модули ЭБУ (${session.serviceRoutines.size})"
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Tüm ECU Modülleri (${session.serviceRoutines.size})"
             }
             val filterByEcuLabel = when (strings.language) {
-                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Filter by ECU Module"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Filter by ECU Module"
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "ECU Moduluna Görə Filtr"
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Фильтр по модулю ЭБУ"
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "ECU Modülüne Göre Filtrele"
@@ -1485,7 +1485,7 @@ fun ServiceScreen(
             var runningActuatorId by remember { mutableStateOf<String?>(null) }
             var completedActuatorIds by remember { mutableStateOf<Set<String>>(emptySet()) }
             val testingLabel = when (strings.language) {
-                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Testing..."
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Testing..."
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Test..."
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Тест..."
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Test..."

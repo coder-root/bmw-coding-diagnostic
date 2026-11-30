@@ -55,43 +55,43 @@ fun WorkshopBrandingScreen(
     var wTech by remember(workshopProfile) { mutableStateOf(workshopProfile.technicianName) }
 
     val screenTitle = when (strings.language) {
-        AppLanguage.EN -> "Workshop & PDF Branding"
+        AppLanguage.EN, AppLanguage.DE -> "Workshop & PDF Branding"
         AppLanguage.AZ -> "Servis və PDF Markalaması"
         AppLanguage.RU -> "Брендинг сервиса и PDF"
         AppLanguage.TR -> "Servis & PDF Markalama"
     }
     val subtitle = when (strings.language) {
-        AppLanguage.EN -> "Your workshop details and certified technician signature will automatically appear on all exported PDF and HTML inspection reports."
+        AppLanguage.EN, AppLanguage.DE -> "Your workshop details and certified technician signature will automatically appear on all exported PDF and HTML inspection reports."
         AppLanguage.AZ -> "Servis məlumatlarınız və sertifikatlı texnik imzanız bütün PDF və HTML ekspertiza hesabatlarında avtomatik göstəriləcək."
         AppLanguage.RU -> "Данные вашего автосервиса и подпись техника будут автоматически добавляться во все PDF и HTML отчеты."
         AppLanguage.TR -> "Servis bilgileriniz ve sertifikalı teknisyen imzanız oluşturulan tüm PDF ve HTML ekspertiz raporlarına otomatik olarak eklenir."
     }
     val nameLabel = when (strings.language) {
-        AppLanguage.EN -> "Workshop / Company Name"
+        AppLanguage.EN, AppLanguage.DE -> "Workshop / Company Name"
         AppLanguage.AZ -> "Servis / Şirkət Adı"
         AppLanguage.RU -> "Название сервиса / компании"
         AppLanguage.TR -> "Servis / Firma Adı"
     }
     val phoneLabel = when (strings.language) {
-        AppLanguage.EN -> "Phone Number"
+        AppLanguage.EN, AppLanguage.DE -> "Phone Number"
         AppLanguage.AZ -> "Telefon Nömrəsi"
         AppLanguage.RU -> "Телефон"
         AppLanguage.TR -> "Telefon Numarası"
     }
     val addressLabel = when (strings.language) {
-        AppLanguage.EN -> "Address / City"
+        AppLanguage.EN, AppLanguage.DE -> "Address / City"
         AppLanguage.AZ -> "Ünvan / Şəhər"
         AppLanguage.RU -> "Адрес / Город"
         AppLanguage.TR -> "Adres / Şehir"
     }
     val techLabel = when (strings.language) {
-        AppLanguage.EN -> "Certified Technician Name"
+        AppLanguage.EN, AppLanguage.DE -> "Certified Technician Name"
         AppLanguage.AZ -> "Sertifikatlı Texnik Adı"
         AppLanguage.RU -> "Сертифицированный техник"
         AppLanguage.TR -> "Sertifikalı Teknisyen Adı"
     }
     val saveLabel = when (strings.language) {
-        AppLanguage.EN -> "Save Workshop Profile"
+        AppLanguage.EN, AppLanguage.DE -> "Save Workshop Profile"
         AppLanguage.AZ -> "Servis Profilini Yadda Saxla"
         AppLanguage.RU -> "Сохранить профиль сервиса"
         AppLanguage.TR -> "Servis Bilgilerini Kaydet"

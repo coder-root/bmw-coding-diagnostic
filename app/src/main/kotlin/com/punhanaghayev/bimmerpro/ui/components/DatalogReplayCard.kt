@@ -101,37 +101,37 @@ fun DatalogReplayCard(
     }
 
     val title = when (strings.language) {
-        AppLanguage.EN -> "CSV Datalog Replay & Timeline Analyzer"
+        AppLanguage.EN, AppLanguage.DE -> "CSV Datalog Replay & Timeline Analyzer"
         AppLanguage.AZ -> "CSV Datalog Oynadıcı & Zaman Analizi"
         AppLanguage.RU -> "Воспроизведение CSV лога и анализ"
         AppLanguage.TR -> "CSV Datalog Oynatıcı & Arıza Anı Analizi"
     }
     val sub = when (strings.language) {
-        AppLanguage.EN -> loadedFileName ?: "Load CSV log or capture current live buffer"
+        AppLanguage.EN, AppLanguage.DE -> loadedFileName ?: "Load CSV log or capture current live buffer"
         AppLanguage.AZ -> loadedFileName ?: "CSV faylı açın və ya canlı buferi yükləyin"
         AppLanguage.RU -> loadedFileName ?: "Загрузите CSV или текущий буфер Live"
         AppLanguage.TR -> loadedFileName ?: "CSV dosyası açın veya mevcut canlı kaydı inceleyin"
     }
     val showLabel = when (strings.language) {
-        AppLanguage.EN -> "Show"
+        AppLanguage.EN, AppLanguage.DE -> "Show"
         AppLanguage.AZ -> "Göstər"
         AppLanguage.RU -> "Показать"
         AppLanguage.TR -> "Göster"
     }
     val hideLabel = when (strings.language) {
-        AppLanguage.EN -> "Hide"
+        AppLanguage.EN, AppLanguage.DE -> "Hide"
         AppLanguage.AZ -> "Gizlət"
         AppLanguage.RU -> "Скрыть"
         AppLanguage.TR -> "Gizle"
     }
     val loadCsvLabel = when (strings.language) {
-        AppLanguage.EN -> "Open .CSV"
+        AppLanguage.EN, AppLanguage.DE -> "Open .CSV"
         AppLanguage.AZ -> ".CSV Aç"
         AppLanguage.RU -> "Открыть .CSV"
         AppLanguage.TR -> ".CSV Aç"
     }
     val captureBufferLabel = when (strings.language) {
-        AppLanguage.EN -> "Use Live Buffer"
+        AppLanguage.EN, AppLanguage.DE -> "Use Live Buffer"
         AppLanguage.AZ -> "Canlı Buferi Yüklə"
         AppLanguage.RU -> "Из буфера Live"
         AppLanguage.TR -> "Canlı Kaydı Yükle"

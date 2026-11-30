@@ -25,25 +25,25 @@ data class AdapterHealthReport(
 ) {
     fun localizedSummary(language: AppLanguage): String = when (grade) {
         AdapterReadinessGrade.EXCELLENT -> when (language) {
-            AppLanguage.EN -> "Coding & Diagnostics Ready (Ultra-Low Latency)"
+            AppLanguage.EN, AppLanguage.DE -> "Coding & Diagnostics Ready (Ultra-Low Latency)"
             AppLanguage.AZ -> "Kodlaşdırma və Diaqnostika üçün Hazırdır (Əla Gecikmə)"
             AppLanguage.RU -> "Готов к кодированию и диагностике (минимальная задержка)"
             AppLanguage.TR -> "Kodlama ve Diagnostik için Mükemmel (Düşük Gecikme)"
         }
         AdapterReadinessGrade.GOOD -> when (language) {
-            AppLanguage.EN -> "Stable Connection — Diagnostics & Coding Supported"
+            AppLanguage.EN, AppLanguage.DE -> "Stable Connection — Diagnostics & Coding Supported"
             AppLanguage.AZ -> "Sabit Bağlantı — Diaqnostika və Kodlaşdırma Dəstəklənir"
             AppLanguage.RU -> "Стабильное соединение — диагностика и кодирование готовы"
             AppLanguage.TR -> "Kararlı Bağlantı — Diagnostik ve Kodlama Uygun"
         }
         AdapterReadinessGrade.UNSTABLE -> when (language) {
-            AppLanguage.EN -> "High Latency / Packet Drops — Check Adapter or Battery"
+            AppLanguage.EN, AppLanguage.DE -> "High Latency / Packet Drops — Check Adapter or Battery"
             AppLanguage.AZ -> "Yüksək Gecikmə / Paket İtkisi — Adapteri Yoxlayın"
             AppLanguage.RU -> "Высокая задержка / потери пакетов — проверьте адаптер"
             AppLanguage.TR -> "Yüksek Gecikme / Paket Kaybı — Adaptör veya Aküyü Kontrol Edin"
         }
         AdapterReadinessGrade.CRITICAL -> when (language) {
-            AppLanguage.EN -> "Unsafe for Coding — Connection or Voltage Unstable"
+            AppLanguage.EN, AppLanguage.DE -> "Unsafe for Coding — Connection or Voltage Unstable"
             AppLanguage.AZ -> "Kodlaşdırma üçün Təhlükəlidir — Bağlantı və ya Gərginlik Zəifdir"
             AppLanguage.RU -> "Небезопасно для кодирования — сбой связи или низкое напряжение"
             AppLanguage.TR -> "Kodlama için Riskli — Bağlantı veya Voltaj Kararsız"

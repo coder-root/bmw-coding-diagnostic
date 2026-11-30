@@ -63,7 +63,7 @@ private data class TopologyNodeSpec(
     val descRu: String
 ) {
     fun localizedDesc(language: AppLanguage): String = when (language) {
-        AppLanguage.EN -> descEn
+        AppLanguage.EN, AppLanguage.DE -> descEn
         AppLanguage.TR -> descTr
         AppLanguage.AZ -> descAz
         AppLanguage.RU -> descRu
@@ -88,38 +88,38 @@ fun EcuTopologyMapCard(
     var isListView by remember { mutableStateOf(false) }
 
     val mapModeLabel = when (strings.language) {
-        AppLanguage.EN -> "2D Map"
+        AppLanguage.EN, AppLanguage.DE -> "2D Map"
         AppLanguage.AZ -> "2D Xəritə"
         AppLanguage.RU -> "2D Карта"
         AppLanguage.TR -> "2D Harita"
     }
     val listModeLabel = when (strings.language) {
-        AppLanguage.EN -> "List & Info"
+        AppLanguage.EN, AppLanguage.DE -> "List & Info"
         AppLanguage.AZ -> "Siyahı & Təsvir"
         AppLanguage.RU -> "Список и описание"
         AppLanguage.TR -> "Liste & Açıklama"
     }
 
     val title = when (strings.language) {
-        AppLanguage.EN -> "2D Chassis ECU Topology Map"
+        AppLanguage.EN, AppLanguage.DE -> "2D Chassis ECU Topology Map"
         AppLanguage.AZ -> "2D Şassi ECU Topologiya Xəritəsi"
         AppLanguage.RU -> "2D Карта топологии ЭБУ шасси"
         AppLanguage.TR -> "2D Şasi ECU Topoloji Haritası"
     }
     val subtitle = when (strings.language) {
-        AppLanguage.EN -> "$chassisCode • Tap any module node for details"
+        AppLanguage.EN, AppLanguage.DE -> "$chassisCode • Tap any module node for details"
         AppLanguage.AZ -> "$chassisCode • Detallar üçün modula toxunun"
         AppLanguage.RU -> "$chassisCode • Нажмите на модуль для деталей"
         AppLanguage.TR -> "$chassisCode • Detay için modül üzerine dokunun"
     }
     val showLabel = when (strings.language) {
-        AppLanguage.EN -> "Show"
+        AppLanguage.EN, AppLanguage.DE -> "Show"
         AppLanguage.AZ -> "Göstər"
         AppLanguage.RU -> "Показать"
         AppLanguage.TR -> "Göster"
     }
     val hideLabel = when (strings.language) {
-        AppLanguage.EN -> "Hide"
+        AppLanguage.EN, AppLanguage.DE -> "Hide"
         AppLanguage.AZ -> "Gizlət"
         AppLanguage.RU -> "Скрыть"
         AppLanguage.TR -> "Gizle"
@@ -227,25 +227,25 @@ fun EcuTopologyMapCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     LegendDot(StatusGreen, when (strings.language) {
-                        AppLanguage.EN -> "OK"
+                        AppLanguage.EN, AppLanguage.DE -> "OK"
                         AppLanguage.AZ -> "Normal"
                         AppLanguage.RU -> "ОК"
                         AppLanguage.TR -> "Sağlıklı"
                     })
                     LegendDot(StatusAmber, when (strings.language) {
-                        AppLanguage.EN -> "Warning"
+                        AppLanguage.EN, AppLanguage.DE -> "Warning"
                         AppLanguage.AZ -> "Xəbərdarlıq"
                         AppLanguage.RU -> "Внимание"
                         AppLanguage.TR -> "Uyarı"
                     })
                     LegendDot(StatusRed, when (strings.language) {
-                        AppLanguage.EN -> "Fault"
+                        AppLanguage.EN, AppLanguage.DE -> "Fault"
                         AppLanguage.AZ -> "Xəta"
                         AppLanguage.RU -> "Ошибка"
                         AppLanguage.TR -> "Arıza"
                     })
                     LegendDot(Color(0xFF64748B), when (strings.language) {
-                        AppLanguage.EN -> "Offline"
+                        AppLanguage.EN, AppLanguage.DE -> "Offline"
                         AppLanguage.AZ -> "Passiv"
                         AppLanguage.RU -> "Нет ответа"
                         AppLanguage.TR -> "Yanıtsız"

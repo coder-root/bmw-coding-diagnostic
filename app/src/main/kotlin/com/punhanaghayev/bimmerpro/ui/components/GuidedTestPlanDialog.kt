@@ -47,7 +47,7 @@ private data class ProbablePart(
     val estCostRange: String
 ) {
     fun localizedName(lang: AppLanguage) = when (lang) {
-        AppLanguage.EN -> nameEn
+        AppLanguage.EN, AppLanguage.DE -> nameEn
         AppLanguage.TR -> nameTr
         AppLanguage.AZ -> nameAz
         AppLanguage.RU -> nameRu
@@ -102,26 +102,26 @@ fun GuidedTestPlanDialog(
 
     val parts = remember(dtc.id) { resolveProbableParts(dtc) }
     val title = when (strings.language) {
-        AppLanguage.EN -> "ISTA+ Guided Test Plan • ${dtc.code}"
+        AppLanguage.EN, AppLanguage.DE -> "ISTA+ Guided Test Plan • ${dtc.code}"
         AppLanguage.AZ -> "ISTA+ Addım-Addım Test Planı • ${dtc.code}"
         AppLanguage.RU -> "Интерактивный план проверки ISTA+ • ${dtc.code}"
         AppLanguage.TR -> "ISTA+ Adım-Adım Arıza Test Planı • ${dtc.code}"
     }
     val stepLabels = listOf(
         when (strings.language) {
-            AppLanguage.EN -> "Step 1: Live Sensor Baseline Snapshot (${dtc.ecuName})"
+            AppLanguage.EN, AppLanguage.DE -> "Step 1: Live Sensor Baseline Snapshot (${dtc.ecuName})"
             AppLanguage.AZ -> "Addım 1: Canlı Sensor Dəyərlərinin Oxunması (${dtc.ecuName})"
             AppLanguage.RU -> "Шаг 1: Считывание живых показаний датчиков (${dtc.ecuName})"
             AppLanguage.TR -> "Adım 1: Canlı Sensör Değerleri Otomatik Okuma (${dtc.ecuName})"
         },
         when (strings.language) {
-            AppLanguage.EN -> "Step 2: UDS 0x2F Actuator Response Verification"
+            AppLanguage.EN, AppLanguage.DE -> "Step 2: UDS 0x2F Actuator Response Verification"
             AppLanguage.AZ -> "Addım 2: UDS 0x2F Aktuator Reaksiya Doğrulaması"
             AppLanguage.RU -> "Шаг 2: Проверка отклика актуатора (UDS 0x2F)"
             AppLanguage.TR -> "Adım 2: UDS 0x2F Aktüatör Tepki Doğrulaması"
         },
         when (strings.language) {
-            AppLanguage.EN -> "Step 3: Root-Cause Part Probability & BMW OEM Lookup"
+            AppLanguage.EN, AppLanguage.DE -> "Step 3: Root-Cause Part Probability & BMW OEM Lookup"
             AppLanguage.AZ -> "Addım 3: Nasaz Detal Ehtimalı & BMW OEM Kodu"
             AppLanguage.RU -> "Шаг 3: Вероятность неисправных деталей и BMW OEM"
             AppLanguage.TR -> "Adım 3: Olası Arızalı Parça (%) & BMW OEM Parça Analizi"

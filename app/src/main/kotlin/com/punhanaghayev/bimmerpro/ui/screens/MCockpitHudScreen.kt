@@ -64,7 +64,7 @@ fun MCockpitHudScreen(
     val rpmRatio = (rpm / 7000f).coerceIn(0f, 1f)
 
     val hudLabel = when (strings.language) {
-        AppLanguage.EN -> if (mirrorHud) "HUD Mirror ON" else "HUD Mirror"
+        AppLanguage.EN, AppLanguage.DE -> if (mirrorHud) "HUD Mirror ON" else "HUD Mirror"
         AppLanguage.AZ -> if (mirrorHud) "HUD Güzgü AÇIQ" else "HUD Güzgü"
         AppLanguage.RU -> if (mirrorHud) "Зеркало HUD ВКЛ" else "Зеркало HUD"
         AppLanguage.TR -> if (mirrorHud) "Ön Cam HUD AÇIK" else "Ön Cam HUD Ayna"

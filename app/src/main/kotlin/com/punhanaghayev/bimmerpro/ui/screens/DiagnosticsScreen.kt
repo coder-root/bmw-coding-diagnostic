@@ -132,13 +132,13 @@ fun DiagnosticsScreen(
     val allCatalogEcus = remember { com.punhanaghayev.bimmerpro.core.bmw.BmwEcuAndPidCatalog.allBmwEcus }
     var selectedScanEcuAddresses by remember { mutableStateOf(allCatalogEcus.map { it.address }.toSet()) }
     val showLabel = when (strings.language) {
-        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Show"
+        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Show"
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Göstər"
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Показать"
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Göster"
     }
     val hideLabel = when (strings.language) {
-        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Hide"
+        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Hide"
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Gizlət"
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Скрыть"
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Gizle"
@@ -271,26 +271,26 @@ fun DiagnosticsScreen(
                 strings.scanAllEcusBtn
             } else {
                 when (strings.language) {
-                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Scan Selected ECUs (${selectedScanEcuAddresses.size})"
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Scan Selected ECUs (${selectedScanEcuAddresses.size})"
                     com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Seçilmiş ECU-ları Skan Et (${selectedScanEcuAddresses.size})"
                     com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Сканировать выбранные ЭБУ (${selectedScanEcuAddresses.size})"
                     com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Seçili ECU'ları Tara (${selectedScanEcuAddresses.size})"
                 }
             }
             val selectModulesLabel = when (strings.language) {
-                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Select ECUs to Scan (${selectedScanEcuAddresses.size}/${allCatalogEcus.size})"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Select ECUs to Scan (${selectedScanEcuAddresses.size}/${allCatalogEcus.size})"
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Skan ediləcək ECU seçimi (${selectedScanEcuAddresses.size}/${allCatalogEcus.size})"
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Выбор ЭБУ для сканирования (${selectedScanEcuAddresses.size}/${allCatalogEcus.size})"
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Taranacak ECU Seçimi (${selectedScanEcuAddresses.size}/${allCatalogEcus.size})"
             }
             val selectAllLabel = when (strings.language) {
-                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Select All"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Select All"
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Hamısını Seç"
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Выбрать все"
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Tümünü Seç"
             }
             val engineOnlyLabel = when (strings.language) {
-                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Engine Only"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Engine Only"
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Yalnız Mühərrik"
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Только двигатель"
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Sadece Motor"
@@ -1192,13 +1192,13 @@ private fun ExpandableDtcCard(
                     }
 
                     val liveJumpLabel = when (strings.language) {
-                        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Inspect Related Live Sensors →"
+                        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Inspect Related Live Sensors →"
                         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Əlaqəli Canlı Sensorları Aç →"
                         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Открыть связанные датчики Live →"
                         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "İlgili Canlı Sensörleri Aç →"
                     }
                     val testPlanLabel = when (strings.language) {
-                        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Start ISTA+ Guided Test Plan"
+                        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Start ISTA+ Guided Test Plan"
                         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "ISTA+ Test Planını Başlat"
                         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Запустить план проверки ISTA+"
                         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "ISTA+ Arıza Test Planını Başlat"

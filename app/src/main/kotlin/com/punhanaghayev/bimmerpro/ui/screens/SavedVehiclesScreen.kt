@@ -115,7 +115,7 @@ fun SavedVehiclesScreen(
                         title = {
                             Text(
                                 text = when (strings.language) {
-                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Customer & Vehicle CRM Dossier"
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Customer & Vehicle CRM Dossier"
                                     com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Müştəri & Avtomobil CRM Dosyesi"
                                     com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "CRM Досье клиента и авто"
                                     com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Müşteri & Araç CRM Dosyası"
@@ -188,7 +188,7 @@ fun SavedVehiclesScreen(
                             val prevSnap = saved.scanSnapshots.getOrNull(1)
                             if (latestSnap != null) {
                                 val snapSummary = when (strings.language) {
-                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "${saved.scanSnapshots.size} scan(s) • Last Score: ${latestSnap.healthScorePercent}/100 (${latestSnap.dtcCodes.size} DTC)"
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "${saved.scanSnapshots.size} scan(s) • Last Score: ${latestSnap.healthScorePercent}/100 (${latestSnap.dtcCodes.size} DTC)"
                                     com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "${saved.scanSnapshots.size} skan tarixçəsi • Son Bal: ${latestSnap.healthScorePercent}/100 (${latestSnap.dtcCodes.size} DTC)"
                                     com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "${saved.scanSnapshots.size} скан. • Последний балл: ${latestSnap.healthScorePercent}/100 (${latestSnap.dtcCodes.size} DTC)"
                                     com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "${saved.scanSnapshots.size} tarama geçmişi • Son Skor: ${latestSnap.healthScorePercent}/100 (${latestSnap.dtcCodes.size} DTC)"

@@ -62,49 +62,49 @@ fun SupportedBmwScreen(
     val filteredModels = remember(selectedCategory) { BmwModelSupportCatalog.filterByCategory(selectedCategory) }
 
     val screenTitle = when (strings.language) {
-        AppLanguage.EN -> "Supported BMW Models"
+        AppLanguage.EN, AppLanguage.DE -> "Supported BMW Models"
         AppLanguage.AZ -> "Dəstəklənən BMW Modelləri"
         AppLanguage.RU -> "Поддерживаемые модели BMW"
         AppLanguage.TR -> "Desteklenen BMW Modelleri"
     }
     val seriesLabel = when (strings.language) {
-        AppLanguage.EN -> "Select BMW Series"
+        AppLanguage.EN, AppLanguage.DE -> "Select BMW Series"
         AppLanguage.AZ -> "BMW Seriyasını Seçin"
         AppLanguage.RU -> "Выберите серию BMW"
         AppLanguage.TR -> "BMW Serisi Seçin"
     }
     val modelsCountLabel = when (strings.language) {
-        AppLanguage.EN -> "${filteredModels.size} Supported Models & Chassis"
+        AppLanguage.EN, AppLanguage.DE -> "${filteredModels.size} Supported Models & Chassis"
         AppLanguage.AZ -> "${filteredModels.size} Dəstəklənən Model və Kuzov"
         AppLanguage.RU -> "${filteredModels.size} поддерживаемых моделей и кузовов"
         AppLanguage.TR -> "${filteredModels.size} Desteklenen Model & Kasa"
     }
     val diagPrefix = when (strings.language) {
-        AppLanguage.EN -> "• Diagnostics:"
+        AppLanguage.EN, AppLanguage.DE -> "• Diagnostics:"
         AppLanguage.AZ -> "• Diaqnostika:"
         AppLanguage.RU -> "• Диагностика:"
         AppLanguage.TR -> "• Teşhis:"
     }
     val codingPrefix = when (strings.language) {
-        AppLanguage.EN -> "• Coding:"
+        AppLanguage.EN, AppLanguage.DE -> "• Coding:"
         AppLanguage.AZ -> "• Kodlaşdırma:"
         AppLanguage.RU -> "• Кодирование:"
         AppLanguage.TR -> "• Kodlama:"
     }
     val adapterPrefix = when (strings.language) {
-        AppLanguage.EN -> "• Required Adapter:"
+        AppLanguage.EN, AppLanguage.DE -> "• Required Adapter:"
         AppLanguage.AZ -> "• Tələb olunan Adapter:"
         AppLanguage.RU -> "• Необходимый адаптер:"
         AppLanguage.TR -> "• Gerekli Adaptör:"
     }
     val limitPrefix = when (strings.language) {
-        AppLanguage.EN -> "⚠️ Limitation:"
+        AppLanguage.EN, AppLanguage.DE -> "⚠️ Limitation:"
         AppLanguage.AZ -> "⚠️ Məhdudiyyət:"
         AppLanguage.RU -> "⚠️ Ограничение:"
         AppLanguage.TR -> "⚠️ Kısıtlama Nedeni:"
     }
     val solutionPrefix = when (strings.language) {
-        AppLanguage.EN -> "💡 Solution:"
+        AppLanguage.EN, AppLanguage.DE -> "💡 Solution:"
         AppLanguage.AZ -> "💡 Həll yolu:"
         AppLanguage.RU -> "💡 Решение:"
         AppLanguage.TR -> "💡 Çözüm:"

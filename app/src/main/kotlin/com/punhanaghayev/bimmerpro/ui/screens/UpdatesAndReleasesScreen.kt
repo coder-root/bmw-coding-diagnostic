@@ -73,7 +73,7 @@ fun UpdatesAndReleasesScreen(
     val theme = LocalThemeStyle.current
 
     val title = when (strings.language) {
-        AppLanguage.EN -> "Update & Releases"
+        AppLanguage.EN, AppLanguage.DE -> "Update & Releases"
         AppLanguage.AZ -> "Yeniləmələr və Buraxılışlar"
         AppLanguage.RU -> "Обновления и релизы"
         AppLanguage.TR -> "Güncelleme & Sürümler"

@@ -194,6 +194,9 @@ class BimmerRepository(
     private val garageHistoryStorage: GarageHistoryStorage? = appContext?.let { GarageHistoryStorage(File(it.filesDir, "garage")) }
     private var activeTransport: TransportAdapter = SimulatorTransportAdapter(AdapterType.SIMULATOR_F10)
     private val udsClient = UdsClient { activeTransport }
+    val codingExecutionManager = com.punhanaghayev.bimmerpro.data.managers.CodingExecutionManager(udsClient, MIN_SAFE_CODING_VOLTAGE)
+    val ecuScanCoordinator = com.punhanaghayev.bimmerpro.data.managers.EcuScanCoordinator()
+    val telemetryStreamManager = com.punhanaghayev.bimmerpro.data.managers.TelemetryStreamManager()
     private val ecuCafdBuffers = mutableMapOf<Int, ByteArray>()
 
     private val repoScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
@@ -2786,40 +2789,20 @@ class BimmerRepository(
     ): Result<String> {
         val state = _session.value
         val profile = state.vehicleProfile ?: return Result.failure(IllegalStateException("Araç bağlı değil"))
-        if (profile.batteryVoltage < MIN_SAFE_CODING_VOLTAGE) {
-            return Result.failure(IllegalStateException("Güvenlik Kilidi: Akü voltajı %.1f V (< 12.2 V)!".format(profile.batteryVoltage)))
-        }
-        if (isPhysicalWriteBlocked()) {
-            return Result.failure(IllegalStateException(PHYSICAL_SAFE_MODE_MSG))
-        }
-        val guard = CodingSafetyGuard.evaluatePreCodingSafety(
+        return codingExecutionManager.executeStudioWrite(
             ecuAddress = ecuAddress,
             ecuName = ecuName,
+            featureTitle = featureTitle,
+            did = did,
+            payload = payload,
             profile = profile,
-            detectedFaults = state.dtcs,
+            dtcs = state.dtcs,
             fscCertificates = state.fscCertificates,
-            udsClient = udsClient,
-            isSimulator = state.selectedAdapter.isSimulator
-        )
-        if (guard.status == CodingGuardStatus.BLOCKED) {
-            return Result.failure(IllegalStateException(guard.message))
-        }
-        return runCatching {
-            udsClient.sendUds(ecuAddress, UdsCodec.buildSessionControl(UdsSessionType.CODING), "UDS 0x10 0x42 Studio Session ($ecuName)")
-            var resp = udsClient.sendUds(ecuAddress, UdsCodec.buildWriteDataById(did, payload), "UDS 0x2E Studio Write: $featureTitle")
-            if (resp is UdsResponse.Negative && resp.nrc == UdsNegativeResponseCode.SECURITY_ACCESS_DENIED) {
-                if (tryUnlockSecurityAccess(ecuAddress, 0x01)) {
-                    resp = udsClient.sendUds(ecuAddress, UdsCodec.buildWriteDataById(did, payload), "UDS 0x2E Studio Retry: $featureTitle")
-                }
-            }
-            if (resp is UdsResponse.Negative) {
-                error("ECU Reddi (NRC 0x%02X): ${resp.nrc.description}".format(resp.nrc.code))
-            }
-            CodingSafetyGuard.executePostWriteVerificationAndActivation(ecuAddress, ecuName, udsClient)
-            val hexBytes = payload.joinToString(" ") { "%02X".format(it) }
-            val msg = "$featureTitle -> $ecuName (0x%02X) yazıldı [$hexBytes].".format(ecuAddress)
+            isSimulator = state.selectedAdapter.isSimulator,
+            isPhysicalWriteBlocked = isPhysicalWriteBlocked(),
+            safeModeMsg = PHYSICAL_SAFE_MODE_MSG
+        ).onSuccess { msg ->
             _session.update { it.copy(lastOperationMessage = msg) }
-            msg
         }
     }
 

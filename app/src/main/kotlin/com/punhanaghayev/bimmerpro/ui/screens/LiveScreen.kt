@@ -446,7 +446,7 @@ fun LiveScreen(
         // Quick navigation shortcut to dedicated Performance & Dyno screen
         item {
             val perfTitle = when (strings.language) {
-                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Performance & Dyno (0-100 / Virtual Dyno)"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Performance & Dyno (0-100 / Virtual Dyno)"
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Performans və Dyno (0-100 / Virtual Dyno)"
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Динамика и Dyno (0-100 / Virtual Dyno)"
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Performans & Dyno (0-100 / Virtual Dyno)"
@@ -531,7 +531,7 @@ fun LiveScreen(
         // View Mode Switcher: List / Chart / Dashboard / Actual vs Expected
         item {
             val actualExpLabel = when (strings.language) {
-                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Actual / Exp"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Actual / Exp"
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Faktiki / Hədəf"
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Факт / Цель"
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Gerçek / Hedef"
@@ -773,19 +773,19 @@ private fun ActualVsExpectedCard(
     )
 
     val title = when (strings.language) {
-        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Actual vs Expected (Target Deviation)"
+        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Actual vs Expected (Target Deviation)"
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Faktiki / Hədəf Müqayisəsi (Sapma %)"
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Факт / Цель (Отклонение %)"
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Gerçekleşen / Hedeflenen (Sapma %)"
     }
     val colActual = when (strings.language) {
-        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Actual"
+        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Actual"
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Faktiki"
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Факт"
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Gerçek"
     }
     val colExpected = when (strings.language) {
-        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Expected"
+        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Expected"
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Hədəf"
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Цель"
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Hedef"

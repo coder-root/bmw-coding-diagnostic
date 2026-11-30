@@ -36,6 +36,7 @@ object AppLocalization {
 
     fun stringsFor(language: AppLanguage): AppStrings = when (language) {
         AppLanguage.EN -> StringsEn.build()
+        AppLanguage.DE -> StringsDe.build()
         AppLanguage.TR -> StringsTr.build()
         AppLanguage.AZ -> StringsAz.build()
         AppLanguage.RU -> StringsRu.build()

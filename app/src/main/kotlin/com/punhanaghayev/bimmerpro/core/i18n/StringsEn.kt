@@ -1,7 +1,7 @@
 package com.punhanaghayev.bimmerpro.core.i18n
 
 object StringsEn {
-    fun build(): AppStrings = AppStrings(
+    fun build(transformBase: (AppStrings) -> AppStrings = { it }): AppStrings = transformBase(AppStrings(
         tabGarage = "Garage",
         tabDiagnostics = "Diagnostics",
         tabCoding = "Coding",
@@ -261,7 +261,7 @@ object StringsEn {
         moduleZf8 = "EGS (ZF 8HP)",
 
         language = AppLanguage.EN
-    ).apply {
+    )).apply {
         hvBatteryTitle = "High-Voltage (HV) Battery Health & 96-Cell Delta (SME)"
         hvSohLabel = "State of Health (SOH)"
         hvCapacityLabel = "Net / Gross Capacity"

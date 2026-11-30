@@ -157,199 +157,199 @@ object InspectionReportGenerator {
 
         val t = object {
             val engineHours = when (language) {
-                AppLanguage.EN -> "Engine Hours"
+                AppLanguage.EN, AppLanguage.DE -> "Engine Hours"
                 AppLanguage.AZ -> "Mühərrik Saatı"
                 AppLanguage.RU -> "Моточасы"
                 AppLanguage.TR -> "Motor Çalışma Saati"
             }
             val soc = when (language) {
-                AppLanguage.EN -> "State of Charge (SOC)"
+                AppLanguage.EN, AppLanguage.DE -> "State of Charge (SOC)"
                 AppLanguage.AZ -> "Şarj Səviyyəsi (SOC)"
                 AppLanguage.RU -> "Уровень заряда (SOC)"
                 AppLanguage.TR -> "Şarj Durumu (SOC)"
             }
             val soh = when (language) {
-                AppLanguage.EN -> "Battery Health (SOH)"
+                AppLanguage.EN, AppLanguage.DE -> "Battery Health (SOH)"
                 AppLanguage.AZ -> "Batareya Sağlamlığı (SOH)"
                 AppLanguage.RU -> "Состояние АКБ (SOH)"
                 AppLanguage.TR -> "Akü Sağlığı (SOH)"
             }
             val capacity = when (language) {
-                AppLanguage.EN -> "Capacity"
+                AppLanguage.EN, AppLanguage.DE -> "Capacity"
                 AppLanguage.AZ -> "Tutum"
                 AppLanguage.RU -> "Емкость"
                 AppLanguage.TR -> "Kapasite"
             }
             val leadAcid = when (language) {
-                AppLanguage.EN -> "Lead-Acid"
+                AppLanguage.EN, AppLanguage.DE -> "Lead-Acid"
                 AppLanguage.AZ -> "Qurğuşun-Turşu"
                 AppLanguage.RU -> "Свинцово-кисл."
                 AppLanguage.TR -> "Sulu"
             }
             val trend5Day = when (language) {
-                AppLanguage.EN -> "5-Day Charge Trend"
+                AppLanguage.EN, AppLanguage.DE -> "5-Day Charge Trend"
                 AppLanguage.AZ -> "Son 5 Gün Şarj Trendi"
                 AppLanguage.RU -> "Тренд заряда за 5 дней"
                 AppLanguage.TR -> "Son 5 Gün Şarj Trendi"
             }
             val battNominal = when (language) {
-                AppLanguage.EN -> "Battery Voltage: %.1f V (IBS telemetry nominal)"
+                AppLanguage.EN, AppLanguage.DE -> "Battery Voltage: %.1f V (IBS telemetry nominal)"
                 AppLanguage.AZ -> "Batareya Gərginliyi: %.1f V (IBS telemetriyası normal)"
                 AppLanguage.RU -> "Напряжение АКБ: %.1f V (телеметрия IBS в норме)"
                 AppLanguage.TR -> "Akü Voltajı: %.1f V (IBS telemetrisi nominal)"
             }
             val hvLineFmt = when (language) {
-                AppLanguage.EN -> "HV Battery SOH: %.1f%% | Net/Gross: %.1f/%.1f kWh | 96-Cell Delta: %d mV | Insulation: %d kOhm"
+                AppLanguage.EN, AppLanguage.DE -> "HV Battery SOH: %.1f%% | Net/Gross: %.1f/%.1f kWh | 96-Cell Delta: %d mV | Insulation: %d kOhm"
                 AppLanguage.AZ -> "HV Batareya SOH: %.1f%% | Tutum: %.1f/%.1f kWh | 96-Hüceyrə Delta: %d mV | İzolyasiya: %d kOhm"
                 AppLanguage.RU -> "ВВ батарея SOH: %.1f%% | Емкость: %.1f/%.1f кВт·ч | Дельта 96 ячеек: %d мВ | Изоляция: %d кОм"
                 AppLanguage.TR -> "HV Batarya SOH: %%%.1f | Kapasite: %.1f/%.1f kWh | 96-Hücre Delta: %d mV | İzolasyon: %d kOhm"
             }
             val dpfSootFmt = when (language) {
-                AppLanguage.EN -> "Soot Mass: %.1f g (Limit: 45g)  |  Ash Mass: %.1f g"
+                AppLanguage.EN, AppLanguage.DE -> "Soot Mass: %.1f g (Limit: 45g)  |  Ash Mass: %.1f g"
                 AppLanguage.AZ -> "Qurum Kütləsi: %.1f g (Limit: 45g)  |  Kül Kütləsi: %.1f g"
                 AppLanguage.RU -> "Масса сажи: %.1f г (Лимит: 45г)  |  Масса золы: %.1f г"
                 AppLanguage.TR -> "Kurum Kütlesi: %.1f g (Limit: 45g)  |  Kül Kütlesi: %.1f g"
             }
             val dpfBackpressureFmt = when (language) {
-                AppLanguage.EN -> "Backpressure: %.1f mbar"
+                AppLanguage.EN, AppLanguage.DE -> "Backpressure: %.1f mbar"
                 AppLanguage.AZ -> "Əks Təzyiq: %.1f mbar"
                 AppLanguage.RU -> "Противодавление: %.1f мбар"
                 AppLanguage.TR -> "Egzoz Geri Basıncı: %.1f mbar"
             }
             val dpfRegenFmt = when (language) {
-                AppLanguage.EN -> "Last Regeneration: %,d km ago (%s)  |  Pre-DPF Temp: %d°C"
+                AppLanguage.EN, AppLanguage.DE -> "Last Regeneration: %,d km ago (%s)  |  Pre-DPF Temp: %d°C"
                 AppLanguage.AZ -> "Son Regenerasiya: %,d km əvvəl (%s)  |  Temperatur: %d°C"
                 AppLanguage.RU -> "Последняя регенерация: %,d км назад (%s)  |  Темп.: %d°C"
                 AppLanguage.TR -> "Son Rejenerasyon: %,d km önce (%s)  |  Sıcaklık: %d°C"
             }
             val dpfNotEquipped = when (language) {
-                AppLanguage.EN -> "Petrol / Non-Diesel powertrain — DPF system not equipped."
+                AppLanguage.EN, AppLanguage.DE -> "Petrol / Non-Diesel powertrain — DPF system not equipped."
                 AppLanguage.AZ -> "Benzin / Qeyri-dizel mühərrik — DPF sistemi mövcud deyil."
                 AppLanguage.RU -> "Бензиновый / недизельный двигатель — сажевый фильтр DPF отсутствует."
                 AppLanguage.TR -> "Benzinli / Katalitik Konvertörlü sistem — DPF bulunmamaktadır."
             }
             val zfOverallFmt = when (language) {
-                AppLanguage.EN -> "Overall Gearbox Health: %d%%   |   Oil Temp: %d°C"
+                AppLanguage.EN, AppLanguage.DE -> "Overall Gearbox Health: %d%%   |   Oil Temp: %d°C"
                 AppLanguage.AZ -> "Ümumi Sürətlər Qutusu Sağlamlığı: %d%%   |   Yağ Temp.: %d°C"
                 AppLanguage.RU -> "Состояние АКПП: %d%%   |   Темп. масла: %d°C"
                 AppLanguage.TR -> "Genel Şanzıman Durumu: %d%%   |   Yağ Sıcaklığı: %d°C"
             }
             val zfFluidFmt = when (language) {
-                AppLanguage.EN -> "Fluid Condition: %d%%"
+                AppLanguage.EN, AppLanguage.DE -> "Fluid Condition: %d%%"
                 AppLanguage.AZ -> "Yağ Vəziyyəti: %d%%"
                 AppLanguage.RU -> "Состояние масла: %d%%"
                 AppLanguage.TR -> "Yağ Kondisyonu: %d%%"
             }
             val zfNominal = when (language) {
-                AppLanguage.EN -> "Transmission clutch adaptations are within nominal factory tolerances."
+                AppLanguage.EN, AppLanguage.DE -> "Transmission clutch adaptations are within nominal factory tolerances."
                 AppLanguage.AZ -> "Sürətlər qutusu adaptasiya göstəriciləri zavod normaları daxilindədir."
                 AppLanguage.RU -> "Адаптации сцеплений АКПП находятся в пределах заводских допусков."
                 AppLanguage.TR -> "Şanzıman adaptasyon verileri nominal tolerans aralığındadır."
             }
             val page2Header = when (language) {
-                AppLanguage.EN -> "BMW Expert PRO — Fault Codes, Service History & Equipment (Page 2)"
+                AppLanguage.EN, AppLanguage.DE -> "BMW Expert PRO — Fault Codes, Service History & Equipment (Page 2)"
                 AppLanguage.AZ -> "BMW Expert PRO — Xəta Kodları, Servis Tarixçəsi & Avadanlıq (Səhifə 2)"
                 AppLanguage.RU -> "BMW Expert PRO — Ошибки, история ТО и комплектация (Страница 2)"
                 AppLanguage.TR -> "BMW Expert PRO — Arıza Kayıtları, Servis Geçmişi & Donanım (Sayfa 2)"
             }
             val page2Footer = when (language) {
-                AppLanguage.EN -> "BMW Expert PRO — Page 2/$totalPages — Generated per ISO 14229 / ISO 13400 standards."
+                AppLanguage.EN, AppLanguage.DE -> "BMW Expert PRO — Page 2/$totalPages — Generated per ISO 14229 / ISO 13400 standards."
                 AppLanguage.AZ -> "BMW Expert PRO — Səhifə 2/$totalPages — ISO 14229 / ISO 13400 standartları əsasında."
                 AppLanguage.RU -> "BMW Expert PRO — Стр. 2/$totalPages — Сформировано по стандартам ISO 14229 / ISO 13400."
                 AppLanguage.TR -> "BMW Expert PRO — Sayfa 2/$totalPages — Bu rapor ISO 14229 / ISO 13400 standartlarına göre üretilmiştir."
             }
             val sec9FaVo = when (language) {
-                AppLanguage.EN -> "9. VEHICLE EQUIPMENT & OPTIONS (FA/VO)"
+                AppLanguage.EN, AppLanguage.DE -> "9. VEHICLE EQUIPMENT & OPTIONS (FA/VO)"
                 AppLanguage.AZ -> "9. AVTOMOBİL AVADANLIĞI VƏ OPSİYALARI (FA/VO)"
                 AppLanguage.RU -> "9. КОМПЛЕКТАЦИЯ И ОПЦИИ АВТОМОБИЛЯ (FA/VO)"
                 AppLanguage.TR -> "9. ARAÇ DONANIM VE OPSİYON LİSTESİ (FA/VO)"
             }
             val repeatLabel = when (language) {
-                AppLanguage.EN -> "Count"
+                AppLanguage.EN, AppLanguage.DE -> "Count"
                 AppLanguage.AZ -> "Təkrar"
                 AppLanguage.RU -> "Повторов"
                 AppLanguage.TR -> "Tekrar"
             }
             val page3Header = when (language) {
-                AppLanguage.EN -> "BMW Expert PRO — Root-Cause Correlation, Comparative Diff & FSC (Page 3)"
+                AppLanguage.EN, AppLanguage.DE -> "BMW Expert PRO — Root-Cause Correlation, Comparative Diff & FSC (Page 3)"
                 AppLanguage.AZ -> "BMW Expert PRO — Kök-Səbəb Korrelyasiyası, Müqayisəli Fərq & FSC (Səhifə 3)"
                 AppLanguage.RU -> "BMW Expert PRO — Корреляция ошибок, сравнение и сертификаты FSC (Страница 3)"
                 AppLanguage.TR -> "BMW Expert PRO — Kök-Neden Korelasyonu, Kıyaslamalı Ekspertiz & FSC (Sayfa 3)"
             }
             val sec10RootCause = when (language) {
-                AppLanguage.EN -> "10. ROOT-CAUSE MULTI-FAULT CORRELATION"
+                AppLanguage.EN, AppLanguage.DE -> "10. ROOT-CAUSE MULTI-FAULT CORRELATION"
                 AppLanguage.AZ -> "10. KÖK-SƏBƏB ÇOXLU XƏTA KORRELYASİYASI"
                 AppLanguage.RU -> "10. КОРРЕЛЯЦИЯ ПЕРВОПРИЧИН НЕИСПРАВНОСТЕЙ"
                 AppLanguage.TR -> "10. KÖK-NEDEN ÇOKLU ARIZA KORELASYONU"
             }
             val findingsWord = when (language) {
-                AppLanguage.EN -> "Findings"
+                AppLanguage.EN, AppLanguage.DE -> "Findings"
                 AppLanguage.AZ -> "Tapıntı"
                 AppLanguage.RU -> "Найдено"
                 AppLanguage.TR -> "Bulgu"
             }
             val noCorrelation = when (language) {
-                AppLanguage.EN -> "No cascading multi-module fault correlations detected."
+                AppLanguage.EN, AppLanguage.DE -> "No cascading multi-module fault correlations detected."
                 AppLanguage.AZ -> "Çoxlu modullar arasında zəncirvari xəta korrelyasiyası aşkarlanmadı."
                 AppLanguage.RU -> "Каскадных корреляций ошибок между модулями не обнаружено."
                 AppLanguage.TR -> "Çoklu modüller arasında zincirleme arıza korelasyonu tespit edilmedi."
             }
             val summaryPrefix = when (language) {
-                AppLanguage.EN -> "Summary"
+                AppLanguage.EN, AppLanguage.DE -> "Summary"
                 AppLanguage.AZ -> "Xülasə"
                 AppLanguage.RU -> "Сводка"
                 AppLanguage.TR -> "Özet"
             }
             val actionPrefix = when (language) {
-                AppLanguage.EN -> "Recommended Action"
+                AppLanguage.EN, AppLanguage.DE -> "Recommended Action"
                 AppLanguage.AZ -> "Tövsiyə"
                 AppLanguage.RU -> "Рекомендация"
                 AppLanguage.TR -> "Öneri"
             }
             val sec11Comp = when (language) {
-                AppLanguage.EN -> "11. COMPARATIVE INSPECTION DIFF (VS. PREVIOUS SCAN)"
+                AppLanguage.EN, AppLanguage.DE -> "11. COMPARATIVE INSPECTION DIFF (VS. PREVIOUS SCAN)"
                 AppLanguage.AZ -> "11. MÜQAYİSƏLİ EKSPERTİZ FƏRQİ (ƏVVƏLKİ SKANLA)"
                 AppLanguage.RU -> "11. СРАВНИТЕЛЬНЫЙ ОТЧЕТ (С ПРЕДЫДУЩИМ СКАНИРОВАНИЕМ)"
                 AppLanguage.TR -> "11. KIYASLAMALI EKSPERTİZ FARKI (ÖNCEKİ TARAMA İLE KARŞILAŞTIRMA)"
             }
             val singleScanNote = when (language) {
-                AppLanguage.EN -> "Only a single scan record exists for this VIN; diff will compute on next scan."
+                AppLanguage.EN, AppLanguage.DE -> "Only a single scan record exists for this VIN; diff will compute on next scan."
                 AppLanguage.AZ -> "Bu VIN üçün yalnız bir skan qeydi mövcuddur; növbəti skanda fərq hesablanacaq."
                 AppLanguage.RU -> "Для этого VIN есть только одна запись сканирования; разница появится после следующего."
                 AppLanguage.TR -> "Bu VIN için yalnızca tek tarama kaydı mevcut; sonraki taramada fark hesaplanır."
             }
             val periodLabel = when (language) {
-                AppLanguage.EN -> "Period"
+                AppLanguage.EN, AppLanguage.DE -> "Period"
                 AppLanguage.AZ -> "Dövr"
                 AppLanguage.RU -> "Период"
                 AppLanguage.TR -> "Dönem"
             }
             val compMetricsFmt = when (language) {
-                AppLanguage.EN -> "Mileage Delta: %+d km   |   Health Score Delta: %+d pts   |   I-Level Changed: %s"
+                AppLanguage.EN, AppLanguage.DE -> "Mileage Delta: %+d km   |   Health Score Delta: %+d pts   |   I-Level Changed: %s"
                 AppLanguage.AZ -> "Yürüş Fərqi: %+d km   |   Sağlamlıq Skoru Fərqi: %+d bal   |   I-Level Dəyişikliyi: %s"
                 AppLanguage.RU -> "Разница пробега: %+d км   |   Изменение оценки: %+d б.   |   Изменение I-Level: %s"
                 AppLanguage.TR -> "Kilometre Farkı: %+d km   |   Sağlık Skoru Değişimi: %+d puan   |   I-Level Değişimi: %s"
             }
             val yesWord = when (language) {
-                AppLanguage.EN -> "YES"
+                AppLanguage.EN, AppLanguage.DE -> "YES"
                 AppLanguage.AZ -> "BƏLİ"
                 AppLanguage.RU -> "ДА"
                 AppLanguage.TR -> "EVET"
             }
             val noWord = when (language) {
-                AppLanguage.EN -> "No"
+                AppLanguage.EN, AppLanguage.DE -> "No"
                 AppLanguage.AZ -> "Xeyr"
                 AppLanguage.RU -> "Нет"
                 AppLanguage.TR -> "Hayır"
             }
             val newDtcsLabel = when (language) {
-                AppLanguage.EN -> "Newly Appeared DTCs"
+                AppLanguage.EN, AppLanguage.DE -> "Newly Appeared DTCs"
                 AppLanguage.AZ -> "Yeni Yaranan DTC-lər"
                 AppLanguage.RU -> "Новые ошибки DTC"
                 AppLanguage.TR -> "Yeni Ortaya Çıkan DTC'ler"
             }
             val resolvedDtcsLabel = when (language) {
-                AppLanguage.EN -> "Resolved DTCs"
+                AppLanguage.EN, AppLanguage.DE -> "Resolved DTCs"
                 AppLanguage.AZ -> "Həll Olunmuş DTC-lər"
                 AppLanguage.RU -> "Устраненные ошибки DTC"
                 AppLanguage.TR -> "Çözülen DTC'ler"
@@ -682,97 +682,97 @@ object InspectionReportGenerator {
         val outFile = File(reportsDir, "BMW_Expert_Report_${profile.chassis.code}_$stamp.html")
 
         val hTitle = when (language) {
-            AppLanguage.EN -> "BMW Expert PRO — Vehicle Inspection Report"
+            AppLanguage.EN, AppLanguage.DE -> "BMW Expert PRO — Vehicle Inspection Report"
             AppLanguage.AZ -> "BMW Expert PRO — Avtomobil Ekspertiza Hesabatı"
             AppLanguage.RU -> "BMW Expert PRO — Отчет об осмотре автомобиля"
             AppLanguage.TR -> "BMW Expert PRO — Araç Ekspertiz Raporu"
         }
         val hDate = when (language) {
-            AppLanguage.EN -> "Date"
+            AppLanguage.EN, AppLanguage.DE -> "Date"
             AppLanguage.AZ -> "Tarix"
             AppLanguage.RU -> "Дата"
             AppLanguage.TR -> "Tarih"
         }
         val hClean = when (language) {
-            AppLanguage.EN -> "CLEAN"
+            AppLanguage.EN, AppLanguage.DE -> "CLEAN"
             AppLanguage.AZ -> "TƏMİZ"
             AppLanguage.RU -> "ЧИСТО"
             AppLanguage.TR -> "TEMİZ"
         }
         val hClutch = when (language) {
-            AppLanguage.EN -> "Clutch"
+            AppLanguage.EN, AppLanguage.DE -> "Clutch"
             AppLanguage.AZ -> "Mufta"
             AppLanguage.RU -> "Муфта"
             AppLanguage.TR -> "Kavrama"
         }
         val hFillPress = when (language) {
-            AppLanguage.EN -> "Fill Pressure"
+            AppLanguage.EN, AppLanguage.DE -> "Fill Pressure"
             AppLanguage.AZ -> "Dolum Təzyiqi"
             AppLanguage.RU -> "Давление нап."
             AppLanguage.TR -> "Dolum Basıncı"
         }
         val hFillTime = when (language) {
-            AppLanguage.EN -> "Fill Time"
+            AppLanguage.EN, AppLanguage.DE -> "Fill Time"
             AppLanguage.AZ -> "Dolum Müddəti"
             AppLanguage.RU -> "Время нап."
             AppLanguage.TR -> "Dolum Süresi"
         }
         val hStatus = when (language) {
-            AppLanguage.EN -> "Status"
+            AppLanguage.EN, AppLanguage.DE -> "Status"
             AppLanguage.AZ -> "Status"
             AppLanguage.RU -> "Статус"
             AppLanguage.TR -> "Durum"
         }
         val hCode = when (language) {
-            AppLanguage.EN -> "Code"
+            AppLanguage.EN, AppLanguage.DE -> "Code"
             AppLanguage.AZ -> "Kod"
             AppLanguage.RU -> "Код"
             AppLanguage.TR -> "Kod"
         }
         val hDesc = when (language) {
-            AppLanguage.EN -> "Description"
+            AppLanguage.EN, AppLanguage.DE -> "Description"
             AppLanguage.AZ -> "Təsvir"
             AppLanguage.RU -> "Описание"
             AppLanguage.TR -> "Açıklama"
         }
         val hApp = when (language) {
-            AppLanguage.EN -> "Application"
+            AppLanguage.EN, AppLanguage.DE -> "Application"
             AppLanguage.AZ -> "Tətbiq"
             AppLanguage.RU -> "Приложение"
             AppLanguage.TR -> "Uygulama"
         }
         val hEngHours = when (language) {
-            AppLanguage.EN -> "Engine Hours"
+            AppLanguage.EN, AppLanguage.DE -> "Engine Hours"
             AppLanguage.AZ -> "Mühərrik Saatı"
             AppLanguage.RU -> "Моточасы"
             AppLanguage.TR -> "Motor Saati"
         }
         val hBattery = when (language) {
-            AppLanguage.EN -> "Battery Voltage"
+            AppLanguage.EN, AppLanguage.DE -> "Battery Voltage"
             AppLanguage.AZ -> "Akkumulyator Gərginliyi"
             AppLanguage.RU -> "Напряжение АКБ"
             AppLanguage.TR -> "Akü Voltajı"
         }
         val hSoot = when (language) {
-            AppLanguage.EN -> "Soot Mass"
+            AppLanguage.EN, AppLanguage.DE -> "Soot Mass"
             AppLanguage.AZ -> "Qurum Kütləsi"
             AppLanguage.RU -> "Масса сажи"
             AppLanguage.TR -> "Kurum Kütlesi"
         }
         val hAsh = when (language) {
-            AppLanguage.EN -> "Ash Mass"
+            AppLanguage.EN, AppLanguage.DE -> "Ash Mass"
             AppLanguage.AZ -> "Kül Kütləsi"
             AppLanguage.RU -> "Масса золы"
             AppLanguage.TR -> "Kül Kütlesi"
         }
         val hBackpress = when (language) {
-            AppLanguage.EN -> "Exhaust Backpressure"
+            AppLanguage.EN, AppLanguage.DE -> "Exhaust Backpressure"
             AppLanguage.AZ -> "Qaz Əks Təzyiqi"
             AppLanguage.RU -> "Противодавление ОГ"
             AppLanguage.TR -> "Egzoz Geri Basıncı"
         }
         val hLastRegen = when (language) {
-            AppLanguage.EN -> "Last Regeneration"
+            AppLanguage.EN, AppLanguage.DE -> "Last Regeneration"
             AppLanguage.AZ -> "Son Rejenerasiya"
             AppLanguage.RU -> "Последняя регенерация"
             AppLanguage.TR -> "Son Rejenerasyon"
@@ -832,7 +832,7 @@ object InspectionReportGenerator {
             // DPF & ZF8
             if (dpfHealth != null) {
                 val hDpf = when (language) {
-                    AppLanguage.EN -> "3. DPF & Exhaust Health"
+                    AppLanguage.EN, AppLanguage.DE -> "3. DPF & Exhaust Health"
                     AppLanguage.AZ -> "3. DPF və Qaz Çıxışı Sağlamlığı"
                     AppLanguage.RU -> "3. Состояние DPF и выхлопа"
                     AppLanguage.TR -> "3. DPF ve Egzoz Sağlığı"
@@ -846,7 +846,7 @@ object InspectionReportGenerator {
 
             if (zfHealth != null) {
                 val hZf = when (language) {
-                    AppLanguage.EN -> "4. ZF Transmission Health"
+                    AppLanguage.EN, AppLanguage.DE -> "4. ZF Transmission Health"
                     AppLanguage.AZ -> "4. ZF Sürətlər Qutusu Sağlamlığı"
                     AppLanguage.RU -> "4. Состояние АКПП ZF"
                     AppLanguage.TR -> "4. ZF Şanzıman Durumu"
@@ -876,7 +876,7 @@ object InspectionReportGenerator {
             val htmlCorrs = offlineReport?.rootCauseCorrelations.orEmpty()
             if (htmlCorrs.isNotEmpty()) {
                 val hRoot = when (language) {
-                    AppLanguage.EN -> "6. Root-Cause Fault Correlations"
+                    AppLanguage.EN, AppLanguage.DE -> "6. Root-Cause Fault Correlations"
                     AppLanguage.AZ -> "6. Kök-Səbəb Xəta Korrelyasiyaları"
                     AppLanguage.RU -> "6. Корреляция первопричин ошибок"
                     AppLanguage.TR -> "6. Kök-Neden Arıza Korelasyonları"
@@ -889,7 +889,7 @@ object InspectionReportGenerator {
 
             if (comparativeDiff != null) {
                 val hComp = when (language) {
-                    AppLanguage.EN -> "7. Comparative Inspection Diff"
+                    AppLanguage.EN, AppLanguage.DE -> "7. Comparative Inspection Diff"
                     AppLanguage.AZ -> "7. Müqayisəli Ekspertiza Fərqi"
                     AppLanguage.RU -> "7. Сравнительный анализ осмотров"
                     AppLanguage.TR -> "7. Kıyaslamalı Ekspertiz Farkı"

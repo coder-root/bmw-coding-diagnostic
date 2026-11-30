@@ -102,13 +102,13 @@ fun PacketInspectorScreen(
         // Pro Terminal: Interactive Manual UDS / CAN Command Sender
         item {
             val terminalTitle = when (strings.language) {
-                AppLanguage.EN -> "Pro Terminal — Manual UDS Command"
+                AppLanguage.EN, AppLanguage.DE -> "Pro Terminal — Manual UDS Command"
                 AppLanguage.AZ -> "Pro Terminal — Manual UDS Əmri"
                 AppLanguage.RU -> "Pro Терминал — Ручная команда UDS"
                 AppLanguage.TR -> "Pro Terminal — Manuel UDS Komutu"
             }
             val sendBtnLabel = when (strings.language) {
-                AppLanguage.EN -> "Send Hex"
+                AppLanguage.EN, AppLanguage.DE -> "Send Hex"
                 AppLanguage.AZ -> "Hex Göndər"
                 AppLanguage.RU -> "Отправить Hex"
                 AppLanguage.TR -> "Hex Gönder"
@@ -172,7 +172,7 @@ fun PacketInspectorScreen(
 
                 // Multi-Step UDS Diagnostic Macro Scripts
                 val macroTitle = when (strings.language) {
-                    AppLanguage.EN -> "UDS Macro Scripts (1-Tap Sequence)"
+                    AppLanguage.EN, AppLanguage.DE -> "UDS Macro Scripts (1-Tap Sequence)"
                     AppLanguage.AZ -> "UDS Makro Skriptləri (1-Klik Ardıcıllıq)"
                     AppLanguage.RU -> "Макросы UDS (Последовательность 1-Клик)"
                     AppLanguage.TR -> "UDS Makro Scriptleri (Tek Tuş Test Dizisi)"
@@ -228,7 +228,7 @@ fun PacketInspectorScreen(
         if (protocolLogs.isNotEmpty()) {
             item {
                 val copyLabel = when (strings.language) {
-                    AppLanguage.EN -> if (copiedNotice) "Copied!" else "Copy Raw Hex Log"
+                    AppLanguage.EN, AppLanguage.DE -> if (copiedNotice) "Copied!" else "Copy Raw Hex Log"
                     AppLanguage.AZ -> if (copiedNotice) "Kopyalandı!" else "Ham Hex Logu Kopyala"
                     AppLanguage.RU -> if (copiedNotice) "Скопировано!" else "Копировать Hex лог"
                     AppLanguage.TR -> if (copiedNotice) "Kopyalandı!" else "Ham Hex Logu Kopyala"

@@ -399,7 +399,7 @@ fun CodingScreen(
                     val pingMs = session.adapterHealthReport?.avgLatencyMs
                     val linkOk = pingMs == null || pingMs <= 60L
                     val preFlightTitle = when (strings.language) {
-                        AppLanguage.EN -> "Pre-Flight Safety Check"
+                        AppLanguage.EN, AppLanguage.DE -> "Pre-Flight Safety Check"
                         AppLanguage.AZ -> "Kodlaşdırma Öncəsi Təhlükəsizlik Yoxlaması"
                         AppLanguage.RU -> "Предполетная проверка безопасности"
                         AppLanguage.TR -> "Kodlama Öncesi Sağlık & Güvenlik Kontrolü"
@@ -408,7 +408,7 @@ fun CodingScreen(
                         Triple(
                             voltageSafe,
                             when (strings.language) {
-                                AppLanguage.EN -> "Battery Voltage (%.1f V ≥ 12.2 V)".format(profile.batteryVoltage)
+                                AppLanguage.EN, AppLanguage.DE -> "Battery Voltage (%.1f V ≥ 12.2 V)".format(profile.batteryVoltage)
                                 AppLanguage.AZ -> "Akkumulyator Gərginliyi (%.1f V ≥ 12.2 V)".format(profile.batteryVoltage)
                                 AppLanguage.RU -> "Напряжение АКБ (%.1f В ≥ 12.2 В)".format(profile.batteryVoltage)
                                 AppLanguage.TR -> "Akü Voltajı (%.1f V ≥ 12.2 V)".format(profile.batteryVoltage)
@@ -418,7 +418,7 @@ fun CodingScreen(
                         Triple(
                             linkOk,
                             when (strings.language) {
-                                AppLanguage.EN -> "Adapter Link & Latency (${pingMs?.let { "${it} ms" } ?: "Connected"})"
+                                AppLanguage.EN, AppLanguage.DE -> "Adapter Link & Latency (${pingMs?.let { "${it} ms" } ?: "Connected"})"
                                 AppLanguage.AZ -> "Adapter Bağlantısı (${pingMs?.let { "${it} ms" } ?: "Qoşuludur"})"
                                 AppLanguage.RU -> "Связь адаптера (${pingMs?.let { "${it} мс" } ?: "Подключен"})"
                                 AppLanguage.TR -> "Adaptör Bağlantısı & Ping (${pingMs?.let { "${it} ms" } ?: "Bağlı"})"
@@ -428,7 +428,7 @@ fun CodingScreen(
                         Triple(
                             true,
                             when (strings.language) {
-                                AppLanguage.EN -> "Automatic CAFD/NCD Backup Engine"
+                                AppLanguage.EN, AppLanguage.DE -> "Automatic CAFD/NCD Backup Engine"
                                 AppLanguage.AZ -> "Avtomatik CAFD/NCD Ehtiyat Nüsxəsi"
                                 AppLanguage.RU -> "Авто-резервное копирование CAFD/NCD"
                                 AppLanguage.TR -> "Otomatik CAFD/NCD Yedekleme Motoru"
@@ -438,7 +438,7 @@ fun CodingScreen(
                         Triple(
                             true,
                             when (strings.language) {
-                                AppLanguage.EN -> "Ignition / PAD Diagnostic Mode"
+                                AppLanguage.EN, AppLanguage.DE -> "Ignition / PAD Diagnostic Mode"
                                 AppLanguage.AZ -> "Açar / PAD Diaqnostika Rejimi"
                                 AppLanguage.RU -> "Зажигание / Режим диагностики PAD"
                                 AppLanguage.TR -> "Kontak / PAD Diagnostik Modu"
@@ -815,25 +815,25 @@ fun CodingScreen(
                         item {
                             // 1-Click Coding Preset Bundles & Factory Restore
                             val bundleTitle = when (strings.language) {
-                                AppLanguage.EN -> "1-Click Coding Profiles & Factory Restore"
+                                AppLanguage.EN, AppLanguage.DE -> "1-Click Coding Profiles & Factory Restore"
                                 AppLanguage.AZ -> "1-Klik Kodlaşdırma Profilləri & Zavod Ayarları"
                                 AppLanguage.RU -> "Профили кодирования (1-Клик) и сброс"
                                 AppLanguage.TR -> "1-Tık Kodlama Profilleri & Fabrika Ayarlarına Dön"
                             }
                             val mSportLabel = when (strings.language) {
-                                AppLanguage.EN -> "M-Sport Pack"
+                                AppLanguage.EN, AppLanguage.DE -> "M-Sport Pack"
                                 AppLanguage.AZ -> "M-Sport Paket"
                                 AppLanguage.RU -> "Пакет M-Sport"
                                 AppLanguage.TR -> "M-Sport Paketi"
                             }
                             val comfortLabel = when (strings.language) {
-                                AppLanguage.EN -> "Comfort Daily"
+                                AppLanguage.EN, AppLanguage.DE -> "Comfort Daily"
                                 AppLanguage.AZ -> "Komfort Paket"
                                 AppLanguage.RU -> "Комфорт"
                                 AppLanguage.TR -> "Konfor Paketi"
                             }
                             val restoreLabel = when (strings.language) {
-                                AppLanguage.EN -> "Restore All to Factory"
+                                AppLanguage.EN, AppLanguage.DE -> "Restore All to Factory"
                                 AppLanguage.AZ -> "Zavod Ayarlarına Qaytar"
                                 AppLanguage.RU -> "Сбросить все на завод"
                                 AppLanguage.TR -> "Fabrika Ayarlarına Dön"
@@ -861,7 +861,7 @@ fun CodingScreen(
                                 }.take(5).associate { it.id to it.options.lastIndex.coerceAtLeast(1) }
                             }
                             val shareProfileLabel = when (strings.language) {
-                                AppLanguage.EN -> "Share Profile (JSON / QR)"
+                                AppLanguage.EN, AppLanguage.DE -> "Share Profile (JSON / QR)"
                                 AppLanguage.AZ -> "Profili Paylaş (JSON / QR)"
                                 AppLanguage.RU -> "Поделиться (JSON / QR)"
                                 AppLanguage.TR -> "Profili Paylaş (JSON / QR)"
@@ -1055,7 +1055,7 @@ fun CodingScreen(
                         val sections = moduleParams.groupBy { it.section }
                         val moduleAddr = moduleParams.firstOrNull()?.ecuAddress ?: 0x10
                         val readNcdLabel = when (strings.language) {
-                            AppLanguage.EN -> "Read Live CAFD & Export .NCD ($selectedCafdModule)"
+                            AppLanguage.EN, AppLanguage.DE -> "Read Live CAFD & Export .NCD ($selectedCafdModule)"
                             AppLanguage.AZ -> "Canlı CAFD Oxu & .NCD Yadda Saxla ($selectedCafdModule)"
                             AppLanguage.RU -> "Считать CAFD и экспорт .NCD ($selectedCafdModule)"
                             AppLanguage.TR -> "Canlı CAFD Oku & .NCD Dışa Aktar ($selectedCafdModule)"
@@ -1170,13 +1170,13 @@ fun CodingScreen(
                     // 1-Click BMW FA/VO Retrofit Wizard (CarPlay, Android Auto, 2TB, 6NS, 6WB, B&W DSP)
                     item {
                         val retrofitTitle = when (strings.language) {
-                            AppLanguage.EN -> "1-Click FA/VO Retrofits (CarPlay / Android Auto / 2TB)"
+                            AppLanguage.EN, AppLanguage.DE -> "1-Click FA/VO Retrofits (CarPlay / Android Auto / 2TB)"
                             AppLanguage.AZ -> "1-Klik FA/VO Aktivasiya (CarPlay / Android Auto / 2TB)"
                             AppLanguage.RU -> "Активация FA/VO в 1-Клик (CarPlay / Android Auto / 2TB)"
                             AppLanguage.TR -> "1-Tık FA/VO Retrofit (CarPlay / Android Auto / 2TB)"
                         }
                         val retrofitHint = when (strings.language) {
-                            AppLanguage.EN -> "Tap to preview VO Hex Diff & affected ECUs. CarPlay/AA require NBT EVO (ID5/6) or MGU + valid FSC."
+                            AppLanguage.EN, AppLanguage.DE -> "Tap to preview VO Hex Diff & affected ECUs. CarPlay/AA require NBT EVO (ID5/6) or MGU + valid FSC."
                             AppLanguage.AZ -> "VO Hex fərqini və təsir edilən ECU-ları görmək üçün toxunun. CarPlay/AA üçün NBT EVO və ya MGU + FSC lazımdır."
                             AppLanguage.RU -> "Нажмите для расчета VO Hex Diff. CarPlay/AA требуют NBT EVO (ID5/6) или MGU + FSC."
                             AppLanguage.TR -> "VO Hex farkını ve etkilenecek ECU'ları görmek için dokunun. CarPlay/AA için NBT EVO (ID5/6) veya MGU + FSC gerekir."
@@ -1294,7 +1294,7 @@ fun CodingScreen(
                                         value = newVoDesc,
                                         onValueChange = { newVoDesc = it },
                                         placeholder = when (strings.language) {
-                                            AppLanguage.EN -> "e.g. Enhanced Bluetooth / Sport Automatic"
+                                            AppLanguage.EN, AppLanguage.DE -> "e.g. Enhanced Bluetooth / Sport Automatic"
                                             AppLanguage.AZ -> "məs. Təkmil Bluetooth / İdman Avtomat"
                                             AppLanguage.RU -> "напр. Расширенный Bluetooth / Спорт АКПП"
                                             AppLanguage.TR -> "örn. Gelişmiş Bluetooth / Sport Şanzıman"
@@ -1306,7 +1306,7 @@ fun CodingScreen(
                                         GlobalTextLocalizer.localize(it.second, strings.language)
                                     }
                                     val affectedPrefix = when (strings.language) {
-                                        AppLanguage.EN -> "Affected ECUs:"
+                                        AppLanguage.EN, AppLanguage.DE -> "Affected ECUs:"
                                         AppLanguage.AZ -> "Təsir edilən ECU-lar:"
                                         AppLanguage.RU -> "Затрагиваемые ЭБУ:"
                                         AppLanguage.TR -> "Etkilenecek ECU'lar:"
@@ -1406,7 +1406,7 @@ fun CodingScreen(
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     BmwOutlinedButton(
                                         text = when (strings.language) {
-                                            AppLanguage.EN -> "Import .FSC/.DER"
+                                            AppLanguage.EN, AppLanguage.DE -> "Import .FSC/.DER"
                                             AppLanguage.AZ -> ".FSC/.DER Yüklə"
                                             AppLanguage.RU -> "Импорт .FSC/.DER"
                                             AppLanguage.TR -> ".FSC/.DER Yükle"
@@ -1417,7 +1417,7 @@ fun CodingScreen(
                                     )
                                     BmwOutlinedButton(
                                         text = when (strings.language) {
-                                            AppLanguage.EN -> "Backup FSCs"
+                                            AppLanguage.EN, AppLanguage.DE -> "Backup FSCs"
                                             AppLanguage.AZ -> "FSC Ehtiyatla"
                                             AppLanguage.RU -> "Бэкап FSC"
                                             AppLanguage.TR -> "FSC Yedekle"
@@ -1492,7 +1492,7 @@ fun CodingScreen(
 
                     item {
                         val ncdSnapshotBtnText = when (strings.language) {
-                            AppLanguage.EN -> "Create Full ECU NCD Snapshot"
+                            AppLanguage.EN, AppLanguage.DE -> "Create Full ECU NCD Snapshot"
                             AppLanguage.AZ -> "Tam ECU NCD Snapshot Al"
                             AppLanguage.RU -> "Создать полный снимок ECU NCD"
                             AppLanguage.TR -> "Tam ECU NCD Snapshot Al"
@@ -1567,7 +1567,7 @@ fun CodingScreen(
         val totalStaged = stagedPresets.size + stagedCafds.size
         if (totalStaged > 0) {
             val detailsToggleLabel = when (strings.language) {
-                AppLanguage.EN -> if (showPendingDetails) "Hide Details" else "Show What Will Change"
+                AppLanguage.EN, AppLanguage.DE -> if (showPendingDetails) "Hide Details" else "Show What Will Change"
                 AppLanguage.AZ -> if (showPendingDetails) "Detalları Gizlət" else "Nə Dəyişəcək Göstər"
                 AppLanguage.RU -> if (showPendingDetails) "Скрыть детали" else "Что изменится"
                 AppLanguage.TR -> if (showPendingDetails) "Detayları Gizle" else "Neler Değişecek Göster"
@@ -1701,13 +1701,13 @@ private fun PresetCodingCard(
     val effectiveIndex = stagedIndex ?: preset.currentOptionIndex
     val isStaged = stagedIndex != null && stagedIndex != preset.currentOptionIndex
     val selectedBadgeText = when (strings.language) {
-        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "STAGED"
+        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "STAGED"
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "SEÇİLDİ"
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "ВЫБРАНО"
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "SEÇİLDİ"
     }
     val pendingSuffix = when (strings.language) {
-        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "(Pending)"
+        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "(Pending)"
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "(Gözləyir)"
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "(Ожидает)"
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "(Bekliyor)"
@@ -1824,7 +1824,7 @@ private fun ExpertCafdCard(
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
                         val stagedLabel = when (strings.language) {
-                            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "STAGED"
+                            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "STAGED"
                             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "SEÇİLDİ"
                             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "ВЫБРАНО"
                             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "SEÇİLDİ"
@@ -1886,7 +1886,7 @@ private fun CodingModuleSelectorCard(
     val strings = LocalAppStrings.current
     val localizedModule = GlobalTextLocalizer.localize(moduleName, strings.language)
     val optionsWord = when (strings.language) {
-        AppLanguage.EN -> "$itemCount coding options"
+        AppLanguage.EN, AppLanguage.DE -> "$itemCount coding options"
         AppLanguage.AZ -> "$itemCount kodlaşdırma seçimi"
         AppLanguage.RU -> "$itemCount параметров кодирования"
         AppLanguage.TR -> "$itemCount kodlama seçeneği"

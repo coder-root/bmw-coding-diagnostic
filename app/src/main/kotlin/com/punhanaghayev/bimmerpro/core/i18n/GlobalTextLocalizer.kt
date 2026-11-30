@@ -12,7 +12,7 @@ object GlobalTextLocalizer {
 
         // 1. Exact match lookup
         val exact = when (language) {
-            AppLanguage.EN -> exactEn[text]
+            AppLanguage.EN, AppLanguage.DE -> exactEn[text]
             AppLanguage.AZ -> exactAz[text]
             AppLanguage.RU -> exactRu[text]
             AppLanguage.TR -> text
@@ -25,7 +25,7 @@ object GlobalTextLocalizer {
             val ecuCount = scanSummaryMatch.groupValues[1]
             val dtcCount = scanSummaryMatch.groupValues[2]
             return when (language) {
-                AppLanguage.EN -> "$ecuCount ECUs scanned, $dtcCount fault(s) detected."
+                AppLanguage.EN, AppLanguage.DE -> "$ecuCount ECUs scanned, $dtcCount fault(s) detected."
                 AppLanguage.AZ -> "$ecuCount ECU skan edildi, $dtcCount xəta qeydi aşkarlandı."
                 AppLanguage.RU -> "Просканировано $ecuCount ЭБУ, обнаружено $dtcCount ошибок."
                 AppLanguage.TR -> text
@@ -37,7 +37,7 @@ object GlobalTextLocalizer {
             val cnt = ncdSnapMatch.groupValues[1]
             val sha = ncdSnapMatch.groupValues[2]
             return when (language) {
-                AppLanguage.EN -> "Full Vehicle NCD Snapshot ($cnt parameters, SHA:$sha)"
+                AppLanguage.EN, AppLanguage.DE -> "Full Vehicle NCD Snapshot ($cnt parameters, SHA:$sha)"
                 AppLanguage.AZ -> "Tam Avtomobil NCD Ehtiyat Nüsxəsi ($cnt parametr, SHA:$sha)"
                 AppLanguage.RU -> "Полный снимок авто NCD ($cnt параметров, SHA:$sha)"
                 AppLanguage.TR -> text
@@ -49,7 +49,7 @@ object GlobalTextLocalizer {
             val ecus = kmReadMatch.groupValues[1]
             val diff = kmReadMatch.groupValues[2]
             return when (language) {
-                AppLanguage.EN -> "Mileage read from $ecus ECUs (max delta: $diff km)."
+                AppLanguage.EN, AppLanguage.DE -> "Mileage read from $ecus ECUs (max delta: $diff km)."
                 AppLanguage.AZ -> "$ecus ECU-dan yürüş oxundu (maks fərq: $diff km)."
                 AppLanguage.RU -> "Пробег считан с $ecus ЭБУ (макс. разница: $diff км)."
                 AppLanguage.TR -> text
@@ -71,7 +71,7 @@ object GlobalTextLocalizer {
         // 3. Phrase-based deterministic translation for compound strings
         var result = text
         val replacements = when (language) {
-            AppLanguage.EN -> phrasesEn
+            AppLanguage.EN, AppLanguage.DE -> phrasesEn
             AppLanguage.AZ -> phrasesAz
             AppLanguage.RU -> phrasesRu
             AppLanguage.TR -> emptyList()

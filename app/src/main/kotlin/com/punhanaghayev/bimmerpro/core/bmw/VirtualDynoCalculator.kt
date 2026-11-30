@@ -35,6 +35,17 @@ object VirtualDynoCalculator {
         BmwChassis.I01 -> 1365
         BmwChassis.I12 -> 1560
         BmwChassis.I20 -> 2510
+        BmwChassis.G26 -> 2050
+        BmwChassis.G80, BmwChassis.G81, BmwChassis.G82 -> 1780
+        BmwChassis.G09 -> 2710
+        BmwChassis.F70, BmwChassis.F74 -> 1510
+        BmwChassis.U10, BmwChassis.U25 -> 1760
+        BmwChassis.R56 -> 1215
+        BmwChassis.F55, BmwChassis.F56 -> 1310
+        BmwChassis.F60 -> 1580
+        BmwChassis.J29 -> 1495
+        BmwChassis.K50, BmwChassis.K51, BmwChassis.K80 -> 249
+        BmwChassis.K67 -> 197
     }
 
     fun calculateSample(

@@ -95,7 +95,7 @@ fun AmbientLightingStudioDialog(
         title = {
             Text(
                 text = when (lang) {
-                    AppLanguage.EN -> "6-Zone RGB Ambient Lighting Studio"
+                    AppLanguage.EN, AppLanguage.DE -> "6-Zone RGB Ambient Lighting Studio"
                     AppLanguage.AZ -> "6-Zonalı RGB Ambiyans İşıqlandırma Studiyası"
                     AppLanguage.RU -> "Студия RGB-подсветки салона (6 зон)"
                     AppLanguage.TR -> "6-Bölgeli RGB Ambiyans Aydınlatma Stüdyosu"
@@ -220,7 +220,7 @@ fun AmbientLightingStudioDialog(
             ) {
                 Text(
                     when (lang) {
-                        AppLanguage.EN -> "Write RGB (UDS 0x2E)"
+                        AppLanguage.EN, AppLanguage.DE -> "Write RGB (UDS 0x2E)"
                         AppLanguage.AZ -> "RGB Yaz (UDS 0x2E)"
                         AppLanguage.RU -> "Записать RGB (UDS 0x2E)"
                         AppLanguage.TR -> "RGB Yaz (UDS 0x2E)"
@@ -259,7 +259,7 @@ fun AngelEyesBrightnessStudioDialog(
         title = {
             Text(
                 text = when (lang) {
-                    AppLanguage.EN -> "Angel Eyes Brightness Studio"
+                    AppLanguage.EN, AppLanguage.DE -> "Angel Eyes Brightness Studio"
                     AppLanguage.AZ -> "Angel Eyes Parlaqlıq Studiyası"
                     AppLanguage.RU -> "Яркость Angel Eyes (Штатный PWM)"
                     AppLanguage.TR -> "Angel Eyes Parlaklık Stüdyosu"
@@ -331,7 +331,7 @@ fun VimUnlockWizardDialog(
         title = {
             Text(
                 text = when (lang) {
-                    AppLanguage.EN -> "Video in Motion (VIM) Unlock Wizard"
+                    AppLanguage.EN, AppLanguage.DE -> "Video in Motion (VIM) Unlock Wizard"
                     AppLanguage.AZ -> "Hərəkətdə Video (VIM) Sihirbazı"
                     AppLanguage.RU -> "Мастер разблокировки Video in Motion"
                     AppLanguage.TR -> "Video in Motion (VIM) Açma Sihirbazı"
@@ -354,7 +354,7 @@ fun VimUnlockWizardDialog(
                     1 -> {
                         Text(
                             text = when (lang) {
-                                AppLanguage.EN -> "Step 1: Code HU_NBT / HU_MGU (0x63) with SPEEDLOCK_FREISCHALTMENU = aktiv (0x01) and SPEEDLOCK_X_KMH_MAX = 0xFF."
+                                AppLanguage.EN, AppLanguage.DE -> "Step 1: Code HU_NBT / HU_MGU (0x63) with SPEEDLOCK_FREISCHALTMENU = aktiv (0x01) and SPEEDLOCK_X_KMH_MAX = 0xFF."
                                 AppLanguage.AZ -> "Addım 1: HU_NBT / HU_MGU (0x63) moduluna SPEEDLOCK_FREISCHALTMENU = aktiv (0x01) və SPEEDLOCK_X_KMH_MAX = 0xFF yazılır."
                                 AppLanguage.RU -> "Шаг 1: Запись SPEEDLOCK_FREISCHALTMENU = aktiv (0x01) и SPEEDLOCK_X_KMH_MAX = 0xFF в HU_NBT / HU_MGU (0x63)."
                                 AppLanguage.TR -> "Adım 1: HU_NBT / HU_MGU (0x63) ünitesine SPEEDLOCK_FREISCHALTMENU = aktiv (0x01) ve SPEEDLOCK_X_KMH_MAX = 0xFF yazılır."
@@ -376,7 +376,7 @@ fun VimUnlockWizardDialog(
                     2 -> {
                         Text(
                             text = when (lang) {
-                                AppLanguage.EN -> "Step 2 (Inside Car): Wait for iDrive reboot. Hold the iDrive controller UP (forward) and press: MEDIA -> MENU -> MEDIA."
+                                AppLanguage.EN, AppLanguage.DE -> "Step 2 (Inside Car): Wait for iDrive reboot. Hold the iDrive controller UP (forward) and press: MEDIA -> MENU -> MEDIA."
                                 AppLanguage.AZ -> "Addım 2 (Avtomobildə): iDrive yenidən başladıqdan sonra iDrive düyməsini YUXARI (irəli) saxlayıb ardıcıl basın: MEDIA -> MENU -> MEDIA."
                                 AppLanguage.RU -> "Шаг 2 (В авто): Дождитесь перезагрузки iDrive. Удерживая шайбу iDrive ВВЕРХ, нажмите: MEDIA -> MENU -> MEDIA."
                                 AppLanguage.TR -> "Adım 2 (Araç İçinde): iDrive yeniden başladıktan sonra iDrive kolunu YUKARI (ileri) tutarak sırayla basın: MEDIA -> MENU -> MEDIA."
@@ -401,7 +401,7 @@ fun VimUnlockWizardDialog(
                     else -> {
                         Text(
                             text = when (lang) {
-                                AppLanguage.EN -> "Step 3: On the hidden iDrive Speedlock screen, select 'Deactivate Speedlock' and press OK. Video in Motion is now active!"
+                                AppLanguage.EN, AppLanguage.DE -> "Step 3: On the hidden iDrive Speedlock screen, select 'Deactivate Speedlock' and press OK. Video in Motion is now active!"
                                 AppLanguage.AZ -> "Addım 3: Açılan gizli iDrive Speedlock ekranında 'Deactivate Speedlock' seçin və OK basın. Hərəkətdə Video artıq aktivdir!"
                                 AppLanguage.RU -> "Шаг 3: В скрытом меню Speedlock выберите 'Deactivate Speedlock' и нажмите OK. Видео в движении активировано!"
                                 AppLanguage.TR -> "Adım 3: Açılan gizli iDrive Speedlock ekranında 'Deactivate Speedlock' seçeneğini onaylayın. Hareket Halinde Video artık aktif!"
