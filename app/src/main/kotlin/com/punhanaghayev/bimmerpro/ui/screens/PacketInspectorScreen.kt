@@ -55,9 +55,12 @@ fun PacketInspectorScreen(
 ) {
     val strings = LocalAppStrings.current
     val theme = LocalThemeStyle.current
+    val context = androidx.compose.ui.platform.LocalContext.current
     var targetEcuAddr by remember { mutableIntStateOf(0x12) }
     var hexCommand by remember { mutableStateOf("22 F1 90") }
     var lastManualResponse by remember { mutableStateOf<String?>(null) }
+    var logFilter by remember { mutableStateOf("ALL") }
+    var copiedNotice by remember { mutableStateOf(false) }
     val ecuTargets = remember {
         listOf(
             0x10 to "ZGW/BDC (0x10)",
@@ -180,33 +183,85 @@ fun PacketInspectorScreen(
 
         if (protocolLogs.isNotEmpty()) {
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = onExportTrace,
-                        modifier = Modifier.weight(1f).height(38.dp),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
+                val copyLabel = when (strings.language) {
+                    AppLanguage.EN -> if (copiedNotice) "Copied!" else "Copy Raw Hex Log"
+                    AppLanguage.AZ -> if (copiedNotice) "Kopyalandı!" else "Ham Hex Logu Kopyala"
+                    AppLanguage.RU -> if (copiedNotice) "Скопировано!" else "Копировать Hex лог"
+                    AppLanguage.TR -> if (copiedNotice) "Kopyalandı!" else "Ham Hex Logu Kopyala"
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(strings.traceExportBtn, color = StatusGreen, fontSize = 12.sp, maxLines = 1, softWrap = false)
+                        OutlinedButton(
+                            onClick = onExportTrace,
+                            modifier = Modifier.weight(1f).height(38.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                        ) {
+                            Text(strings.traceExportBtn, color = StatusGreen, fontSize = 11.sp, maxLines = 1, softWrap = false)
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                val raw = protocolLogs.joinToString("\n") {
+                                    "[${it.timestamp}] [${it.direction}] 0x%02X | ${it.rawHex} | ${it.summary}".format(it.ecuAddress)
+                                }
+                                val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                cm.setPrimaryClip(android.content.ClipData.newPlainText("BMW Hex Log", raw))
+                                copiedNotice = true
+                            },
+                            modifier = Modifier.weight(1f).height(38.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                        ) {
+                            Text(copyLabel, color = theme.primaryBright, fontSize = 11.sp, maxLines = 1, softWrap = false)
+                        }
+                        OutlinedButton(
+                            onClick = onClearLogs,
+                            modifier = Modifier.height(38.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
+                        ) {
+                            Text(strings.clearBtn, color = StatusRed, fontSize = 11.sp, maxLines = 1, softWrap = false)
+                        }
                     }
-                    OutlinedButton(
-                        onClick = onClearLogs,
-                        modifier = Modifier.weight(1f).height(38.dp),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
+
+                    // Live Direction Filter (ALL / TX / RX / ERR)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text(strings.clearBtn, color = theme.primaryBright, fontSize = 12.sp, maxLines = 1, softWrap = false)
+                        listOf("ALL" to "All (${protocolLogs.size})", "TX" to "TX", "RX" to "RX", "ERR" to "ERR").forEach { (key, lbl) ->
+                            val active = logFilter == key
+                            OutlinedButton(
+                                onClick = { logFilter = key },
+                                modifier = Modifier.weight(1f).height(30.dp),
+                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = lbl,
+                                    color = if (active) theme.primaryBright else theme.textSecondary,
+                                    fontSize = 10.sp,
+                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                                    maxLines = 1
+                                )
+                            }
+                        }
                     }
                 }
             }
         }
 
-        if (protocolLogs.isEmpty()) {
+        val filteredLogs = when (logFilter) {
+            "TX" -> protocolLogs.filter { it.direction.equals("TX", ignoreCase = true) }
+            "RX" -> protocolLogs.filter { it.direction.equals("RX", ignoreCase = true) }
+            "ERR" -> protocolLogs.filter { it.isError }
+            else -> protocolLogs
+        }
+
+        if (filteredLogs.isEmpty()) {
             item {
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = theme.card),
-                    border = BorderStroke(1.dp, theme.outline),
+                    colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+                    border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     Text(
@@ -218,7 +273,7 @@ fun PacketInspectorScreen(
                 }
             }
         } else {
-            items(protocolLogs) { entry ->
+            items(filteredLogs) { entry ->
                 val dirColor = when {
                     entry.isError -> StatusRed
                     entry.direction == "TX" -> theme.primaryBright

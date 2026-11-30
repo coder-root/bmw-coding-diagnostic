@@ -828,8 +828,6 @@ fun MainNavigation(
                                     layoutStyle = it
                                     com.punhanaghayev.bimmerpro.ui.theme.UiLayoutStorage.save(context, it)
                                 },
-                                protocolLogs = protocolLogs,
-                                onOpenLiveTerminal = { activeOverlay = OverlayRoute.PACKET_INSPECTOR },
                                 isPhysicalSafeMode = session.isPhysicalSafeMode,
                                 isPhysicalWriteUnlocked = session.isPhysicalWriteUnlocked,
                                 isSimulatorActive = session.selectedAdapter.isSimulator || !isConnected,

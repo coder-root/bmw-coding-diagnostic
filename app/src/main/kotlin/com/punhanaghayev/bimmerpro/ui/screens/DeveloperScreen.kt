@@ -75,8 +75,6 @@ fun DeveloperScreen(
     currentTheme: AppThemeStyle,
     currentLayoutStyle: com.punhanaghayev.bimmerpro.ui.theme.UiLayoutStyle = com.punhanaghayev.bimmerpro.ui.theme.UiLayoutStyle.FRAMED,
     onSelectLayoutStyle: (com.punhanaghayev.bimmerpro.ui.theme.UiLayoutStyle) -> Unit = {},
-    protocolLogs: List<com.punhanaghayev.bimmerpro.core.protocol.ProtocolLogEntry> = emptyList(),
-    onOpenLiveTerminal: () -> Unit = {},
     isPhysicalSafeMode: Boolean,
     isPhysicalWriteUnlocked: Boolean,
     isSimulatorActive: Boolean = true,
@@ -304,96 +302,6 @@ fun DeveloperScreen(
                             )
                         }
                     }
-                }
-            }
-        }
-
-        // Live OBD / CAN Terminal & Connection Diagnostics Console
-        item {
-            val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
-            var copiedNotice by remember { mutableStateOf(false) }
-            val termTitle = when (strings.language) {
-                AppLanguage.EN -> "Live OBD / CAN Terminal & AT Console"
-                AppLanguage.AZ -> "Canlı OBD / CAN Terminalı & AT Konsolu"
-                AppLanguage.RU -> "Живой терминал OBD / CAN и консоль AT"
-                AppLanguage.TR -> "Canlı OBD / CAN Terminali & AT Konsolu"
-            }
-            val termEmpty = when (strings.language) {
-                AppLanguage.EN -> "No AT/CAN/UDS traffic captured yet. Connect to a vehicle or simulator to stream live hex frames."
-                AppLanguage.AZ -> "Hələlik AT/CAN/UDS trafiki qeydə alınmayıb. Canlı hex paketləri görmək üçün qoşulun."
-                AppLanguage.RU -> "Трафик AT/CAN/UDS пока не зафиксирован. Подключитесь к авто для просмотра hex-кадров."
-                AppLanguage.TR -> "Henüz AT/CAN/UDS trafiği yakalanmadı. Canlı hex paketleri için araca veya simülatöre bağlanın."
-            }
-            val copyLabel = when (strings.language) {
-                AppLanguage.EN -> if (copiedNotice) "Copied!" else "Copy Raw Hex Log"
-                AppLanguage.AZ -> if (copiedNotice) "Kopyalandı!" else "Ham Hex Logu Kopyala"
-                AppLanguage.RU -> if (copiedNotice) "Скопировано!" else "Копировать Hex лог"
-                AppLanguage.TR -> if (copiedNotice) "Kopyalandı!" else "Ham Hex Logu Kopyala"
-            }
-            val openConsoleLabel = when (strings.language) {
-                AppLanguage.EN -> "Open Full Packet Inspector (${protocolLogs.size})"
-                AppLanguage.AZ -> "Tam Paket İnspektorunu Aç (${protocolLogs.size})"
-                AppLanguage.RU -> "Открыть инспектор пакетов (${protocolLogs.size})"
-                AppLanguage.TR -> "Tam Paket Konsolunu Aç (${protocolLogs.size})"
-            }
-            com.punhanaghayev.bimmerpro.ui.components.BmwSectionSurface {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(Icons.Default.Code, contentDescription = null, tint = theme.primaryBright, modifier = Modifier.size(18.dp))
-                        Text(termTitle, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    }
-                }
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xFF0A0F18))
-                        .padding(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
-                ) {
-                    if (protocolLogs.isEmpty()) {
-                        Text(termEmpty, color = Color(0xFF94A3B8), fontSize = 10.sp)
-                    } else {
-                        protocolLogs.takeLast(6).forEach { entry ->
-                            val dirColor = when {
-                                entry.isError -> Color(0xFFF87171)
-                                entry.direction.equals("TX", ignoreCase = true) -> Color(0xFF38BDF8)
-                                entry.direction.equals("RX", ignoreCase = true) -> Color(0xFF4ADE80)
-                                else -> Color(0xFFFBBF24)
-                            }
-                            Text(
-                                text = "[${entry.direction}] 0x%02X ${entry.rawHex}  ${entry.summary}".format(entry.ecuAddress),
-                                color = dirColor,
-                                fontSize = 10.sp,
-                                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BmwOutlinedButton(
-                        text = copyLabel,
-                        onClick = {
-                            val raw = protocolLogs.joinToString("\n") {
-                                "[${it.timestamp}] [${it.direction}] 0x%02X | ${it.rawHex} | ${it.summary}".format(it.ecuAddress)
-                            }
-                            clipboard.setText(androidx.compose.ui.text.AnnotatedString(raw))
-                            copiedNotice = true
-                        },
-                        enabled = protocolLogs.isNotEmpty(),
-                        modifier = Modifier.weight(1f)
-                    )
-                    BmwOutlinedButton(
-                        text = openConsoleLabel,
-                        onClick = onOpenLiveTerminal,
-                        modifier = Modifier.weight(1f)
-                    )
                 }
             }
         }
