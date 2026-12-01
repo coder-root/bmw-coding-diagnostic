@@ -286,10 +286,20 @@ class BimmerViewModel(
     fun executeServiceRoutine(routine: ServiceRoutine, optionByte: Byte = 0x01) {
         viewModelScope.launch {
             repository.executeServiceRoutine(routine, optionByte)
+            val lang = appLanguage.value
+            val strings = AppLocalization.stringsFor(lang)
             val svcRes = repository.session.value.lastServiceResult
+            val rTitle = routine.localizedTitle(strings)
             val msg = when {
-                svcRes != null -> "${svcRes.title}: ${svcRes.message}"
-                else -> repository.session.value.lastOperationMessage ?: "${routine.targetEcu} routine executed."
+                svcRes != null && svcRes.success -> when (lang) {
+                    AppLanguage.EN -> "$rTitle: Executed successfully on ${routine.targetEcu}."
+                    AppLanguage.DE -> "$rTitle: Erfolgreich auf ${routine.targetEcu} ausgeführt."
+                    AppLanguage.AZ -> "$rTitle: ${routine.targetEcu} üzərində uğurla icra edildi."
+                    AppLanguage.RU -> "$rTitle: Успешно выполнено на ${routine.targetEcu}."
+                    AppLanguage.TR -> "$rTitle: ${routine.targetEcu} üzerinde başarıyla çalıştırıldı."
+                }
+                svcRes != null -> "$rTitle: ${com.punhanaghayev.bimmerpro.core.i18n.GlobalTextLocalizer.localize(svcRes.message, lang)}"
+                else -> repository.session.value.lastOperationMessage ?: "$rTitle (${routine.targetEcu})"
             }
             _uiEvents.emit(UiEvent.Snackbar(msg))
         }

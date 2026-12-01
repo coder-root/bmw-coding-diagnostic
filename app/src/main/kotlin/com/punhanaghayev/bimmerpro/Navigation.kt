@@ -399,11 +399,19 @@ fun MainNavigation(
                                     BmwRoundelLogo(size = 28.dp)
                                     Spacer(Modifier.width(10.dp))
                                     Column {
-                                        Text("BMW Expert PRO", fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+                                        Text("BMW Expert PRO", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, lineHeight = 17.sp)
+                                        Text(
+                                            text = "v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})",
+                                            color = StatusGreen,
+                                            fontSize = 9.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                                            lineHeight = 11.sp
+                                        )
                                         val sub = session.vehicleProfile?.let {
                                             "${it.chassis.code} • ${it.vin.takeLast(7)}"
                                         } ?: activeTab.label(strings)
-                                        Text(sub, color = theme.primaryBright, fontSize = 11.sp)
+                                        Text(sub, color = theme.primaryBright, fontSize = 10.sp, lineHeight = 12.sp)
                                     }
                                 }
                             },

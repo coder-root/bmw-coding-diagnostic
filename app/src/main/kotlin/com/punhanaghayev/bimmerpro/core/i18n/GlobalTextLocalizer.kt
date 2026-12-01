@@ -150,6 +150,16 @@ object GlobalTextLocalizer {
                 AppLanguage.TR -> text
             }
         }
+        Regex("""Başarısız: (.+)""").find(text)?.let { m ->
+            val reason = m.groupValues[1]
+            return when (language) {
+                AppLanguage.EN -> "Failed: $reason"
+                AppLanguage.DE -> "Fehlgeschlagen: $reason"
+                AppLanguage.AZ -> "Uğursuz: $reason"
+                AppLanguage.RU -> "Ошибка: $reason"
+                AppLanguage.TR -> text
+            }
+        }
         Regex("""(.+): (.+) üzerinde başarıyla çalıştırıldı\.""").find(text)?.let { m ->
             val titlePart = localize(m.groupValues[1], language)
             val ecuPart = m.groupValues[2]
@@ -604,6 +614,7 @@ object GlobalTextLocalizer {
         "Expert FDL parametresi yazıldı." to "Expert FDL parametri yazıldı.",
         "Önceki ECU kodlama yedeği geri yüklendi." to "Əvvəlki ECU kodlaşdırma ehtiyat nüsxəsi bərpa edildi.",
         "Tam ECU NCD Snapshot kaydedildi." to "Tam ECU NCD Snapshot yadda saxlanıldı.",
+        "Güvenlik Kalkanı (Salt-Okunur Mod): Fiziksel araçta doğrulanmamış yazma kilitlidir. Developer ekranından kilidi açabilir veya Trace logu alabilirsiniz." to "Təhlükəsizlik Qalxanı (Yalnız-Oxu Rejimi): Fiziki avtomobildə təsdiqlənməmiş yazma kilidlidir. Ayarlardan kilidi aça bilərsiniz.",
         "ZF8 EGS adaptasyonları sıfırlandı." to "ZF8 EGS adaptasiyaları sıfırlandı.",
         "iDrive servis geçmişi kaydı yazıldı." to "iDrive servis tarixçəsi qeydi yazıldı.",
         "Android Auto sensörleri güncellendi." to "Android Auto sensorları yeniləndi.",
@@ -701,6 +712,7 @@ object GlobalTextLocalizer {
         "Expert FDL parametresi yazıldı." to "Параметр Expert FDL записан.",
         "Önceki ECU kodlama yedeği geri yüklendi." to "Предыдущая резервная копия кодировки восстановлена.",
         "Tam ECU NCD Snapshot kaydedildi." to "Полный снимок ECU NCD сохранён.",
+        "Güvenlik Kalkanı (Salt-Okunur Mod): Fiziksel araçta doğrulanmamış yazma kilitlidir. Developer ekranından kilidi açabilir veya Trace logu alabilirsiniz." to "Щит безопасности (Только чтение): запись на физическом авто заблокирована. Разблокируйте в Настройках.",
         "ZF8 EGS adaptasyonları sıfırlandı." to "Адаптации АКПП ZF8 EGS сброшены.",
         "iDrive servis geçmişi kaydı yazıldı." to "Запись истории ТО iDrive сохранена.",
         "Android Auto sensörleri güncellendi." to "Датчики Android Auto обновлены.",
