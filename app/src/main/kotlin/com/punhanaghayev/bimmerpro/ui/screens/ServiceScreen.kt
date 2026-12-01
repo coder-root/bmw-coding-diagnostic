@@ -822,7 +822,7 @@ fun ServiceScreen(
             }
         }
 
-        items(filteredRoutines) { routine ->
+        if (selectedServiceTab == 0) items(filteredRoutines) { routine ->
             Card(
                 colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
                 border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),

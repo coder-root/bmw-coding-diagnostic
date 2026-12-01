@@ -20,8 +20,8 @@ android {
     applicationId = "com.punhanaghayev.bimmerpro"
     minSdk = 26
     targetSdk = 36
-    versionCode = 57
-    versionName = "9.4.0"
+    versionCode = 58
+    versionName = "9.4.1"
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 

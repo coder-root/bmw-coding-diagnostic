@@ -957,8 +957,12 @@ fun DiagnosticsScreen(
         }
 
         items(session.ecus, key = { it.address }) { ecu ->
+            val ecuDtcs = remember(session.dtcs, ecu.address) {
+                session.dtcs.filter { it.ecuAddress == ecu.address }
+            }
             ExpandableEcuCard(
                 ecu = ecu,
+                ecuDtcs = ecuDtcs,
                 onClearDtc = { onClearEcuDtcs(ecu.address, ecu.shortName) },
                 onResetEcu = { onSendEcuReset(ecu.address, ecu.shortName, 0x01) }
             )
@@ -995,6 +999,7 @@ fun DiagnosticsScreen(
 @Composable
 private fun ExpandableEcuCard(
     ecu: EcuModule,
+    ecuDtcs: List<DtcFault> = emptyList(),
     onClearDtc: () -> Unit,
     onResetEcu: () -> Unit
 ) {
@@ -1057,6 +1062,46 @@ private fun ExpandableEcuCard(
                             fontSize = 10.sp,
                             fontFamily = FontFamily.Monospace
                         )
+                    }
+                    if (ecuDtcs.isNotEmpty()) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(theme.cardElevated)
+                                .padding(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            ecuDtcs.forEach { d ->
+                                val dColor = when (d.severity) {
+                                    DtcSeverity.CRITICAL -> StatusRed
+                                    DtcSeverity.WARNING -> StatusAmber
+                                    DtcSeverity.INFO -> theme.primaryBright
+                                    DtcSeverity.SHADOW -> theme.textSecondary
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = d.code,
+                                        color = dColor,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = FontFamily.Monospace,
+                                        fontSize = 11.sp
+                                    )
+                                    Text(
+                                        text = "• ${GlobalTextLocalizer.localize(d.localizedTitle(strings), strings.language)}",
+                                        color = theme.textPrimary,
+                                        fontSize = 11.sp,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
+                        }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(

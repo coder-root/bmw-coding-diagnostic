@@ -886,7 +886,7 @@ class BimmerRepository(
                         softwareVersion = swVersion,
                         cafdId = svk?.cafd ?: ecu.cafdId,
                         reportedMileageKm = ecuKm ?: ecu.reportedMileageKm,
-                        activeDtcCount = parsed.count { it.status == com.punhanaghayev.bimmerpro.core.bmw.DtcStatus.ACTIVE },
+                        activeDtcCount = parsed.count { it.severity != com.punhanaghayev.bimmerpro.core.bmw.DtcSeverity.SHADOW },
                         shadowDtcCount = parsed.count { it.severity == com.punhanaghayev.bimmerpro.core.bmw.DtcSeverity.SHADOW },
                         variantName = svk?.resolvedVariant ?: EcuVariantResolver.resolveVariant(ecu.address, chassis, swVersion),
                         svkSummary = svk?.summaryText()
@@ -1916,7 +1916,7 @@ class BimmerRepository(
             val pidMap = resolvedDefs.associateBy { it.id }
             val activeDefs = filteredCurrent.mapNotNull { ch -> pidMap[ch.id] }
             if (activeDefs.isNotEmpty()) {
-                val batchSize = 4
+                val batchSize = 6
                 val batchCount = ((activeDefs.size + batchSize - 1) / batchSize).coerceAtLeast(1)
                 val startIdx = (telemetryTick % batchCount) * batchSize
                 val batch = activeDefs.drop(startIdx).take(batchSize)
@@ -1932,7 +1932,7 @@ class BimmerRepository(
                         val obdPid = PhysicalUdsParser.obdMode01PidFor(def.id)
                         if (obdPid != null) {
                             val obdResp = runCatching {
-                                udsClient.sendUds(def.ecuAddress, byteArrayOf(0x01, obdPid.toByte()), "OBD 0x01 Live ${def.id}")
+                                udsClient.sendUds(EcuAddress.DME_DDE, byteArrayOf(0x01, obdPid.toByte()), "OBD 0x01 Live ${def.id}")
                             }.getOrNull() as? UdsResponse.Positive
                             if (obdResp != null && obdResp.serviceId == 0x01) {
                                 parsed = PhysicalUdsParser.parseObdMode01Response(def.id, obdResp.payload)
@@ -1960,7 +1960,13 @@ class BimmerRepository(
                 }
                 prevTelemetrySpeedKmh = speedNow
                 prevTelemetryTimestampMs = nowMs
-                _session.update { it.copy(liveChannels = updated) }
+                val liveBatt = polledValues["batt"]
+                _session.update { st ->
+                    st.copy(
+                        liveChannels = updated,
+                        vehicleProfile = if (liveBatt != null) st.vehicleProfile?.copy(batteryVoltage = liveBatt) else st.vehicleProfile
+                    )
+                }
             }
             return
         }

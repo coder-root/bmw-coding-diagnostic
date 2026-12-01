@@ -172,21 +172,24 @@ fun LiveOscilloscopeCard(
                     drawLine(gridColor, Offset(x, 0f), Offset(x, h), strokeWidth = 1f)
                 }
 
-                // Draw each channel normalized to its min..max
+                // Draw each channel normalized to its min..max with vertical margin so 0-baseline lines stay visible
+                val padY = 6.dp.toPx()
+                val usableH = (h - padY * 2f).coerceAtLeast(1f)
                 active.forEachIndexed { idx, ch ->
                     val pts = ch.history
-                    if (pts.size < 2) return@forEachIndexed
+                    if (pts.isEmpty()) return@forEachIndexed
                     val minV = ch.minExpected.coerceAtMost(pts.minOrNull()?.toDouble() ?: 0.0)
                     val maxV = ch.maxExpected.coerceAtLeast(pts.maxOrNull()?.toDouble() ?: 1.0)
                     val span = (maxV - minV).coerceAtLeast(0.01)
                     val path = Path()
-                    pts.forEachIndexed { pIdx, v ->
-                        val x = w * pIdx / (pts.size - 1).coerceAtLeast(1)
+                    val renderPts = if (pts.size == 1) listOf(pts[0], pts[0]) else pts
+                    renderPts.forEachIndexed { pIdx, v ->
+                        val x = w * pIdx / (renderPts.size - 1).coerceAtLeast(1)
                         val norm = ((v.toDouble() - minV) / span).toFloat().coerceIn(0f, 1f)
-                        val y = h - (norm * h)
+                        val y = (h - padY) - (norm * usableH)
                         if (pIdx == 0) path.moveTo(x, y) else path.lineTo(x, y)
                     }
-                    drawPath(path, color = palette[idx % palette.size], style = Stroke(width = 2.4f))
+                    drawPath(path, color = palette[idx % palette.size], style = Stroke(width = 3.2f))
                 }
 
                 // Vertical cursor line
