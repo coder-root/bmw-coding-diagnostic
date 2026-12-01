@@ -707,6 +707,7 @@ fun MainNavigation(
                                 viewModel.connect(adapter, "", null, session.connectionPurpose)
                             },
                             onRemoveSavedVehicle = viewModel::removeSavedVehicle,
+                            onReloadSavedVehicles = viewModel::reloadSavedVehicles,
                             onBack = { activeOverlay = null }
                         )
 

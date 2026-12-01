@@ -48,6 +48,7 @@ fun SavedVehiclesScreen(
     savedVehicles: List<SavedVehicleRecord>,
     onConnectSaved: (AdapterType) -> Unit,
     onRemoveSavedVehicle: (String) -> Unit,
+    onReloadSavedVehicles: () -> Unit = {},
     onBack: () -> Unit
 ) {
     val strings = LocalAppStrings.current
@@ -104,7 +105,10 @@ fun SavedVehiclesScreen(
                         uri = uri
                     )
                     vaultStatus = res.fold(
-                        onSuccess = { s -> "✓ Imported ${s.vehicleCount} vehicles & ${s.rawPrefsCount} prefs (v${s.appVersion})" },
+                        onSuccess = { s ->
+                            onReloadSavedVehicles()
+                            "✓ Imported ${s.vehicleCount} vehicles & ${s.rawPrefsCount} prefs (v${s.appVersion})"
+                        },
                         onFailure = { err -> "✗ Import error: ${err.message}" }
                     )
                 }

@@ -402,8 +402,19 @@ data class LiveSensorChannel(
     val maxExpected: Double,
     val history: List<Float>
 ) {
+    fun localizedUnit(strings: com.punhanaghayev.bimmerpro.core.i18n.AppStrings): String = when (unit) {
+        "adet" -> when (strings.language) {
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "cnt"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Stk"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "ədəd"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "шт"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "adet"
+        }
+        else -> unit
+    }
+
     fun localizedName(strings: com.punhanaghayev.bimmerpro.core.i18n.AppStrings): String = when (strings.language) {
-        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> when (id) {
+        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> when (id) {
             "rpm" -> "Engine Speed"
             "speed" -> "Vehicle Speed"
             "boost", "boost_press" -> "Turbo Boost Pressure"
@@ -438,6 +449,43 @@ data class LiveSensorChannel(
             "hpfp_target" -> "HPFP Target Pressure"
             "hpfp_actual" -> "HPFP Actual Pressure"
             "misfire_total" -> "Total Misfire Counter"
+            else -> name
+        }
+        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> when (id) {
+            "rpm" -> "Motordrehzahl"
+            "speed" -> "Fahrzeuggeschwindigkeit"
+            "boost", "boost_press" -> "Turboladedruck"
+            "coolant" -> "Kühlmitteltemperatur"
+            "oil_temp" -> "Motoröltemperatur"
+            "iat" -> "Ansauglufttemperatur (IAT)"
+            "rail" -> "Kraftstoff-Raildruck"
+            "load" -> "Motorlast"
+            "throttle" -> "Drosselklappenstellung"
+            "batt" -> "Batterie- / Generatorspannung"
+            "trans_temp" -> "ZF8 Getriebeöltemperatur"
+            "dpf_diff" -> "DPF Differenzdruck"
+            "dpf_soot" -> "DPF Rußmasse"
+            "dpf_regen_km" -> "Strecke seit letzter Reg."
+            "inj_1" -> "Injektor 1 Abweichung"
+            "inj_2" -> "Injektor 2 Abweichung"
+            "inj_3" -> "Injektor 3 Abweichung"
+            "inj_4" -> "Injektor 4 Abweichung"
+            "turbo_target" -> "Soll-Ladedruck"
+            "alt_load" -> "Generatorauslastung"
+            "timing_corr" -> "Zündwinkelkorrektur (Zyl. 1)"
+            "timing_corr_2" -> "Zündwinkelkorrektur (Zyl. 2)"
+            "timing_corr_3" -> "Zündwinkelkorrektur (Zyl. 3)"
+            "timing_corr_4" -> "Zündwinkelkorrektur (Zyl. 4)"
+            "timing_corr_5" -> "Zündwinkelkorrektur (Zyl. 5)"
+            "timing_corr_6" -> "Zündwinkelkorrektur (Zyl. 6)"
+            "ltft" -> "Langzeit-Gemischanpassung (LTFT)"
+            "stft" -> "Kurzzeit-Gemischanpassung (STFT)"
+            "lambda_afr" -> "Luft-Kraftstoff-Verhältnis (Lambda)"
+            "vanos_in_target" -> "VANOS Einlass Soll-Winkel"
+            "vanos_in" -> "VANOS Einlass Ist-Winkel"
+            "hpfp_target" -> "HPFP Soll-Druck"
+            "hpfp_actual" -> "HPFP Ist-Druck"
+            "misfire_total" -> "Zündaussetzer-Zähler"
             else -> name
         }
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> when (id) {

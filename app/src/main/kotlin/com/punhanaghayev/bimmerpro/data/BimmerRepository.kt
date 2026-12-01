@@ -2314,6 +2314,11 @@ class BimmerRepository(
         _session.update { it.copy(savedVehicles = updated) }
     }
 
+    fun reloadSavedVehicles() {
+        val reloaded = garageHistoryStorage?.loadVehicles() ?: return
+        _session.update { it.copy(savedVehicles = reloaded) }
+    }
+
     fun exportBackupsJson(cacheDir: File): File {
         val reportsDir = File(cacheDir, "reports").apply { mkdirs() }
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())

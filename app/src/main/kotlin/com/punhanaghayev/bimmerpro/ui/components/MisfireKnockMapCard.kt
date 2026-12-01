@@ -81,12 +81,19 @@ fun MisfireKnockMapCard(
     val hasAlert = cylData.any { it.second > 0 || abs(it.third) >= 3.0 }
     val accent = if (hasAlert) StatusAmber else StatusGreen
 
-    val title = when (lang) {
-        AppLanguage.EN -> "Per-Cylinder Misfire & Knock Map ($cylCount-Cyl)"
-        AppLanguage.DE -> "Zylinder-Zündaussetzer & Klopf-Karte ($cylCount-Zyl.)"
-        AppLanguage.AZ -> "Silindr Üzrə Misfire & Detonasiya Xəritəsi ($cylCount-Sil.)"
-        AppLanguage.RU -> "Карта пропусков и детонации по цилиндрам ($cylCount-ц.)"
-        AppLanguage.TR -> "Silindir Bazlı Misfire & Vuruntu Haritası ($cylCount Sil.)"
+    val titleMain = when (lang) {
+        AppLanguage.EN -> "Per-Cylinder Misfire"
+        AppLanguage.DE -> "Zylinder-Zündaussetzer"
+        AppLanguage.AZ -> "Silindr Üzrə Misfire"
+        AppLanguage.RU -> "Пропуски по цилиндрам"
+        AppLanguage.TR -> "Silindir Bazlı Misfire"
+    }
+    val titleSub = when (lang) {
+        AppLanguage.EN -> "Knock MAP ($cylCount-Cyl)"
+        AppLanguage.DE -> "Klopf-Karte ($cylCount-Zyl.)"
+        AppLanguage.AZ -> "Detonasiya Xəritəsi ($cylCount-Sil.)"
+        AppLanguage.RU -> "Карта детонации ($cylCount-ц.)"
+        AppLanguage.TR -> "Vuruntu Haritası ($cylCount Sil.)"
     }
     val showLabel = when (lang) {
         AppLanguage.EN -> "Show"; AppLanguage.DE -> "Anzeigen"; AppLanguage.AZ -> "Göstər"; AppLanguage.RU -> "Показать"; AppLanguage.TR -> "Göster"
@@ -114,7 +121,10 @@ fun MisfireKnockMapCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Icon(Icons.Default.Whatshot, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
-                    Text(title, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text(titleMain, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text(titleSub, color = accent, fontWeight = FontWeight.SemiBold, fontSize = 11.sp)
+                    }
                 }
                 Row(
                     modifier = Modifier

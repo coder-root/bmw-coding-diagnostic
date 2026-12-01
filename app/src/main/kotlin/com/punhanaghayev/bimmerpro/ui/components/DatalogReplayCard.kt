@@ -101,11 +101,19 @@ fun DatalogReplayCard(
         }
     }
 
-    val title = when (strings.language) {
-        AppLanguage.EN, AppLanguage.DE -> "CSV Datalog Replay & Timeline Analyzer"
-        AppLanguage.AZ -> "CSV Datalog Oynadıcı & Zaman Analizi"
-        AppLanguage.RU -> "Воспроизведение CSV лога и анализ"
-        AppLanguage.TR -> "CSV Datalog Oynatıcı & Arıza Anı Analizi"
+    val titleMain = when (strings.language) {
+        AppLanguage.EN -> "CSV Datalog Replay"
+        AppLanguage.DE -> "CSV Datalog-Wiedergabe"
+        AppLanguage.AZ -> "CSV Datalog Oynadıcı"
+        AppLanguage.RU -> "Воспроизведение CSV лога"
+        AppLanguage.TR -> "CSV Datalog Oynatıcı"
+    }
+    val titleSub = when (strings.language) {
+        AppLanguage.EN -> "Timeline Analyzer"
+        AppLanguage.DE -> "Zeitachsen-Analyse"
+        AppLanguage.AZ -> "Zaman Analizi"
+        AppLanguage.RU -> "Анализ временной шкалы"
+        AppLanguage.TR -> "Arıza Anı Analizi"
     }
     val sub = when (strings.language) {
         AppLanguage.EN, AppLanguage.DE -> loadedFileName ?: "Load CSV log or capture current live buffer"
@@ -149,8 +157,9 @@ fun DatalogReplayCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                Text(sub, color = theme.primaryBright, fontSize = 11.sp)
+                Text(titleMain, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text(titleSub, color = theme.primaryBright, fontWeight = FontWeight.SemiBold, fontSize = 11.sp)
+                Text(sub, color = theme.textSecondary, fontSize = 11.sp)
             }
             Spacer(Modifier.width(6.dp))
             Row(

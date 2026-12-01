@@ -86,9 +86,10 @@ fun LiveOscilloscopeCard(
     }
 
     val mainTitle = when (strings.language) {
-        AppLanguage.EN, AppLanguage.DE -> "Multi-Channel Oscilloscope"
+        AppLanguage.EN -> "Multi-Channel Oscilloscope"
+        AppLanguage.DE -> "Mehrkanal-Oszilloskop"
         AppLanguage.AZ -> "Çoxkanallı Osiloskop"
-        AppLanguage.RU -> "ÐœÐ½Ð¾Ð³Ð¾ÐºÐ°Ð½Ð°Ð»ÑŒÐ½Ñ‹Ð¹ Ð¾ÑÑ†Ð¸Ð»Ð»Ð¾Ð³Ñ€Ð°Ñ„"
+        AppLanguage.RU -> "Многоканальный осциллограф"
         AppLanguage.TR -> "Çoklu Sensör Osiloskop Grafiği"
     }
     val subOverlayLabel = when (strings.language) {

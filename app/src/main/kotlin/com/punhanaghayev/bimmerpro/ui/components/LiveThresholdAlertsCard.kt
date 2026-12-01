@@ -111,11 +111,19 @@ fun LiveThresholdAlertsCard(
         }
     }
 
-    val title = when (strings.language) {
-        AppLanguage.EN, AppLanguage.DE -> "Live Threshold Alerts & Audio Guard"
-        AppLanguage.AZ -> "Canlı Sensor Həddi Alarmları & Səsli Xəbərdarlıq"
-        AppLanguage.RU -> "Оповещения по порогам датчиков (Звук/Экран)"
-        AppLanguage.TR -> "Canlı Sensör Alarmları & Sesli İkaz"
+    val titleMain = when (strings.language) {
+        AppLanguage.EN -> "Live Threshold Alerts"
+        AppLanguage.DE -> "Live-Schwellenwert-Alarme"
+        AppLanguage.AZ -> "Canlı Sensor Həddi Alarmları"
+        AppLanguage.RU -> "Пороговые оповещения"
+        AppLanguage.TR -> "Canlı Sensör Alarmları"
+    }
+    val titleSub = when (strings.language) {
+        AppLanguage.EN -> "Audio Guard"
+        AppLanguage.DE -> "Audio-Wächter"
+        AppLanguage.AZ -> "Səsli Xəbərdarlıq"
+        AppLanguage.RU -> "Звуковой контроль"
+        AppLanguage.TR -> "Sesli İkaz"
     }
     val sub = if (breached.isNotEmpty()) {
         breached.joinToString(" • ") { (r, v) -> "${r.localizedLabel(strings.language)} (%.1f %s)".format(v, r.unit) }
@@ -159,7 +167,8 @@ fun LiveThresholdAlertsCard(
                     modifier = Modifier.size(18.dp)
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(title, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text(titleMain, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text(titleSub, color = theme.primaryBright, fontWeight = FontWeight.SemiBold, fontSize = 11.sp)
                     Text(sub, color = if (breached.isNotEmpty()) StatusRed else StatusGreen, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 }
             }

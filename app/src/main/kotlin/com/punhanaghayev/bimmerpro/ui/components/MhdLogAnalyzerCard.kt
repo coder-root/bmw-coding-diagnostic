@@ -64,7 +64,7 @@ fun MhdLogAnalyzerCard(
     val worstPull = timingPulls.minByOrNull { it } ?: 0.0
     val railBar = channels.firstOrNull { it.id == "rail" }?.currentValue ?: 345.0
     val iatC = channels.firstOrNull { it.id == "iat" }?.currentValue ?: 34.0
-    val lambda = channels.firstOrNull { it.id == "lambda" }?.currentValue ?: 1.00
+    val lambda = channels.firstOrNull { it.id == "lambda_afr" || it.id == "lambda" }?.currentValue ?: 1.00
 
     val octanePenalty = if (abs(worstPull) >= 3.5) 25 else if (abs(worstPull) >= 1.5) 10 else 0
     val hpfpPenalty = if (railBar < 180.0) 30 else 0
@@ -107,12 +107,19 @@ fun MhdLogAnalyzerCard(
         }
     }
 
-    val title = when (lang) {
-        AppLanguage.EN -> "MHD / BM3 Timing, HPFP & AFR Analyzer"
-        AppLanguage.DE -> "MHD / BM3 Zündung, HPFP & AFR-Analyse"
-        AppLanguage.AZ -> "MHD / BM3 Avans, HPFP & AFR Analizatoru"
-        AppLanguage.RU -> "Анализатор логов MHD / BM3 (УОЗ / ТНВД / AFR)"
-        AppLanguage.TR -> "MHD / bootmod3 Timing, HPFP & AFR Analizörü"
+    val titleMain = when (lang) {
+        AppLanguage.EN -> "MHD / BM3 Timing"
+        AppLanguage.DE -> "MHD / BM3 Zündung"
+        AppLanguage.AZ -> "MHD / BM3 Avans"
+        AppLanguage.RU -> "Логи MHD / BM3"
+        AppLanguage.TR -> "MHD / BM3 Timing"
+    }
+    val titleSub = when (lang) {
+        AppLanguage.EN -> "HPFP & AFR Analyzer"
+        AppLanguage.DE -> "HPFP & AFR-Analyse"
+        AppLanguage.AZ -> "HPFP & AFR Analizatoru"
+        AppLanguage.RU -> "Анализатор УОЗ, ТНВД и AFR"
+        AppLanguage.TR -> "HPFP & AFR Analizörü"
     }
     val showLabel = when (lang) {
         AppLanguage.EN -> "Show"; AppLanguage.DE -> "Anzeigen"; AppLanguage.AZ -> "Göstər"; AppLanguage.RU -> "Показать"; AppLanguage.TR -> "Göster"
@@ -140,7 +147,10 @@ fun MhdLogAnalyzerCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Icon(Icons.Default.Analytics, contentDescription = null, tint = scoreColor, modifier = Modifier.size(18.dp))
-                    Text(title, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text(titleMain, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text(titleSub, color = scoreColor, fontWeight = FontWeight.SemiBold, fontSize = 11.sp)
+                    }
                 }
                 Row(
                     modifier = Modifier

@@ -375,13 +375,45 @@ fun ServiceScreen(
         )
     }
 
+    var selectedServiceTab by remember { mutableStateOf(0) }
+    val tabLabels = when (strings.language) {
+        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> listOf("Bakım & Rutin", "Motor & ZF8", "Akü & Testler")
+        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> listOf("Servis & Rutin", "Mühərrik & ZF8", "Akü & Testlər")
+        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> listOf("Wartung", "Antrieb & DPF", "Energie & Tests")
+        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> listOf("ТО и рутины", "ДВС и АКПП", "АКБ и тесты")
+        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> listOf("Maintenance", "Powertrain", "Energy & Tests")
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = com.punhanaghayev.bimmerpro.ui.theme.adaptiveListPadding(),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // IBS Battery Health Overview
         item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                tabLabels.forEachIndexed { idx, label ->
+                    androidx.compose.material3.FilterChip(
+                        selected = selectedServiceTab == idx,
+                        onClick = { selectedServiceTab = idx },
+                        label = {
+                            Text(
+                                text = label,
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                            )
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+
+        // IBS Battery Health Overview
+        if (selectedServiceTab == 2) item {
             val ibs = session.ibsHealth
             val soc = ibs?.stateOfChargePercent ?: 88
             val soh = ibs?.stateOfHealthPercent ?: 88
@@ -579,7 +611,7 @@ fun ServiceScreen(
                 Regex("\\b(I3|I4|I5|I7|IX|IX1|IX2|IX3|XM|[1-8][0-9]{2}E)\\b").containsMatchIn(m) ||
                 session.ecus.any { it.shortName.equals("SME", ignoreCase = true) || it.shortName.contains("EME", ignoreCase = true) }
         }
-        if (isEvOrHybridVehicle) {
+        if (selectedServiceTab == 2 && isEvOrHybridVehicle) {
             session.hvBatteryHealth?.let { hv ->
                 item {
                     val deltaColor = when {
@@ -743,7 +775,7 @@ fun ServiceScreen(
         } else {
             session.serviceRoutines.filter { it.targetEcu == selectedServiceEcuGroup }
         }
-        item {
+        if (selectedServiceTab == 0) item {
             val allEcusGroupLabel = when (strings.language) {
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "All ECU Modules (${session.serviceRoutines.size})"
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Bütün ECU Modulları (${session.serviceRoutines.size})"
@@ -866,7 +898,7 @@ fun ServiceScreen(
                 Regex("\\b[1-8][0-9]{2}D\\b").containsMatchIn(e) ||
                 session.ecus.any { it.shortName.contains("DDE", ignoreCase = true) && !it.shortName.contains("DME", ignoreCase = true) }
         }
-        if (isDieselVehicle) {
+        if (selectedServiceTab == 1 && isDieselVehicle) {
             session.dpfHealth?.let { dpf ->
                 item {
                 val sootColor = when {
@@ -1047,7 +1079,7 @@ fun ServiceScreen(
         }
 
         // EPB Two-Step Service Mode Card (Retract / Clamp & Calibrate)
-        item {
+        if (selectedServiceTab == 0) item {
             val isEpbOpen = session.epbServiceState == EpbServiceState.SERVICE_MODE_OPEN
             val epbColor = if (isEpbOpen) StatusAmber else StatusGreen
             Card(
@@ -1103,7 +1135,7 @@ fun ServiceScreen(
         }
 
         // ADAS Camera & Radar Calibration (KAFAS & ACC)
-        session.adasStatus?.let { adas ->
+        if (selectedServiceTab == 2) session.adasStatus?.let { adas ->
             item {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
@@ -1225,7 +1257,7 @@ fun ServiceScreen(
 
         // ZF 8HP Transmission Adaptations & Health (ICE / Hybrid only)
         if (!isElectricVehicle) {
-        item {
+        if (selectedServiceTab == 1) item {
             val zf = session.zfHealth
             val overallScore = zf?.overallHealthScorePercent ?: 95
             val scoreColor = if (overallScore >= 85) StatusGreen else StatusAmber
@@ -1436,7 +1468,7 @@ fun ServiceScreen(
             session.injectorCodes.firstOrNull { it.cylinder == cyl }
                 ?: com.punhanaghayev.bimmerpro.core.bmw.InjectorCalibration(cyl, "${575 + cyl * 3}${210 + cyl * 7}")
         }
-        item {
+        if (selectedServiceTab == 1) item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
                 border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
@@ -1477,7 +1509,7 @@ fun ServiceScreen(
         }
 
         // Bimmer-Style CBS Maintenance Calendar & Countdowns
-        item {
+        if (selectedServiceTab == 0) item {
             com.punhanaghayev.bimmerpro.ui.components.CbsCountdownCard(
                 profile = profile,
                 serviceHistory = session.serviceHistory
@@ -1485,7 +1517,7 @@ fun ServiceScreen(
         }
 
         // CBS Digital Service History
-        item {
+        if (selectedServiceTab == 0) item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
                 border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
@@ -1535,7 +1567,7 @@ fun ServiceScreen(
         }
 
         // Exhaust Flap & Active Sound Design (ASD) Tuning Panel
-        item {
+        if (selectedServiceTab == 1) item {
             val sound = session.soundTuning
             Card(
                 colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
@@ -1602,7 +1634,7 @@ fun ServiceScreen(
         }
 
         // FRM / FEM / BDC Short-Circuit Lock Reset
-        if (session.shortCircuitChannels.isNotEmpty()) {
+        if (selectedServiceTab == 2 && session.shortCircuitChannels.isNotEmpty()) {
             item {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
@@ -1654,7 +1686,7 @@ fun ServiceScreen(
         }
 
         // Actuator Tests (UDS 0x2F) with live per-button progress & completion visual feedback
-        item {
+        if (selectedServiceTab == 2) item {
             val actScope = androidx.compose.runtime.rememberCoroutineScope()
             var runningActuatorId by remember { mutableStateOf<String?>(null) }
             var completedActuatorIds by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -1800,7 +1832,7 @@ fun ServiceScreen(
         }
 
         // ECU Diagnostic Reset Controls
-        item {
+        if (selectedServiceTab == 2) item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
                 border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
@@ -1833,7 +1865,7 @@ fun ServiceScreen(
         }
 
         // Transport Mode & Showroom Battery Protection Mode (UDS 0x31)
-        item {
+        if (selectedServiceTab == 0) item {
             var transportEnabled by remember { mutableStateOf(false) }
             var showroomEnabled by remember { mutableStateOf(false) }
             val modeTitle = when (strings.language) {

@@ -318,8 +318,7 @@ fun GarageScreen(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.sp,
                                     modifier = Modifier.weight(1f),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    maxLines = 2
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 Text(
@@ -339,24 +338,25 @@ fun GarageScreen(
                                     "Battery" to buildSheet.batterySpec
                                 )
                                 recipeRows.forEach { (k, v) ->
-                                    Row(
+                                    Column(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .clip(RoundedCornerShape(6.dp))
+                                            .clip(RoundedCornerShape(8.dp))
                                             .background(theme.card)
-                                            .padding(horizontal = 8.dp, vertical = 5.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
+                                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
                                     ) {
-                                        Text(k, color = theme.textSecondary, fontSize = 10.sp)
-                                        Spacer(Modifier.width(8.dp))
+                                        Text(
+                                            text = k,
+                                            color = theme.textSecondary,
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Medium
+                                        )
                                         Text(
                                             text = v,
                                             color = theme.textPrimary,
-                                            fontSize = 10.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold
                                         )
                                     }
                                 }

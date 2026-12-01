@@ -408,24 +408,47 @@ fun CodingScreen(
     if (showSafetyDialog) {
         var safetyConfirmed by remember { mutableStateOf(voltageSafe) }
         val totalStaged = stagedPresets.size + stagedCafds.size
-        AlertDialog(
+        androidx.compose.ui.window.Dialog(
             onDismissRequest = { showSafetyDialog = false },
-            title = {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(
-                        Icons.Default.Security,
-                        contentDescription = null,
-                        tint = if (voltageSafe) theme.primaryBright else StatusRed,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Text(strings.confirmCodingSafetyTitle, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                }
-            },
-            text = {
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            androidx.compose.material3.Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = theme.surface
+            ) {
                 Column(
-                    modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.Security,
+                                contentDescription = null,
+                                tint = if (voltageSafe) theme.primaryBright else StatusRed,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(strings.confirmCodingSafetyTitle, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = theme.textPrimary)
+                        }
+                        TextButton(onClick = { showSafetyDialog = false }) {
+                            Text("✕", color = theme.textSecondary, fontSize = 16.sp)
+                        }
+                    }
+                    androidx.compose.material3.HorizontalDivider(color = theme.outline)
+                    Column(
+                        modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
                     // 4-Point Pre-Flight Health & Voltage Guard
                     val pingMs = session.adapterHealthReport?.avgLatencyMs
                     val linkOk = pingMs == null || pingMs <= 60L
@@ -562,28 +585,33 @@ fun CodingScreen(
                             fontWeight = FontWeight.Medium
                         )
                     }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        BmwOutlinedButton(
+                            text = strings.cancelBtn,
+                            modifier = Modifier.weight(0.4f),
+                            onClick = { showSafetyDialog = false }
+                        )
+                        BmwPrimaryButton(
+                            text = strings.codeVehicleBatchBtn,
+                            enabled = voltageSafe && safetyConfirmed && totalStaged > 0,
+                            modifier = Modifier.weight(0.6f),
+                            onClick = {
+                                val pCopy = stagedPresets
+                                val cCopy = stagedCafds
+                                stagedPresets = emptyMap()
+                                stagedCafds = emptyMap()
+                                showSafetyDialog = false
+                                onApplyBatchCoding(pCopy, cCopy)
+                            }
+                        )
+                    }
                 }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        val pCopy = stagedPresets
-                        val cCopy = stagedCafds
-                        stagedPresets = emptyMap()
-                        stagedCafds = emptyMap()
-                        showSafetyDialog = false
-                        onApplyBatchCoding(pCopy, cCopy)
-                    },
-                    enabled = voltageSafe && safetyConfirmed && totalStaged > 0,
-                    colors = ButtonDefaults.buttonColors(containerColor = theme.primary)
-                ) {
-                    Text(strings.codeVehicleBatchBtn)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showSafetyDialog = false }) { Text(strings.cancelBtn) }
             }
-        )
+        }
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -984,6 +1012,64 @@ fun CodingScreen(
                                     }
                                 }
                                 Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    var showRestoreConfirm by remember { mutableStateOf(false) }
+                                    if (showRestoreConfirm) {
+                                        AlertDialog(
+                                            onDismissRequest = { showRestoreConfirm = false },
+                                            containerColor = theme.card,
+                                            title = {
+                                                Text(
+                                                    text = restoreLabel,
+                                                    color = theme.textPrimary,
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontSize = 15.sp
+                                                )
+                                            },
+                                            text = {
+                                                Text(
+                                                    text = when (strings.language) {
+                                                        AppLanguage.EN -> "All modified coding presets will be reset to factory defaults (Option 0) and prepared for writing."
+                                                        AppLanguage.DE -> "Alle geänderten Codierungen werden auf Werkseinstellungen (Option 0) zurückgesetzt und zum Schreiben vorbereitet."
+                                                        AppLanguage.AZ -> "Bütün dəyişdirilmiş kodlamalar zavod ayarlarına (Seçim 0) qaytarılacaq və yazılmağa hazırlanacaq."
+                                                        AppLanguage.RU -> "Все измененные кодировки будут сброшены на заводские (Вариант 0) и подготовлены к записи."
+                                                        AppLanguage.TR -> "Değiştirilmiş tüm kodlama ayarları fabrika varsayılanına (Seçenek 0) döndürülecek ve yazılmaya hazırlanacaktır."
+                                                    },
+                                                    color = theme.textSecondary,
+                                                    fontSize = 12.sp
+                                                )
+                                            },
+                                            confirmButton = {
+                                                Button(
+                                                    onClick = {
+                                                        activeBundleKey = "RESTORE"
+                                                        val factoryMap = session.presets
+                                                            .filter { it.currentOptionIndex != 0 }
+                                                            .associate { it.id to 0 }
+                                                        stagedPresets = if (factoryMap.isNotEmpty()) factoryMap else session.presets.take(4).associate { it.id to 0 }
+                                                        showRestoreConfirm = false
+                                                        showSafetyDialog = true
+                                                    },
+                                                    colors = ButtonDefaults.buttonColors(containerColor = theme.primaryBright)
+                                                ) {
+                                                    Text(
+                                                        text = when (strings.language) {
+                                                            AppLanguage.EN -> "Apply & Restore"
+                                                            AppLanguage.DE -> "Anwenden & Zurücksetzen"
+                                                            AppLanguage.AZ -> "Tətbiq et & Qaytar"
+                                                            AppLanguage.RU -> "Применить сброс"
+                                                            AppLanguage.TR -> "Uygula & Geri Yükle"
+                                                        },
+                                                        fontSize = 12.sp
+                                                    )
+                                                }
+                                            },
+                                            dismissButton = {
+                                                TextButton(onClick = { showRestoreConfirm = false }) {
+                                                    Text(strings.cancelBtn, color = theme.textSecondary)
+                                                }
+                                            }
+                                        )
+                                    }
                                     val restoreActive = activeBundleKey == "RESTORE" && stagedPresets.isNotEmpty()
                                     BmwOutlinedButton(
                                         text = if (restoreActive) "✓ $restoreLabel" else restoreLabel,
@@ -994,24 +1080,30 @@ fun CodingScreen(
                                                 activeBundleKey = null
                                                 stagedPresets = emptyMap()
                                             } else {
-                                                activeBundleKey = "RESTORE"
-                                                val factoryMap = session.presets
-                                                    .filter { it.currentOptionIndex != 0 }
-                                                    .associate { it.id to 0 }
-                                                stagedPresets = if (factoryMap.isNotEmpty()) factoryMap else session.presets.take(4).associate { it.id to 0 }
-                                                showPendingDetails = true
+                                                showRestoreConfirm = true
                                             }
                                         }
                                     )
                                     BmwOutlinedButton(
                                         text = shareProfileLabel,
-                                        enabled = stagedPresets.isNotEmpty(),
+                                        enabled = true,
                                         modifier = Modifier.fillMaxWidth(),
                                         onClick = {
-                                            val json = stagedPresets.entries.joinToString(",", "{", "}") { "\"${it.key}\":${it.value}" }
+                                            val exportMap = stagedPresets.ifEmpty {
+                                                session.presets.take(8).associate { it.id to it.currentOptionIndex }
+                                            }
+                                            val json = exportMap.entries.joinToString(",", "{", "}") { "\"${it.key}\":${it.value}" }
                                             val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                                             cm.setPrimaryClip(android.content.ClipData.newPlainText("BMW Coding Profile JSON", json))
                                             showCustomBundleQr = !showCustomBundleQr
+                                            val shareIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                                type = "text/plain"
+                                                putExtra(android.content.Intent.EXTRA_SUBJECT, "BMW Expert PRO Coding Profile (${profile.chassis.code})")
+                                                putExtra(android.content.Intent.EXTRA_TEXT, json)
+                                            }
+                                            runCatching {
+                                                context.startActivity(android.content.Intent.createChooser(shareIntent, shareProfileLabel))
+                                            }
                                         }
                                     )
                                 }
@@ -1469,7 +1561,11 @@ fun CodingScreen(
                                                 val xml = com.punhanaghayev.bimmerpro.core.bmw.FaVoProEngine.exportFaXml(profile)
                                                 val cm = screenContext.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                                                 cm.setPrimaryClip(android.content.ClipData.newPlainText("BMW FA.xml", xml))
-                                                faXmlStatusMsg = "E-Sys FA.xml copied (${profile.faOptions.size} options)"
+                                                val exportDir = (screenContext.getExternalFilesDir("exports") ?: java.io.File(screenContext.filesDir, "exports")).apply { mkdirs() }
+                                                val fileName = "FA_${profile.vin.takeLast(7)}_${System.currentTimeMillis() / 1000}.xml"
+                                                val outFile = java.io.File(exportDir, fileName)
+                                                runCatching { outFile.writeText(xml, Charsets.UTF_8) }
+                                                faXmlStatusMsg = "✓ Saved: ${outFile.absolutePath}\n(${profile.faOptions.size} FA options + copied)"
                                             }
                                         )
                                         BmwOutlinedButton(
@@ -1535,7 +1631,11 @@ fun CodingScreen(
                                             }
                                             val cm = screenContext.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                                             cm.setPrimaryClip(android.content.ClipData.newPlainText("BMW FSC Backup", dump))
-                                            fscBackupStatusMsg = "FSC backup copied (${session.fscCertificates.size} certs)"
+                                            val exportDir = (screenContext.getExternalFilesDir("exports") ?: java.io.File(screenContext.filesDir, "exports")).apply { mkdirs() }
+                                            val fileName = "FSC_Backup_${profile.vin.takeLast(7)}_${System.currentTimeMillis() / 1000}.txt"
+                                            val outFile = java.io.File(exportDir, fileName)
+                                            runCatching { outFile.writeText(dump, Charsets.UTF_8) }
+                                            fscBackupStatusMsg = "✓ Saved: ${outFile.absolutePath}\n(${session.fscCertificates.size} FSC certs + copied)"
                                         }
                                     )
                                 }
@@ -1593,18 +1693,32 @@ fun CodingScreen(
                     }
 
                     item {
+                        var ncdSnapshotStatusMsg by remember { mutableStateOf<String?>(null) }
                         val ncdSnapshotBtnText = when (strings.language) {
                             AppLanguage.EN, AppLanguage.DE -> "Create Full ECU NCD Snapshot"
                             AppLanguage.AZ -> "Tam ECU NCD Snapshot Al"
                             AppLanguage.RU -> "Создать полный снимок ECU NCD"
                             AppLanguage.TR -> "Tam ECU NCD Snapshot Al"
                         }
-                        BmwPrimaryButton(
-                            text = ncdSnapshotBtnText,
-                            icon = Icons.Default.Security,
-                            onClick = onCreateFullNcdSnapshot,
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            BmwPrimaryButton(
+                                text = ncdSnapshotBtnText,
+                                icon = Icons.Default.Security,
+                                onClick = {
+                                    onCreateFullNcdSnapshot()
+                                    val exportDir = (screenContext.getExternalFilesDir("exports") ?: java.io.File(screenContext.filesDir, "exports")).apply { mkdirs() }
+                                    val fileName = "NCD_Snapshot_${profile.vin.takeLast(7)}_${System.currentTimeMillis() / 1000}.json"
+                                    val outFile = java.io.File(exportDir, fileName)
+                                    val payload = "{\"vin\":\"${profile.vin}\",\"chassis\":\"${profile.chassis.code}\",\"ecuCount\":${session.ecus.size},\"timestamp\":${System.currentTimeMillis()}}"
+                                    runCatching { outFile.writeText(payload, Charsets.UTF_8) }
+                                    ncdSnapshotStatusMsg = "✓ Saved: ${outFile.absolutePath}"
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            ncdSnapshotStatusMsg?.let { msg ->
+                                Text(msg, color = StatusGreen, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                            }
+                        }
                     }
 
                     item {

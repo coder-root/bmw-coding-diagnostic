@@ -109,18 +109,30 @@ fun AmbientLightingStudioDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = when (lang) {
-                            AppLanguage.EN, AppLanguage.DE -> "6-Zone RGB Ambient Lighting Studio"
-                            AppLanguage.AZ -> "6-Zonalı RGB Ambiyans İşıqlandırma Studiyası"
-                            AppLanguage.RU -> "Студия RGB-подсветки салона (6 зон)"
-                            AppLanguage.TR -> "6-Bölgeli RGB Ambiyans Aydınlatma Stüdyosu"
-                        },
-                        color = theme.textPrimary,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp,
-                        modifier = Modifier.weight(1f)
-                    )
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text(
+                            text = when (lang) {
+                                AppLanguage.EN, AppLanguage.DE -> "6-Zone RGB"
+                                AppLanguage.AZ -> "6-Zonalı RGB"
+                                AppLanguage.RU -> "6 зон RGB"
+                                AppLanguage.TR -> "6-Bölgeli RGB"
+                            },
+                            color = theme.textPrimary,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp
+                        )
+                        Text(
+                            text = when (lang) {
+                                AppLanguage.EN, AppLanguage.DE -> "Ambient Lighting Studio"
+                                AppLanguage.AZ -> "Ambiyans İşıqlandırma Studiyası"
+                                AppLanguage.RU -> "Студия подсветки салона"
+                                AppLanguage.TR -> "Ambiyans Aydınlatma Stüdyosu"
+                            },
+                            color = theme.primaryBright,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.sp
+                        )
+                    }
                     TextButton(onClick = onDismiss) { Text("✕", color = theme.textSecondary, fontSize = 16.sp) }
                 }
                 HorizontalDivider(color = theme.outline)
@@ -229,33 +241,19 @@ fun AmbientLightingStudioDialog(
                     colors = SliderDefaults.colors(thumbColor = theme.primaryBright, activeTrackColor = theme.primaryBright)
                 )
                 }
-                Row(
+                BmwPrimaryButton(
+                    text = when (lang) {
+                        AppLanguage.EN, AppLanguage.DE -> "Write RGB (UDS 0x2E)"
+                        AppLanguage.AZ -> "RGB Yaz (UDS 0x2E)"
+                        AppLanguage.RU -> "Записать RGB (UDS 0x2E)"
+                        AppLanguage.TR -> "RGB Yaz (UDS 0x2E)"
+                    },
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.weight(0.4f)
-                    ) { Text("Close", color = theme.textSecondary, fontSize = 12.sp) }
-                    Button(
-                        onClick = {
-                            onWriteRgb(selectedZone, selectedSlot, rInt, gInt, bInt)
-                            onDismiss()
-                        },
-                        modifier = Modifier.weight(0.6f),
-                        colors = ButtonDefaults.buttonColors(containerColor = theme.primaryBright)
-                    ) {
-                        Text(
-                            when (lang) {
-                                AppLanguage.EN, AppLanguage.DE -> "Write RGB (UDS 0x2E)"
-                                AppLanguage.AZ -> "RGB Yaz (UDS 0x2E)"
-                                AppLanguage.RU -> "Записать RGB (UDS 0x2E)"
-                                AppLanguage.TR -> "RGB Yaz (UDS 0x2E)"
-                            },
-                            fontSize = 12.sp
-                        )
+                    onClick = {
+                        onWriteRgb(selectedZone, selectedSlot, rInt, gInt, bInt)
+                        onDismiss()
                     }
-                }
+                )
             }
         }
     }
@@ -343,25 +341,14 @@ fun AngelEyesBrightnessStudioDialog(
                     )
                     Slider(value = parkingPct, onValueChange = { parkingPct = it }, valueRange = 0f..100f)
                 }
-                Row(
+                BmwPrimaryButton(
+                    text = "Apply PWM (UDS 0x2E)",
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.weight(0.4f)
-                    ) { Text("Close", color = theme.textSecondary, fontSize = 12.sp) }
-                    Button(
-                        onClick = {
-                            onWriteBrightness(d, l, p)
-                            onDismiss()
-                        },
-                        modifier = Modifier.weight(0.6f),
-                        colors = ButtonDefaults.buttonColors(containerColor = theme.primaryBright)
-                    ) {
-                        Text("Apply PWM (UDS 0x2E)", fontSize = 12.sp)
+                    onClick = {
+                        onWriteBrightness(d, l, p)
+                        onDismiss()
                     }
-                }
+                )
             }
         }
     }
@@ -379,106 +366,121 @@ fun VimUnlockWizardDialog(
     val lang = LocalAppStrings.current.language
     var step by remember { mutableIntStateOf(1) }
 
-    AlertDialog(
+    androidx.compose.ui.window.Dialog(
         onDismissRequest = onDismiss,
-        containerColor = theme.card,
-        title = {
-            Text(
-                text = when (lang) {
-                    AppLanguage.EN, AppLanguage.DE -> "Video in Motion (VIM) Unlock Wizard"
-                    AppLanguage.AZ -> "Hərəkətdə Video (VIM) Sihirbazı"
-                    AppLanguage.RU -> "Мастер разблокировки Video in Motion"
-                    AppLanguage.TR -> "Video in Motion (VIM) Açma Sihirbazı"
-                },
-                color = theme.textPrimary,
-                fontWeight = FontWeight.Bold,
-                fontSize = 15.sp
-            )
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    "Step $step / 3",
-                    color = theme.primaryBright,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp
-                )
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        androidx.compose.material3.Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = theme.surface
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = when (lang) {
+                            AppLanguage.EN, AppLanguage.DE -> "Video in Motion (VIM) Unlock Wizard"
+                            AppLanguage.AZ -> "Hərəkətdə Video (VIM) Sihirbazı"
+                            AppLanguage.RU -> "Мастер разблокировки Video in Motion"
+                            AppLanguage.TR -> "Video in Motion (VIM) Açma Sihirbazı"
+                        },
+                        color = theme.textPrimary,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = onDismiss) { Text("✕", color = theme.textSecondary, fontSize = 16.sp) }
+                }
                 HorizontalDivider(color = theme.outline)
-                when (step) {
-                    1 -> {
-                        Text(
-                            text = when (lang) {
-                                AppLanguage.EN, AppLanguage.DE -> "Step 1: Code HU_NBT / HU_MGU (0x63) with SPEEDLOCK_FREISCHALTMENU = aktiv (0x01) and SPEEDLOCK_X_KMH_MAX = 0xFF."
-                                AppLanguage.AZ -> "Addım 1: HU_NBT / HU_MGU (0x63) moduluna SPEEDLOCK_FREISCHALTMENU = aktiv (0x01) və SPEEDLOCK_X_KMH_MAX = 0xFF yazılır."
-                                AppLanguage.RU -> "Шаг 1: Запись SPEEDLOCK_FREISCHALTMENU = aktiv (0x01) и SPEEDLOCK_X_KMH_MAX = 0xFF в HU_NBT / HU_MGU (0x63)."
-                                AppLanguage.TR -> "Adım 1: HU_NBT / HU_MGU (0x63) ünitesine SPEEDLOCK_FREISCHALTMENU = aktiv (0x01) ve SPEEDLOCK_X_KMH_MAX = 0xFF yazılır."
-                            },
-                            color = theme.textPrimary,
-                            fontSize = 12.sp
-                        )
-                        Button(
-                            onClick = {
-                                onExecuteVimCoding()
-                                step = 2
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(containerColor = theme.primaryBright)
-                        ) {
-                            Text("1. Write VIM Parameters (UDS 0x2E)", fontSize = 12.sp)
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        "Step $step / 3",
+                        color = theme.primaryBright,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp
+                    )
+                    when (step) {
+                        1 -> {
+                            Text(
+                                text = when (lang) {
+                                    AppLanguage.EN, AppLanguage.DE -> "Step 1: Code HU_NBT / HU_MGU (0x63) with SPEEDLOCK_FREISCHALTMENU = aktiv (0x01) and SPEEDLOCK_X_KMH_MAX = 0xFF."
+                                    AppLanguage.AZ -> "Addım 1: HU_NBT / HU_MGU (0x63) moduluna SPEEDLOCK_FREISCHALTMENU = aktiv (0x01) və SPEEDLOCK_X_KMH_MAX = 0xFF yazılır."
+                                    AppLanguage.RU -> "Шаг 1: Запись SPEEDLOCK_FREISCHALTMENU = aktiv (0x01) и SPEEDLOCK_X_KMH_MAX = 0xFF в HU_NBT / HU_MGU (0x63)."
+                                    AppLanguage.TR -> "Adım 1: HU_NBT / HU_MGU (0x63) ünitesine SPEEDLOCK_FREISCHALTMENU = aktiv (0x01) ve SPEEDLOCK_X_KMH_MAX = 0xFF yazılır."
+                                },
+                                color = theme.textPrimary,
+                                fontSize = 13.sp
+                            )
+                            BmwPrimaryButton(
+                                text = "1. Write VIM Parameters (UDS 0x2E)",
+                                modifier = Modifier.fillMaxWidth(),
+                                onClick = {
+                                    onExecuteVimCoding()
+                                    step = 2
+                                }
+                            )
+                        }
+                        2 -> {
+                            Text(
+                                text = when (lang) {
+                                    AppLanguage.EN, AppLanguage.DE -> "Step 2 (Inside Car): Wait for iDrive reboot. Hold the iDrive controller UP (forward) and press: MEDIA -> MENU -> MEDIA."
+                                    AppLanguage.AZ -> "Addım 2 (Avtomobildə): iDrive yenidən başladıqdan sonra iDrive düyməsini YUXARI (irəli) saxlayıb ardıcıl basın: MEDIA -> MENU -> MEDIA."
+                                    AppLanguage.RU -> "Шаг 2 (В авто): Дождитесь перезагрузки iDrive. Удерживая шайбу iDrive ВВЕРХ, нажмите: MEDIA -> MENU -> MEDIA."
+                                    AppLanguage.TR -> "Adım 2 (Araç İçinde): iDrive yeniden başladıktan sonra iDrive kolunu YUKARI (ileri) tutarak sırayla basın: MEDIA -> MENU -> MEDIA."
+                                },
+                                color = theme.textPrimary,
+                                fontSize = 13.sp
+                            )
+                            Text(
+                                "SPEEDLOCK_FREISCHALTMENU -> Hidden Menu Unlocked",
+                                color = StatusGreen,
+                                fontSize = 12.sp,
+                                fontFamily = FontFamily.Monospace
+                            )
+                            BmwPrimaryButton(
+                                text = "Next: Confirm Speedlock Menu ->",
+                                modifier = Modifier.fillMaxWidth(),
+                                onClick = { step = 3 }
+                            )
+                        }
+                        else -> {
+                            Text(
+                                text = when (lang) {
+                                    AppLanguage.EN, AppLanguage.DE -> "Step 3: On the hidden iDrive Speedlock screen, select 'Deactivate Speedlock' and press OK. Video in Motion is now active!"
+                                    AppLanguage.AZ -> "Addım 3: Açılan gizli iDrive Speedlock ekranında 'Deactivate Speedlock' seçin və OK basın. Hərəkətdə Video artıq aktivdir!"
+                                    AppLanguage.RU -> "Шаг 3: В скрытом меню Speedlock выберите 'Deactivate Speedlock' и нажмите OK. Видео в движении активировано!"
+                                    AppLanguage.TR -> "Adım 3: Açılan gizli iDrive Speedlock ekranında 'Deactivate Speedlock' seçeneğini onaylayın. Hareket Halinde Video artık aktif!"
+                                },
+                                color = StatusGreen,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
                         }
                     }
-                    2 -> {
-                        Text(
-                            text = when (lang) {
-                                AppLanguage.EN, AppLanguage.DE -> "Step 2 (Inside Car): Wait for iDrive reboot. Hold the iDrive controller UP (forward) and press: MEDIA -> MENU -> MEDIA."
-                                AppLanguage.AZ -> "Addım 2 (Avtomobildə): iDrive yenidən başladıqdan sonra iDrive düyməsini YUXARI (irəli) saxlayıb ardıcıl basın: MEDIA -> MENU -> MEDIA."
-                                AppLanguage.RU -> "Шаг 2 (В авто): Дождитесь перезагрузки iDrive. Удерживая шайбу iDrive ВВЕРХ, нажмите: MEDIA -> MENU -> MEDIA."
-                                AppLanguage.TR -> "Adım 2 (Araç İçinde): iDrive yeniden başladıktan sonra iDrive kolunu YUKARI (ileri) tutarak sırayla basın: MEDIA -> MENU -> MEDIA."
-                            },
-                            color = theme.textPrimary,
-                            fontSize = 12.sp
-                        )
-                        Text(
-                            "SPEEDLOCK_FREISCHALTMENU -> Hidden Menu Unlocked",
-                            color = StatusGreen,
-                            fontSize = 11.sp,
-                            fontFamily = FontFamily.Monospace
-                        )
-                        Button(
-                            onClick = { step = 3 },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(containerColor = StatusGreen)
-                        ) {
-                            Text("Next: Confirm Speedlock Menu ->", fontSize = 12.sp)
-                        }
-                    }
-                    else -> {
-                        Text(
-                            text = when (lang) {
-                                AppLanguage.EN, AppLanguage.DE -> "Step 3: On the hidden iDrive Speedlock screen, select 'Deactivate Speedlock' and press OK. Video in Motion is now active!"
-                                AppLanguage.AZ -> "Addım 3: Açılan gizli iDrive Speedlock ekranında 'Deactivate Speedlock' seçin və OK basın. Hərəkətdə Video artıq aktivdir!"
-                                AppLanguage.RU -> "Шаг 3: В скрытом меню Speedlock выберите 'Deactivate Speedlock' и нажмите OK. Видео в движении активировано!"
-                                AppLanguage.TR -> "Adım 3: Açılan gizli iDrive Speedlock ekranında 'Deactivate Speedlock' seçeneğini onaylayın. Hareket Halinde Video artık aktif!"
-                            },
-                            color = StatusGreen,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
+                }
+                if (step == 3) {
+                    BmwPrimaryButton(
+                        text = "Done",
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = onDismiss
+                    )
                 }
             }
-        },
-        confirmButton = {
-            if (step == 3) {
-                Button(onClick = onDismiss, colors = ButtonDefaults.buttonColors(containerColor = StatusGreen)) {
-                    Text("Done", fontSize = 12.sp)
-                }
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Close", color = theme.textSecondary) }
         }
-    )
+    }
 }
 
 /**

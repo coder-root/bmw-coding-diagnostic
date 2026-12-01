@@ -504,6 +504,10 @@ class BimmerViewModel(
         repository.removeSavedVehicle(vin)
     }
 
+    fun reloadSavedVehicles() {
+        repository.reloadSavedVehicles()
+    }
+
     fun sendEcuReset(ecuAddress: Int, ecuName: String, resetType: Int = 0x01) {
         viewModelScope.launch {
             repository.sendEcuReset(ecuAddress, ecuName, resetType)

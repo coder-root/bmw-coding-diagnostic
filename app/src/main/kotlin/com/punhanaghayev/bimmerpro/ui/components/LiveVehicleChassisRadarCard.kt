@@ -66,12 +66,19 @@ fun LiveVehicleChassisRadarCard(
     val baseFl = 2.4; val baseFr = 2.4; val baseRl = 2.6; val baseRr = 2.6
     val tireTemp = if (speed > 20.0) 38 else 26
 
-    val title = when (lang) {
-        AppLanguage.EN -> "Live 2D Vehicle Body & Chassis Radar"
-        AppLanguage.DE -> "Live-2D Fahrzeug- & Fahrwerk-Radar"
-        AppLanguage.AZ -> "Canlı 2D Avtomobil & Şassi Radarı"
-        AppLanguage.RU -> "2D Радар кузова и шасси (RDCi / EHC)"
-        AppLanguage.TR -> "Canlı 2D Araç Durum & Şasi Haritası"
+    val titleMain = when (lang) {
+        AppLanguage.EN -> "Live 2D Vehicle Body"
+        AppLanguage.DE -> "Live-2D Fahrzeugstatus"
+        AppLanguage.AZ -> "Canlı 2D Avtomobil"
+        AppLanguage.RU -> "2D Радар кузова"
+        AppLanguage.TR -> "Canlı 2D Araç Durum"
+    }
+    val titleSub = when (lang) {
+        AppLanguage.EN -> "Chassis Radar"
+        AppLanguage.DE -> "Fahrwerk-Radar"
+        AppLanguage.AZ -> "Şassi Radarı"
+        AppLanguage.RU -> "Шасси (RDCi / EHC)"
+        AppLanguage.TR -> "Şasi Haritası"
     }
     val showLabel = when (lang) {
         AppLanguage.EN -> "Show"; AppLanguage.DE -> "Anzeigen"; AppLanguage.AZ -> "Göstər"; AppLanguage.RU -> "Показать"; AppLanguage.TR -> "Göster"
@@ -99,7 +106,10 @@ fun LiveVehicleChassisRadarCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Icon(Icons.Default.DirectionsCar, contentDescription = null, tint = theme.primaryBright, modifier = Modifier.size(18.dp))
-                    Text(title, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text(titleMain, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text(titleSub, color = theme.primaryBright, fontWeight = FontWeight.SemiBold, fontSize = 11.sp)
+                    }
                 }
                 Row(
                     modifier = Modifier

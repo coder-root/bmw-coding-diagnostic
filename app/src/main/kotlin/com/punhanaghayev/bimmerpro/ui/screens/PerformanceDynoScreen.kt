@@ -287,23 +287,31 @@ fun PerformanceDynoScreen(
             val needsCooldown = oilTemp > 110.0 || transTemp > 95.0
             val frontPct = if ((session.liveChannels.firstOrNull { it.id == "load" }?.currentValue ?: 18.0) > 55.0) 35 else 20
             val rearPct = 100 - frontPct
-            val trackTitle = when (strings.language) {
-                AppLanguage.EN -> "Track Cooldown Assistant & xDrive VTG Split"
-                AppLanguage.DE -> "Track Cooldown-Assistent & xDrive VTG"
-                AppLanguage.AZ -> "Trek Soyutma Asistanı & xDrive VTG"
-                AppLanguage.RU -> "Ассистент охлаждения и xDrive VTG"
-                AppLanguage.TR -> "Pist Soğutma Asistanı & xDrive VTG Dağılımı"
+            val trackTitleMain = when (strings.language) {
+                AppLanguage.EN -> "Track Cooldown Assistant"
+                AppLanguage.DE -> "Track Cooldown-Assistent"
+                AppLanguage.AZ -> "Trek Soyutma Asistanı"
+                AppLanguage.RU -> "Ассистент охлаждения"
+                AppLanguage.TR -> "Pist Soğutma Asistanı"
+            }
+            val trackTitleSub = when (strings.language) {
+                AppLanguage.EN, AppLanguage.DE, AppLanguage.AZ -> "xDrive VTG Split"
+                AppLanguage.RU -> "Распределение xDrive VTG"
+                AppLanguage.TR -> "xDrive VTG Dağılımı"
             }
             Card(
                 colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
                 border = BorderStroke(1.dp, if (needsCooldown) StatusAmber else theme.outline),
                 shape = RoundedCornerShape(14.dp)
             ) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(trackTitle, fontWeight = FontWeight.Bold, color = theme.textPrimary, fontSize = 13.sp)
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Oil: ${oilTemp.toInt()}°C • ZF8: ${transTemp.toInt()}°C", color = if (needsCooldown) StatusAmber else StatusGreen, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text(trackTitleMain, fontWeight = FontWeight.Bold, color = theme.textPrimary, fontSize = 13.sp)
+                        Text(trackTitleSub, fontWeight = FontWeight.SemiBold, color = theme.primaryBright, fontSize = 11.sp)
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(if (needsCooldown) "Cooldown: 90s Idle" else "Temps Optimal", color = if (needsCooldown) StatusAmber else StatusGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("Oil: ${oilTemp.toInt()}°C • ZF8: ${transTemp.toInt()}°C", color = if (needsCooldown) StatusAmber else StatusGreen, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("xDrive VTG: Front $frontPct% / Rear $rearPct%", color = theme.primaryBright, fontSize = 11.sp, fontFamily = FontFamily.Monospace)

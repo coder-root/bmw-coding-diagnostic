@@ -120,11 +120,19 @@ fun SmoothRunningBalanceCard(
         }
     }
 
-    val title = when (strings.language) {
-        AppLanguage.EN, AppLanguage.DE -> "Smooth Running & Injector Balance ($cylCount Cyl)"
-        AppLanguage.AZ -> "Canlı Enjektor Düzəlişi & Silindr Balansı ($cylCount Sil)"
-        AppLanguage.RU -> "Плавность хода и коррекция форсунок ($cylCount цил.)"
-        AppLanguage.TR -> "Canlı Enjektör Düzeltme & Silindir Dengesi ($cylCount Sil)"
+    val titleMain = when (strings.language) {
+        AppLanguage.EN -> "Smooth Running"
+        AppLanguage.DE -> "Laufruhe"
+        AppLanguage.AZ -> "Canlı Enjektor Düzəlişi"
+        AppLanguage.RU -> "Плавность хода"
+        AppLanguage.TR -> "Canlı Enjektör Düzeltme"
+    }
+    val titleSub = when (strings.language) {
+        AppLanguage.EN -> "Injector Balance ($cylCount Cyl)"
+        AppLanguage.DE -> "Injektor-Abgleich ($cylCount Zyl.)"
+        AppLanguage.AZ -> "Silindr Balansı ($cylCount Sil)"
+        AppLanguage.RU -> "Коррекция форсунок ($cylCount цил.)"
+        AppLanguage.TR -> "Silindir Dengesi ($cylCount Sil)"
     }
     val showLabel = when (strings.language) {
         AppLanguage.EN, AppLanguage.DE -> "Show"
@@ -148,7 +156,8 @@ fun SmoothRunningBalanceCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text(titleMain, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text(titleSub, color = theme.primaryBright, fontWeight = FontWeight.SemiBold, fontSize = 11.sp)
                 Text(verdict, color = statusColor, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
             }
             Spacer(Modifier.width(6.dp))

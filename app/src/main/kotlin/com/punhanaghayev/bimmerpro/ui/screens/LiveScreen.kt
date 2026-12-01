@@ -556,7 +556,8 @@ fun LiveScreen(
         // View Mode Switcher: List / Chart / Dashboard / Actual vs Expected
         item {
             val actualExpLabel = when (strings.language) {
-                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Actual / Exp"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Actual / Exp"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Ist / Soll"
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Faktiki / Hədəf"
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Факт / Цель"
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Gerçek / Hedef"
@@ -680,7 +681,7 @@ fun LiveScreen(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(channel.localizedName(strings), color = theme.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                                    Text("${channel.id.uppercase()} • ${channel.unit}", color = theme.textSecondary, fontSize = 10.sp)
+                                    Text("${channel.id.uppercase()} • ${channel.localizedUnit(strings)}", color = theme.textSecondary, fontSize = 10.sp)
                                 }
                                 if (isReorderMode) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -701,7 +702,7 @@ fun LiveScreen(
                                     }
                                 } else {
                                     Text(
-                                        text = "%.1f %s".format(channel.currentValue, channel.unit),
+                                        text = "%.1f %s".format(channel.currentValue, channel.localizedUnit(strings)),
                                         color = theme.primaryBright,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontFamily = FontFamily.Monospace,
@@ -1080,7 +1081,7 @@ private fun DashboardArcGaugeCard(
                         fontSize = 18.sp
                     )
                     Text(
-                        text = channel.unit,
+                        text = channel.localizedUnit(strings),
                         color = theme.textSecondary,
                         fontSize = 10.sp
                     )

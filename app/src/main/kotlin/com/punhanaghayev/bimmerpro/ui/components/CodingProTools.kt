@@ -193,25 +193,15 @@ fun HexDiffTimeMachineDialog(
                         }
                     }
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(0.45f)) {
-                        Text(closeBtnLbl, color = theme.textSecondary, fontSize = 12.sp)
-                    }
-                    if (snapA != null) {
-                        Button(
-                            onClick = {
-                                onRestoreSnapshot(snapA.id)
-                                onDismiss()
-                            },
-                            modifier = Modifier.weight(0.55f),
-                            colors = ButtonDefaults.buttonColors(containerColor = theme.primaryBright)
-                        ) {
-                            Text(restoreBtnLbl, fontSize = 12.sp)
+                if (snapA != null) {
+                    BmwPrimaryButton(
+                        text = restoreBtnLbl,
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            onRestoreSnapshot(snapA.id)
+                            onDismiss()
                         }
-                    }
+                    )
                 }
             }
         }
