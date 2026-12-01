@@ -369,6 +369,72 @@ fun DeveloperScreen(
             }
         }
 
+        // Gemini AI Diagnostic Assistant API Key Card
+        item {
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            var apiKeyDraft by remember { mutableStateOf(com.punhanaghayev.bimmerpro.core.ai.GeminiDiagnosticAssistant.getApiKey(ctx)) }
+            var savedNotice by remember { mutableStateOf(false) }
+            val aiTitle = when (strings.language) {
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "AI Arıza Asistanı (Gemini API Key)"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "AI Nasazlıq Asistanı (Gemini API Key)"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "KI-Diagnoseassistent (Gemini API-Key)"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "ИИ-ассистент диагностики (Gemini API Key)"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "AI Diagnostic Assistant (Gemini API Key)"
+            }
+            val aiHint = when (strings.language) {
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Teşhis ekranında DTC arızalarını yapay zeka ile analiz etmek için ücretsiz Gemini API anahtarınızı girin."
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Diaqnostika bölməsində DTC xətalarını AI ilə analiz etmək üçün pulsuz Gemini API açarınızı daxil edin."
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Geben Sie Ihren kostenlosen Gemini API-Schlüssel für die KI-DTC-Analyse ein."
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Введите бесплатный ключ Gemini API для ИИ-анализа кодов DTC."
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Enter your free Gemini API key to enable AI DTC root-cause analysis in Diagnostics."
+            }
+            Card(
+                colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+                border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(aiTitle, fontWeight = FontWeight.Bold, color = theme.primaryBright, fontSize = 14.sp)
+                    Text(aiHint, color = theme.textSecondary, fontSize = 11.sp)
+                    com.punhanaghayev.bimmerpro.ui.components.BmwCompactTextField(
+                        value = apiKeyDraft,
+                        onValueChange = {
+                            apiKeyDraft = it
+                            savedNotice = false
+                        },
+                        placeholder = "AIzaSy..."
+                    )
+                    com.punhanaghayev.bimmerpro.ui.components.BmwPrimaryButton(
+                        text = when (strings.language) {
+                            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "API Anahtarını Kaydet"
+                            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "API Açarını Yadda Saxla"
+                            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "API-Schlüssel speichern"
+                            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Сохранить API-ключ"
+                            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Save API Key"
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            com.punhanaghayev.bimmerpro.core.ai.GeminiDiagnosticAssistant.setApiKey(ctx, apiKeyDraft)
+                            savedNotice = true
+                        }
+                    )
+                    if (savedNotice) {
+                        Text(
+                            text = when (strings.language) {
+                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "✓ Gemini API anahtarı kaydedildi."
+                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "✓ Gemini API açarı yadda saxlanıldı."
+                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "✓ Gemini API-Schlüssel gespeichert."
+                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "✓ Ключ Gemini API сохранен."
+                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "✓ Gemini API key saved."
+                            },
+                            color = StatusGreen,
+                            fontSize = 11.sp
+                        )
+                    }
+                }
+            }
+        }
+
         // Physical Safe Mode, Cloud DTC DataPack & Support Bundle Card
         item {
             Card(

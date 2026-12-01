@@ -83,12 +83,19 @@ fun CanBusSnifferCard(isConnected: Boolean) {
         AppLanguage.RU -> "CAN-Bus Raw Sniffer & DBC-декодер (0x000–0x7FF)"
         AppLanguage.EN -> "CAN-Bus Raw Sniffer & DBC Decoder (0x000–0x7FF)"
     }
-    val sub = when (strings.language) {
-        AppLanguage.TR -> "Canlı ID filtresi, Hz frekansı ve değişen byte vurgulama"
-        AppLanguage.AZ -> "Canlı ID filtri, Hz tezliyi və dəyişən bayt vurğulaması"
-        AppLanguage.DE -> "Live-ID-Filter, Hz-Frequenz & Byte-Diff-Hervorhebung"
-        AppLanguage.RU -> "Фильтр CAN ID, частота Hz и подсветка изменённых байтов"
-        AppLanguage.EN -> "Live ID filter, Hz frequency & changed-byte highlighting"
+    val subLine1 = when (strings.language) {
+        AppLanguage.TR -> "Canlı ID filtresi, Hz frekansı"
+        AppLanguage.AZ -> "Canlı ID filtri, Hz tezliyi"
+        AppLanguage.DE -> "Live-ID-Filter, Hz-Frequenz"
+        AppLanguage.RU -> "Фильтр CAN ID, частота Hz"
+        AppLanguage.EN -> "Live ID filter, Hz frequency"
+    }
+    val subLine2 = when (strings.language) {
+        AppLanguage.TR -> "Değişen byte vurgulama"
+        AppLanguage.AZ -> "Dəyişən bayt vurğulaması"
+        AppLanguage.DE -> "Byte-Diff-Hervorhebung"
+        AppLanguage.RU -> "Подсветка изменённых байтов"
+        AppLanguage.EN -> "Changed-byte highlighting"
     }
 
     val frames = remember(tick) {
@@ -171,7 +178,8 @@ fun CanBusSnifferCard(isConnected: Boolean) {
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(title, color = theme.primaryBright, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    Text(sub, color = theme.textSecondary, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(subLine1, color = theme.textSecondary, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(subLine2, color = theme.textSecondary, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Spacer(Modifier.width(8.dp))
                 Text(
@@ -218,12 +226,10 @@ fun CanBusSnifferCard(isConnected: Boolean) {
                     }
                 }
 
-                OutlinedTextField(
+                BmwCompactTextField(
                     value = idQuery,
                     onValueChange = { idQuery = it },
-                    placeholder = { Text("0x0A5 / DME / IBS...", fontSize = 11.sp) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    placeholder = "0x0A5 / DME / IBS..."
                 )
 
                 Text(

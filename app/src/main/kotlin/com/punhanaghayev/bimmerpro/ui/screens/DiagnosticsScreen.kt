@@ -80,6 +80,7 @@ import com.punhanaghayev.bimmerpro.core.bmw.DtcMemoryType
 import com.punhanaghayev.bimmerpro.core.bmw.DtcSeverity
 import com.punhanaghayev.bimmerpro.core.bmw.EcuModule
 import com.punhanaghayev.bimmerpro.core.bmw.TamperStatus
+import com.punhanaghayev.bimmerpro.core.bmw.VehicleProfile
 import com.punhanaghayev.bimmerpro.core.i18n.GlobalTextLocalizer
 import com.punhanaghayev.bimmerpro.core.i18n.LocalAppStrings
 import com.punhanaghayev.bimmerpro.data.BimmerSessionState
@@ -87,6 +88,7 @@ import com.punhanaghayev.bimmerpro.ui.theme.LocalThemeStyle
 import com.punhanaghayev.bimmerpro.ui.theme.StatusAmber
 import com.punhanaghayev.bimmerpro.ui.theme.StatusGreen
 import com.punhanaghayev.bimmerpro.ui.theme.StatusRed
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -936,6 +938,7 @@ fun DiagnosticsScreen(
         } else {
             items(filteredDtcs, key = { it.id }) { dtc ->
                 ExpandableDtcCard(
+                    profile = profile,
                     dtc = dtc,
                     onExpand = { onFetchFreezeFrame(dtc) },
                     onJumpToLive = { pids -> onJumpToLiveSensors(pids) },
@@ -1102,6 +1105,7 @@ private fun mapDtcToLivePids(dtc: DtcFault): List<String> {
 
 @Composable
 private fun ExpandableDtcCard(
+    profile: VehicleProfile,
     dtc: DtcFault,
     onExpand: () -> Unit,
     onJumpToLive: (List<String>) -> Unit = {},
@@ -1227,6 +1231,82 @@ private fun ExpandableDtcCard(
                         onClick = { onJumpToLive(mapDtcToLivePids(dtc)) },
                         modifier = Modifier.fillMaxWidth()
                     )
+
+                    val dtcContext = androidx.compose.ui.platform.LocalContext.current
+                    val aiScope = androidx.compose.runtime.rememberCoroutineScope()
+                    var aiLoading by remember(dtc.id) { mutableStateOf(false) }
+                    var aiResponse by remember(dtc.id) { mutableStateOf<String?>(null) }
+                    var aiError by remember(dtc.id) { mutableStateOf<String?>(null) }
+
+                    val googleBtnLabel = when (strings.language) {
+                        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Google'da Ara"
+                        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Google-da Axtar"
+                        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Bei Google suchen"
+                        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Найти в Google"
+                        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Search Google"
+                    }
+                    val aiBtnLabel = when (strings.language) {
+                        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> if (aiLoading) "AI Analiz Ediyor..." else "AI ile Analiz Et"
+                        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> if (aiLoading) "AI Analiz Edir..." else "AI ilə Analiz Et"
+                        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> if (aiLoading) "KI analysiert..." else "KI-Analyse (Gemini)"
+                        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> if (aiLoading) "ИИ анализирует..." else "Анализ ИИ (Gemini)"
+                        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> if (aiLoading) "Analyzing..." else "Ask AI (Gemini)"
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        com.punhanaghayev.bimmerpro.ui.components.BmwOutlinedButton(
+                            text = googleBtnLabel,
+                            onClick = {
+                                val q = android.net.Uri.encode("BMW ${profile.chassis.code} ${profile.engineCode} ${dtc.code} ${dtc.title}")
+                                val intent = android.content.Intent(
+                                    android.content.Intent.ACTION_VIEW,
+                                    android.net.Uri.parse("https://www.google.com/search?q=$q")
+                                )
+                                runCatching { dtcContext.startActivity(intent) }
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                        com.punhanaghayev.bimmerpro.ui.components.BmwOutlinedButton(
+                            text = aiBtnLabel,
+                            enabled = !aiLoading,
+                            onClick = {
+                                aiLoading = true
+                                aiError = null
+                                aiScope.launch {
+                                    val res = com.punhanaghayev.bimmerpro.core.ai.GeminiDiagnosticAssistant.analyzeDtc(
+                                        context = dtcContext,
+                                        profile = profile,
+                                        dtc = dtc,
+                                        language = strings.language
+                                    )
+                                    aiLoading = false
+                                    res.fold(
+                                        onSuccess = { aiResponse = it },
+                                        onFailure = { aiError = it.message ?: "AI error" }
+                                    )
+                                }
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    aiError?.let { err ->
+                        Text(err, color = StatusAmber, fontSize = 11.sp)
+                    }
+                    aiResponse?.let { ans ->
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(theme.cardElevated)
+                                .padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text("Gemini AI:", color = theme.primaryBright, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            Text(ans, color = theme.textPrimary, fontSize = 11.sp, lineHeight = 16.sp)
+                        }
+                    }
                 }
             }
         }

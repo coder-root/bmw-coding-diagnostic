@@ -330,13 +330,43 @@ fun GarageScreen(
                                 )
                             }
                             if (showBuildSheet) {
-                                val recipeRows = listOf(
-                                    "Plant" to buildSheet.plantName,
-                                    "Gearbox" to buildSheet.gearboxSpec,
-                                    "Engine Oil" to buildSheet.engineOilSpec,
-                                    "Trans / xDrive" to buildSheet.transFluidSpec,
-                                    "Battery" to buildSheet.batterySpec
-                                )
+                                val recipeRows = when (strings.language) {
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> listOf(
+                                        "Üretim Fabrikası" to buildSheet.plantName,
+                                        "Şanzıman" to buildSheet.gearboxSpec,
+                                        "Motor Yağı" to buildSheet.engineOilSpec,
+                                        "Şanzıman / xDrive Yağı" to buildSheet.transFluidSpec,
+                                        "Akü Spesifikasyonu" to buildSheet.batterySpec
+                                    )
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> listOf(
+                                        "İstehsal Zavodu" to buildSheet.plantName,
+                                        "Sürətlər Qutusu" to buildSheet.gearboxSpec,
+                                        "Mühərrik Yağı" to buildSheet.engineOilSpec,
+                                        "Transmissiya / xDrive Yağı" to buildSheet.transFluidSpec,
+                                        "Akkumulyator" to buildSheet.batterySpec
+                                    )
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> listOf(
+                                        "Werk" to buildSheet.plantName,
+                                        "Getriebe" to buildSheet.gearboxSpec,
+                                        "Motoröl" to buildSheet.engineOilSpec,
+                                        "Getriebeöl / xDrive" to buildSheet.transFluidSpec,
+                                        "Batterie" to buildSheet.batterySpec
+                                    )
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> listOf(
+                                        "Завод сборки" to buildSheet.plantName,
+                                        "Коробка передач" to buildSheet.gearboxSpec,
+                                        "Моторное масло" to buildSheet.engineOilSpec,
+                                        "Масло АКПП / xDrive" to buildSheet.transFluidSpec,
+                                        "Аккумулятор" to buildSheet.batterySpec
+                                    )
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> listOf(
+                                        "Plant" to buildSheet.plantName,
+                                        "Gearbox" to buildSheet.gearboxSpec,
+                                        "Engine Oil" to buildSheet.engineOilSpec,
+                                        "Trans / xDrive" to buildSheet.transFluidSpec,
+                                        "Battery" to buildSheet.batterySpec
+                                    )
+                                }
                                 recipeRows.forEach { (k, v) ->
                                     Column(
                                         modifier = Modifier

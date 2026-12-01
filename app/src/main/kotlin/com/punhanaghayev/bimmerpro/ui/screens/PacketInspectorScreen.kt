@@ -2,6 +2,7 @@ package com.punhanaghayev.bimmerpro.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -88,12 +89,22 @@ fun PacketInspectorScreen(
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = theme.primaryBright)
                 }
                 Column(modifier = Modifier.weight(1f)) {
+                    val headerMain = strings.packetInspectorTitle.substringBefore(" / ").trim()
+                    val headerSub = strings.packetInspectorTitle.substringAfter(" / ", "").trim()
                     Text(
-                        text = strings.packetInspectorTitle,
+                        text = headerMain,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = theme.textPrimary
                     )
+                    if (headerSub.isNotEmpty()) {
+                        Text(
+                            text = headerSub,
+                            color = theme.primaryBright,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.sp
+                        )
+                    }
                     Text(strings.packetInspectorSub, color = theme.textSecondary, fontSize = 11.sp)
                 }
             }
@@ -105,105 +116,143 @@ fun PacketInspectorScreen(
 
         // Pro Terminal: Interactive Manual UDS / CAN Command Sender
         item {
+            val defaultExpanded = com.punhanaghayev.bimmerpro.ui.theme.LocalDefaultPanelsExpanded.current
+            var showTerminal by remember(defaultExpanded) { mutableStateOf(defaultExpanded) }
+            var showMacros by remember(defaultExpanded) { mutableStateOf(defaultExpanded) }
             val terminalTitle = when (strings.language) {
-                AppLanguage.EN, AppLanguage.DE -> "Pro Terminal — Manual UDS Command"
+                AppLanguage.EN -> "Pro Terminal — Manual UDS Command"
+                AppLanguage.DE -> "Pro Terminal — Manueller UDS-Befehl"
                 AppLanguage.AZ -> "Pro Terminal — Manual UDS Əmri"
                 AppLanguage.RU -> "Pro Терминал — Ручная команда UDS"
                 AppLanguage.TR -> "Pro Terminal — Manuel UDS Komutu"
             }
             val sendBtnLabel = when (strings.language) {
-                AppLanguage.EN, AppLanguage.DE -> "Send Hex"
+                AppLanguage.EN -> "Send Hex"
+                AppLanguage.DE -> "Hex senden"
                 AppLanguage.AZ -> "Hex Göndər"
                 AppLanguage.RU -> "Отправить Hex"
                 AppLanguage.TR -> "Hex Gönder"
             }
             com.punhanaghayev.bimmerpro.ui.components.BmwSectionSurface {
-                Text(terminalTitle, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                com.punhanaghayev.bimmerpro.ui.components.BmwCompactDropdown(
-                    label = "Target ECU",
-                    selectedLabel = ecuTargets.firstOrNull { it.first == targetEcuAddr }?.second ?: "0x%02X".format(targetEcuAddr),
-                    items = ecuTargets,
-                    itemLabel = { it.second },
-                    onSelect = { targetEcuAddr = it.first }
-                )
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showTerminal = !showTerminal },
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    listOf("22 F1 90" to "VIN", "19 02 FF" to "DTC", "3E 00" to "Ping", "22 F1 01" to "I-Lvl").forEach { (cmd, tag) ->
-                        OutlinedButton(
-                            onClick = { hexCommand = cmd },
-                            modifier = Modifier.weight(1f).height(30.dp),
-                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
-                        ) {
-                            Text(tag, fontSize = 10.sp, maxLines = 1)
-                        }
-                    }
-                }
-                com.punhanaghayev.bimmerpro.ui.components.BmwCompactTextField(
-                    value = hexCommand,
-                    onValueChange = { hexCommand = it.uppercase() },
-                    placeholder = "22 F1 90 / 19 02 FF / 3E 00"
-                )
-                com.punhanaghayev.bimmerpro.ui.components.BmwPrimaryButton(
-                    text = sendBtnLabel,
-                    enabled = isConnected && hexCommand.isNotBlank(),
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = {
-                        onSendManualUds(targetEcuAddr, hexCommand) { resp ->
-                            lastManualResponse = resp
-                        }
-                    }
-                )
-                lastManualResponse?.let { resp ->
-                    val respColor = when {
-                        resp.startsWith("OK") -> StatusGreen
-                        resp.startsWith("NRC") -> Color(0xFFF59E0B)
-                        else -> StatusRed
-                    }
+                    Text(terminalTitle, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.weight(1f))
                     Text(
-                        text = resp,
-                        color = respColor,
-                        fontFamily = FontFamily.Monospace,
+                        text = if (showTerminal) strings.hideBtn else strings.showBtn,
+                        color = theme.textSecondary,
                         fontSize = 11.sp,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFF0A0F18))
-                            .padding(8.dp)
+                        fontWeight = FontWeight.SemiBold
                     )
+                }
+                if (showTerminal) {
+                    com.punhanaghayev.bimmerpro.ui.components.BmwCompactDropdown(
+                        label = "Target ECU",
+                        selectedLabel = ecuTargets.firstOrNull { it.first == targetEcuAddr }?.second ?: "0x%02X".format(targetEcuAddr),
+                        items = ecuTargets,
+                        itemLabel = { it.second },
+                        onSelect = { targetEcuAddr = it.first }
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        listOf("22 F1 90" to "VIN", "19 02 FF" to "DTC", "3E 00" to "Ping", "22 F1 01" to "I-Lvl").forEach { (cmd, tag) ->
+                            OutlinedButton(
+                                onClick = { hexCommand = cmd },
+                                modifier = Modifier.weight(1f).height(30.dp),
+                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
+                            ) {
+                                Text(tag, fontSize = 10.sp, maxLines = 1)
+                            }
+                        }
+                    }
+                    com.punhanaghayev.bimmerpro.ui.components.BmwCompactTextField(
+                        value = hexCommand,
+                        onValueChange = { hexCommand = it.uppercase() },
+                        placeholder = "22 F1 90 / 19 02 FF / 3E 00"
+                    )
+                    com.punhanaghayev.bimmerpro.ui.components.BmwPrimaryButton(
+                        text = sendBtnLabel,
+                        enabled = isConnected && hexCommand.isNotBlank(),
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            onSendManualUds(targetEcuAddr, hexCommand) { resp ->
+                                lastManualResponse = resp
+                            }
+                        }
+                    )
+                    lastManualResponse?.let { resp ->
+                        val respColor = when {
+                            resp.startsWith("OK") -> StatusGreen
+                            resp.startsWith("NRC") -> Color(0xFFF59E0B)
+                            else -> StatusRed
+                        }
+                        Text(
+                            text = resp,
+                            color = respColor,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 11.sp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0xFF0A0F18))
+                                .padding(8.dp)
+                        )
+                    }
                 }
 
                 // Multi-Step UDS Diagnostic Macro Scripts
                 val macroTitle = when (strings.language) {
-                    AppLanguage.EN, AppLanguage.DE -> "UDS Macro Scripts (1-Tap Sequence)"
+                    AppLanguage.EN -> "UDS Macro Scripts (1-Tap Sequence)"
+                    AppLanguage.DE -> "UDS-Makroskripte (1-Klick-Sequenz)"
                     AppLanguage.AZ -> "UDS Makro Skriptləri (1-Klik Ardıcıllıq)"
                     AppLanguage.RU -> "Макросы UDS (Последовательность 1-Клик)"
                     AppLanguage.TR -> "UDS Makro Scriptleri (Tek Tuş Test Dizisi)"
                 }
-                Text(macroTitle, color = theme.textSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                val macros = listOf(
-                    "ECU ID" to listOf("10 03", "22 F1 90", "22 F1 01", "22 F1 95"),
-                    "DTC Audit" to listOf("10 03", "19 02 09", "19 02 FF", "3E 00"),
-                    "Ping Burst" to listOf("3E 00", "22 F1 86", "22 F1 90")
-                )
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    macros.forEach { (macroName, seq) ->
-                        OutlinedButton(
-                            onClick = {
-                                val outputs = mutableListOf<String>()
-                                seq.forEach { cmd ->
-                                    onSendManualUds(targetEcuAddr, cmd) { r ->
-                                        outputs.add("$cmd -> $r")
-                                        lastManualResponse = outputs.joinToString("\n")
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showMacros = !showMacros },
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(macroTitle, color = theme.textSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    Text(
+                        text = if (showMacros) strings.hideBtn else strings.showBtn,
+                        color = theme.textSecondary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                if (showMacros) {
+                    val macros = listOf(
+                        "ECU ID" to listOf("10 03", "22 F1 90", "22 F1 01", "22 F1 95"),
+                        "DTC Audit" to listOf("10 03", "19 02 09", "19 02 FF", "3E 00"),
+                        "Ping Burst" to listOf("3E 00", "22 F1 86", "22 F1 90")
+                    )
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        macros.forEach { (macroName, seq) ->
+                            OutlinedButton(
+                                onClick = {
+                                    val outputs = mutableListOf<String>()
+                                    seq.forEach { cmd ->
+                                        onSendManualUds(targetEcuAddr, cmd) { r ->
+                                            outputs.add("$cmd -> $r")
+                                            lastManualResponse = outputs.joinToString("\n")
+                                        }
                                     }
-                                }
-                            },
-                            enabled = isConnected,
-                            modifier = Modifier.weight(1f).height(32.dp),
-                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
-                        ) {
-                            Text(macroName, fontSize = 10.sp, maxLines = 1)
+                                },
+                                enabled = isConnected,
+                                modifier = Modifier.weight(1f).height(32.dp),
+                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
+                            ) {
+                                Text(macroName, fontSize = 10.sp, maxLines = 1)
+                            }
                         }
                     }
                 }

@@ -682,7 +682,17 @@ fun MainNavigation(
                                     activeTab = tab
                                 },
                                 icon = { Icon(tab.icon, contentDescription = tabLabel) },
-                                label = { Text(tabLabel, fontSize = 10.sp, maxLines = 1) },
+                                label = {
+                                    Text(
+                                        text = tabLabel,
+                                        fontSize = 10.sp,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                },
                                 colors = NavigationBarItemDefaults.colors(
                                     selectedIconColor = theme.primaryBright,
                                     selectedTextColor = theme.primaryBright,

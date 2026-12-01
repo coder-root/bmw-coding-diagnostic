@@ -4,14 +4,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
@@ -128,69 +131,95 @@ fun GuidedTestPlanDialog(
         }
     )
 
-    AlertDialog(
+    androidx.compose.ui.window.Dialog(
         onDismissRequest = onDismiss,
-        title = {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Default.Build, contentDescription = null, tint = theme.primaryBright, modifier = Modifier.size(18.dp))
-                Text(title, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-            }
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                LinearProgressIndicator(
-                    progress = { currentStep / 3f },
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        androidx.compose.material3.Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = theme.surface
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    color = if (currentStep == 3) StatusGreen else theme.primaryBright
-                )
-                stepLabels.forEachIndexed { idx, lbl ->
-                    val done = currentStep > idx
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(
-                            imageVector = Icons.Default.CheckCircle,
-                            contentDescription = null,
-                            tint = if (done) StatusGreen else theme.textSecondary.copy(alpha = 0.4f),
-                            modifier = Modifier.size(15.dp)
-                        )
-                        Text(lbl, color = if (done) theme.textPrimary else theme.textSecondary, fontSize = 11.sp)
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(Icons.Default.Build, contentDescription = null, tint = theme.primaryBright, modifier = Modifier.size(18.dp))
+                        Text(title, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = theme.textPrimary)
+                    }
+                    TextButton(onClick = onDismiss) {
+                        Text("✕", color = theme.textSecondary, fontSize = 16.sp)
                     }
                 }
-                if (currentStep >= 3) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        parts.forEach { p ->
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(theme.cardElevated)
-                                    .padding(9.dp),
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                HorizontalDivider(color = theme.outline)
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    LinearProgressIndicator(
+                        progress = { currentStep / 3f },
+                        modifier = Modifier.fillMaxWidth(),
+                        color = if (currentStep == 3) StatusGreen else theme.primaryBright
+                    )
+                    stepLabels.forEachIndexed { idx, lbl ->
+                        val done = currentStep > idx
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Icon(
+                                imageVector = Icons.Default.CheckCircle,
+                                contentDescription = null,
+                                tint = if (done) StatusGreen else theme.textSecondary.copy(alpha = 0.4f),
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(lbl, color = if (done) theme.textPrimary else theme.textSecondary, fontSize = 12.sp)
+                        }
+                    }
+                    if (currentStep >= 3) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            parts.forEach { p ->
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(theme.cardElevated)
+                                        .padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
                                     Text(
                                         text = "${p.probabilityPct}% • ${p.localizedName(strings.language)}",
                                         color = if (p.probabilityPct >= 60) StatusAmber else theme.textPrimary,
                                         fontWeight = FontWeight.Bold,
+                                        fontSize = 13.sp
+                                    )
+                                    Text(
+                                        text = "OEM: ${p.oemPartNumber}  |  Est: ${p.estCostRange}",
+                                        color = theme.primaryBright,
                                         fontSize = 11.sp,
-                                        modifier = Modifier.weight(1f)
+                                        fontFamily = FontFamily.Monospace
                                     )
                                 }
-                                Text(
-                                    text = "OEM: ${p.oemPartNumber}  |  Est: ${p.estCostRange}",
-                                    color = theme.primaryBright,
-                                    fontSize = 10.sp,
-                                    fontFamily = FontFamily.Monospace
-                                )
                             }
                         }
                     }
                 }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(strings.doneBtn, color = theme.primaryBright, fontWeight = FontWeight.Bold)
+                BmwPrimaryButton(
+                    text = strings.doneBtn,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = onDismiss
+                )
             }
         }
-    )
+    }
 }
