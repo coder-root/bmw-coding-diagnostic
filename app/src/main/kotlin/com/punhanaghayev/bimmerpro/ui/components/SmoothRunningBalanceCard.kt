@@ -155,10 +155,13 @@ fun SmoothRunningBalanceCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(titleMain, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                Text(titleSub, color = theme.primaryBright, fontWeight = FontWeight.SemiBold, fontSize = 11.sp)
-                Text(verdict, color = statusColor, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            Column(
+                modifier = Modifier.weight(1f).padding(start = 2.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp)
+            ) {
+                Text(titleMain, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 15.sp)
+                Text(titleSub, color = theme.primaryBright, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, lineHeight = 13.sp)
+                Text(verdict, color = statusColor, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, lineHeight = 14.sp)
             }
             Spacer(Modifier.width(6.dp))
             Row(

@@ -305,18 +305,18 @@ fun PerformanceDynoScreen(
                 border = BorderStroke(1.dp, if (needsCooldown) StatusAmber else theme.outline),
                 shape = RoundedCornerShape(14.dp)
             ) {
-                Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                        Text(trackTitleMain, fontWeight = FontWeight.Bold, color = theme.textPrimary, fontSize = 13.sp, lineHeight = 15.sp)
+                        Text(trackTitleSub, fontWeight = FontWeight.SemiBold, color = theme.primaryBright, fontSize = 11.sp, lineHeight = 13.sp)
+                    }
                     Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                        Text(trackTitleMain, fontWeight = FontWeight.Bold, color = theme.textPrimary, fontSize = 13.sp)
-                        Text(trackTitleSub, fontWeight = FontWeight.SemiBold, color = theme.primaryBright, fontSize = 11.sp)
+                        Text(if (needsCooldown) "Cooldown: 90s Idle" else "Temps Optimal", color = if (needsCooldown) StatusAmber else StatusGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold, lineHeight = 13.sp)
+                        Text("Oil: ${oilTemp.toInt()}°C • ZF8: ${transTemp.toInt()}°C", color = if (needsCooldown) StatusAmber else StatusGreen, fontSize = 11.sp, fontFamily = FontFamily.Monospace, lineHeight = 13.sp)
                     }
-                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(if (needsCooldown) "Cooldown: 90s Idle" else "Temps Optimal", color = if (needsCooldown) StatusAmber else StatusGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        Text("Oil: ${oilTemp.toInt()}°C • ZF8: ${transTemp.toInt()}°C", color = if (needsCooldown) StatusAmber else StatusGreen, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
-                    }
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("xDrive VTG: Front $frontPct% / Rear $rearPct%", color = theme.primaryBright, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
-                        Text("Lat G: %.2fg".format(liveLatG), color = theme.textSecondary, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text("xDrive VTG: Front $frontPct% / Rear $rearPct%", color = theme.primaryBright, fontSize = 11.sp, fontFamily = FontFamily.Monospace, lineHeight = 13.sp)
+                        Text("Lat G: %.2fg".format(liveLatG), color = theme.textSecondary, fontSize = 11.sp, fontFamily = FontFamily.Monospace, lineHeight = 13.sp)
                     }
                 }
             }

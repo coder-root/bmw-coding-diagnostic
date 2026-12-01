@@ -156,10 +156,10 @@ fun DatalogReplayCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(titleMain, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                Text(titleSub, color = theme.primaryBright, fontWeight = FontWeight.SemiBold, fontSize = 11.sp)
-                Text(sub, color = theme.textSecondary, fontSize = 11.sp)
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                Text(titleMain, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 15.sp)
+                Text(titleSub, color = theme.primaryBright, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, lineHeight = 13.sp)
+                Text(sub, color = theme.textSecondary, fontSize = 11.sp, lineHeight = 13.sp)
             }
             Spacer(Modifier.width(6.dp))
             Row(
@@ -203,7 +203,7 @@ fun DatalogReplayCard(
                             val maxPts = active.maxOfOrNull { it.history.size } ?: 0
                             if (maxPts >= 2) {
                                 val csv = buildString {
-                                    appendLine("Time," + active.joinToString(",") { it.name })
+                                    appendLine("Time," + active.joinToString(",") { it.localizedName(strings) })
                                     for (i in 0 until maxPts) {
                                         val rowVals = active.joinToString(",") { ch ->
                                             val v = ch.history.getOrNull(i) ?: ch.currentValue
@@ -215,7 +215,13 @@ fun DatalogReplayCard(
                                 replaySession = CsvDatalogParser.parse(csv)
                                 frameIndex = 0
                                 isPlaying = false
-                                loadedFileName = "Live Buffer ($maxPts frames)"
+                                loadedFileName = when (strings.language) {
+                                    AppLanguage.TR -> "Canlı Kayıt ($maxPts kare)"
+                                    AppLanguage.AZ -> "Canlı Bufer ($maxPts kadr)"
+                                    AppLanguage.DE -> "Live-Puffer ($maxPts Frames)"
+                                    AppLanguage.RU -> "Буфер Live ($maxPts кадров)"
+                                    AppLanguage.EN -> "Live Buffer ($maxPts frames)"
+                                }
                             }
                         }
                     )
@@ -261,13 +267,22 @@ fun DatalogReplayCard(
                     }
 
                     // Play/Pause + Frame Timeline Scrubber
+                    val playLabel = when (strings.language) {
+                        AppLanguage.TR -> "Oynat"; AppLanguage.AZ -> "Oxut"; AppLanguage.DE -> "Start"; AppLanguage.RU -> "Пуск"; AppLanguage.EN -> "Play"
+                    }
+                    val pauseLabel = when (strings.language) {
+                        AppLanguage.TR -> "Duraklat"; AppLanguage.AZ -> "Fasilə"; AppLanguage.DE -> "Pause"; AppLanguage.RU -> "Пауза"; AppLanguage.EN -> "Pause"
+                    }
+                    val timeLabel = when (strings.language) {
+                        AppLanguage.TR -> "Zaman"; AppLanguage.AZ -> "Zaman"; AppLanguage.DE -> "Zeit"; AppLanguage.RU -> "Время"; AppLanguage.EN -> "Timestamp"
+                    }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         BmwOutlinedButton(
-                            text = if (isPlaying) "Pause" else "Play",
+                            text = if (isPlaying) pauseLabel else playLabel,
                             icon = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                             onClick = { isPlaying = !isPlaying }
                         )
@@ -288,10 +303,10 @@ fun DatalogReplayCard(
                         )
                     }
 
-                    // Frame Values Readout
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    // Frame Values Readout (stacked vertically to prevent horizontal overflow)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            text = "Timestamp: ${sess.timestamps.getOrNull(safeFrame) ?: "-"}",
+                            text = "$timeLabel: ${sess.timestamps.getOrNull(safeFrame) ?: "-"}",
                             color = theme.primaryBright,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
@@ -299,14 +314,17 @@ fun DatalogReplayCard(
                         )
                         plotChannels.forEachIndexed { idx, ch ->
                             val curVal = sess.valueAt(idx, safeFrame) ?: 0.0
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(theme.cardElevated)
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(palette[idx % palette.size]))
-                                    Text(ch.name, color = theme.textPrimary, fontSize = 11.sp)
+                                    Text(ch.name, color = theme.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                                 }
                                 Text(
                                     text = "%.2f  (Min %.1f / Max %.1f)".format(curVal, ch.minValue, ch.maxValue),

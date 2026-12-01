@@ -121,9 +121,9 @@ fun MisfireKnockMapCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Icon(Icons.Default.Whatshot, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
-                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                        Text(titleMain, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        Text(titleSub, color = accent, fontWeight = FontWeight.SemiBold, fontSize = 11.sp)
+                    Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                        Text(titleMain, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 15.sp)
+                        Text(titleSub, color = accent, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, lineHeight = 13.sp)
                     }
                 }
                 Row(

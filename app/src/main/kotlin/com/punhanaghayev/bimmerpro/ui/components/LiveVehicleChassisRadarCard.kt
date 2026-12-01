@@ -115,9 +115,9 @@ fun LiveVehicleChassisRadarCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Icon(Icons.Default.DirectionsCar, contentDescription = null, tint = theme.primaryBright, modifier = Modifier.size(18.dp))
-                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                        Text(titleMain, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        Text(titleSub, color = theme.primaryBright, fontWeight = FontWeight.SemiBold, fontSize = 11.sp)
+                    Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                        Text(titleMain, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 15.sp)
+                        Text(titleSub, color = theme.primaryBright, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, lineHeight = 13.sp)
                     }
                 }
                 Row(
