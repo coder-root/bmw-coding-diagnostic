@@ -1354,7 +1354,8 @@ fun CodingScreen(
                                                 text = "+ $chipLabel",
                                                 modifier = Modifier.weight(1f),
                                                 onClick = {
-                                                    if (activeRetrofitCheck?.voCode.equals(code, ignoreCase = true)) {
+                                                    val currentCode = activeRetrofitCheck?.voCode?.removePrefix("S")
+                                                    if (currentCode.equals(code.removePrefix("S"), ignoreCase = true)) {
                                                         activeRetrofitCheck = null
                                                     } else {
                                                         newVoCode = code

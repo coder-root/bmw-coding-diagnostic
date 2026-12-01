@@ -961,6 +961,7 @@ fun DiagnosticsScreen(
                 session.dtcs.filter { it.ecuAddress == ecu.address }
             }
             ExpandableEcuCard(
+                profile = profile,
                 ecu = ecu,
                 ecuDtcs = ecuDtcs,
                 onClearDtc = { onClearEcuDtcs(ecu.address, ecu.shortName) },
@@ -998,12 +999,16 @@ fun DiagnosticsScreen(
 
 @Composable
 private fun ExpandableEcuCard(
+    profile: VehicleProfile,
     ecu: EcuModule,
     ecuDtcs: List<DtcFault> = emptyList(),
     onClearDtc: () -> Unit,
     onResetEcu: () -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
+    var isResetting by remember { mutableStateOf(false) }
+    var resetDone by remember { mutableStateOf(false) }
+    val ecuScope = androidx.compose.runtime.rememberCoroutineScope()
     val theme = LocalThemeStyle.current
     val strings = LocalAppStrings.current
     val total = ecu.activeDtcCount + ecu.shadowDtcCount
@@ -1079,26 +1084,91 @@ private fun ExpandableEcuCard(
                                     DtcSeverity.INFO -> theme.primaryBright
                                     DtcSeverity.SHADOW -> theme.textSecondary
                                 }
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = d.code,
-                                        color = dColor,
-                                        fontWeight = FontWeight.Bold,
-                                        fontFamily = FontFamily.Monospace,
-                                        fontSize = 11.sp
-                                    )
-                                    Text(
-                                        text = "• ${GlobalTextLocalizer.localize(d.localizedTitle(strings), strings.language)}",
-                                        color = theme.textPrimary,
-                                        fontSize = 11.sp,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f)
-                                    )
+                                val ecuDtcCtx = androidx.compose.ui.platform.LocalContext.current
+                                var inlineAiLoading by remember(d.id) { mutableStateOf(false) }
+                                var inlineAiAnswer by remember(d.id) { mutableStateOf<String?>(null) }
+                                var inlineAiError by remember(d.id) { mutableStateOf<String?>(null) }
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = d.code,
+                                            color = dColor,
+                                            fontWeight = FontWeight.Bold,
+                                            fontFamily = FontFamily.Monospace,
+                                            fontSize = 11.sp
+                                        )
+                                        Text(
+                                            text = "• ${GlobalTextLocalizer.localize(d.localizedTitle(strings), strings.language)}",
+                                            color = theme.textPrimary,
+                                            fontSize = 11.sp,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        OutlinedButton(
+                                            onClick = {
+                                                val q = android.net.Uri.encode("BMW ${profile.chassis.code} ${profile.engineCode} ${d.code} ${d.title}")
+                                                val intent = android.content.Intent(
+                                                    android.content.Intent.ACTION_VIEW,
+                                                    android.net.Uri.parse("https://www.google.com/search?q=$q")
+                                                )
+                                                runCatching { ecuDtcCtx.startActivity(intent) }
+                                            },
+                                            modifier = Modifier.weight(1f).height(28.dp),
+                                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
+                                        ) {
+                                            Text("Google", fontSize = 10.sp, maxLines = 1)
+                                        }
+                                        OutlinedButton(
+                                            onClick = {
+                                                inlineAiLoading = true
+                                                inlineAiError = null
+                                                ecuScope.launch {
+                                                    val res = com.punhanaghayev.bimmerpro.core.ai.GeminiDiagnosticAssistant.analyzeDtc(
+                                                        context = ecuDtcCtx,
+                                                        profile = profile,
+                                                        dtc = d,
+                                                        language = strings.language
+                                                    )
+                                                    inlineAiLoading = false
+                                                    res.fold(
+                                                        onSuccess = { inlineAiAnswer = it },
+                                                        onFailure = { inlineAiError = it.message ?: "AI error" }
+                                                    )
+                                                }
+                                            },
+                                            enabled = !inlineAiLoading,
+                                            modifier = Modifier.weight(1f).height(28.dp),
+                                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
+                                        ) {
+                                            Text(if (inlineAiLoading) "..." else "AI (Gemini)", fontSize = 10.sp, maxLines = 1)
+                                        }
+                                    }
+                                    inlineAiError?.let { err ->
+                                        Text(err, color = StatusAmber, fontSize = 10.sp)
+                                    }
+                                    inlineAiAnswer?.let { ans ->
+                                        Text(
+                                            text = ans,
+                                            color = theme.textPrimary,
+                                            fontSize = 10.sp,
+                                            lineHeight = 14.sp,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(6.dp))
+                                                .background(theme.surface)
+                                                .padding(6.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -1114,13 +1184,44 @@ private fun ExpandableEcuCard(
                             Text(strings.clearEcuDtcBtn, fontSize = 11.sp, color = StatusRed, maxLines = 1, softWrap = false)
                         }
                         OutlinedButton(
-                            onClick = onResetEcu,
+                            onClick = {
+                                if (!isResetting) {
+                                    isResetting = true
+                                    onResetEcu()
+                                    ecuScope.launch {
+                                        kotlinx.coroutines.delay(900)
+                                        isResetting = false
+                                        resetDone = true
+                                    }
+                                }
+                            },
+                            enabled = !isResetting,
+                            border = BorderStroke(
+                                1.dp,
+                                if (isResetting) theme.primaryBright
+                                else if (resetDone) StatusGreen
+                                else theme.outline
+                            ),
                             modifier = Modifier.weight(1f).height(36.dp),
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                         ) {
-                            Icon(Icons.Default.RestartAlt, contentDescription = null, tint = theme.primaryBright, modifier = Modifier.size(15.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(strings.ecuResetBtn, fontSize = 11.sp, color = theme.primaryBright, maxLines = 1, softWrap = false)
+                            if (isResetting) {
+                                androidx.compose.material3.CircularProgressIndicator(
+                                    modifier = Modifier.size(12.dp),
+                                    strokeWidth = 2.dp,
+                                    color = theme.primaryBright
+                                )
+                                Spacer(Modifier.width(5.dp))
+                                Text("...", fontSize = 11.sp, color = theme.primaryBright, maxLines = 1)
+                            } else if (resetDone) {
+                                Icon(Icons.Default.RestartAlt, contentDescription = null, tint = StatusGreen, modifier = Modifier.size(15.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("${strings.ecuResetBtn} ✓", fontSize = 11.sp, color = StatusGreen, maxLines = 1, softWrap = false)
+                            } else {
+                                Icon(Icons.Default.RestartAlt, contentDescription = null, tint = theme.primaryBright, modifier = Modifier.size(15.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text(strings.ecuResetBtn, fontSize = 11.sp, color = theme.primaryBright, maxLines = 1, softWrap = false)
+                            }
                         }
                     }
                 }

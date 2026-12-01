@@ -447,7 +447,8 @@ fun LiveScreen(
             item {
                 com.punhanaghayev.bimmerpro.ui.components.LiveVehicleChassisRadarCard(
                     profile = profile,
-                    channels = session.liveChannels
+                    channels = session.liveChannels,
+                    isSimulator = session.selectedAdapter.isSimulator
                 )
             }
             item {

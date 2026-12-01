@@ -55,7 +55,8 @@ import com.punhanaghayev.bimmerpro.ui.theme.StatusGreen
 @Composable
 fun LiveVehicleChassisRadarCard(
     profile: VehicleProfile,
-    channels: List<LiveSensorChannel>
+    channels: List<LiveSensorChannel>,
+    isSimulator: Boolean = false
 ) {
     val theme = LocalThemeStyle.current
     val lang = LocalAppStrings.current.language
@@ -63,8 +64,16 @@ fun LiveVehicleChassisRadarCard(
     var expanded by remember(defaultExpanded) { mutableStateOf(defaultExpanded) }
 
     val speed = channels.firstOrNull { it.id == "speed" }?.currentValue ?: 0.0
-    val baseFl = 2.4; val baseFr = 2.4; val baseRl = 2.6; val baseRr = 2.6
-    val tireTemp = if (speed > 20.0) 38 else 26
+    val hasLiveChassisData = isSimulator || channels.any { it.id.startsWith("rdci_") || it.id.startsWith("ehc_") }
+    val baseFl = if (hasLiveChassisData) "2.4 bar" else "-- bar"
+    val baseFr = if (hasLiveChassisData) "2.4 bar" else "-- bar"
+    val baseRl = if (hasLiveChassisData) "2.6 bar" else "-- bar"
+    val baseRr = if (hasLiveChassisData) "2.6 bar" else "-- bar"
+    val tireTempText = if (hasLiveChassisData) "${if (speed > 20.0) 38 else 26}°C" else "--°C"
+    val ehcFl = if (hasLiveChassisData) "EHC: 658mm" else "EHC: N/A"
+    val ehcRl = if (hasLiveChassisData) "EHC: 662mm" else "EHC: N/A"
+    val ehcRr = if (hasLiveChassisData) "EHC: 663mm" else "EHC: N/A"
+    val badgeColor = if (hasLiveChassisData) StatusGreen else theme.textSecondary
 
     val titleMain = when (lang) {
         AppLanguage.EN -> "Live 2D Vehicle Body"
@@ -137,8 +146,8 @@ fun LiveVehicleChassisRadarCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                            TireRadarBadge("FL (RDCi)", "$baseFl bar • $tireTemp°C", "EHC: 658mm", StatusGreen)
-                            TireRadarBadge("RL (RDCi)", "$baseRl bar • $tireTemp°C", "EHC: 662mm", StatusGreen)
+                            TireRadarBadge("FL (RDCi)", "$baseFl • $tireTempText", ehcFl, badgeColor)
+                            TireRadarBadge("RL (RDCi)", "$baseRl • $tireTempText", ehcRl, badgeColor)
                         }
                         Canvas(modifier = Modifier.size(width = 82.dp, height = 132.dp)) {
                             val w = size.width
@@ -168,8 +177,8 @@ fun LiveVehicleChassisRadarCard(
                             drawCircle(Color(0xFF00E676), radius = 5f, center = Offset(w * 0.74f, h * 0.09f))
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(18.dp), horizontalAlignment = Alignment.End) {
-                            TireRadarBadge("FR (RDCi)", "$baseFr bar • $tireTemp°C", "EHC: 658mm", StatusGreen)
-                            TireRadarBadge("RR (RDCi)", "$baseRr bar • $tireTemp°C", "EHC: 663mm", StatusGreen)
+                            TireRadarBadge("FR (RDCi)", "$baseFr • $tireTempText", ehcFl, badgeColor)
+                            TireRadarBadge("RR (RDCi)", "$baseRr • $tireTempText", ehcRl, badgeColor)
                         }
                     }
 
@@ -181,9 +190,23 @@ fun LiveVehicleChassisRadarCard(
                             .padding(8.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("Doors/Trunk: Locked", color = StatusGreen, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        Text("Sunroof: Closed", color = theme.textSecondary, fontSize = 10.sp)
-                        Text("Lights: DRL OK", color = StatusAmber, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        if (hasLiveChassisData) {
+                            Text("Doors/Trunk: Locked", color = StatusGreen, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text("Sunroof: Closed", color = theme.textSecondary, fontSize = 10.sp)
+                            Text("Lights: DRL OK", color = StatusAmber, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        } else {
+                            Text(
+                                text = when (lang) {
+                                    AppLanguage.TR -> "RDCi / EHC / Kilit DID verisi araçtan aktif okunmadı (N/A)"
+                                    AppLanguage.AZ -> "RDCi / EHC / Kilid DID məlumatı avtomobildən oxunmadı (N/A)"
+                                    AppLanguage.DE -> "RDCi / EHC / Schloss-DIDs vom Fahrzeug nicht aktiv (N/A)"
+                                    AppLanguage.RU -> "Данные RDCi / EHC / замков от ЭБУ не активны (N/A)"
+                                    AppLanguage.EN -> "RDCi / EHC / Body DID telemetry not active on vehicle (N/A)"
+                                },
+                                color = theme.textSecondary,
+                                fontSize = 10.sp
+                            )
+                        }
                     }
                 }
             }
