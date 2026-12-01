@@ -1906,10 +1906,15 @@ class BimmerRepository(
 
         val sim = activeTransport as? SimulatorTransportAdapter
         if (sim == null) {
-            // Engine-family specific DID polling (DDE7 / MEVD17 / MG1 / MSD80)
+            // Engine-family specific DID polling (DDE7 / MEVD17 / MG1 / MSD80) + OBD Mode 0x01 fallback
+            val isDieselProfile = _session.value.engineDidProfile == EngineDidProfile.DDE7_DIESEL ||
+                (_session.value.vehicleProfile?.engineCode?.let {
+                    it.contains("D", ignoreCase = true) && (it.contains("47") || it.contains("57"))
+                } == true)
+            val filteredCurrent = if (isDieselProfile) current else current.filterNot { it.id.startsWith("dpf_") }
             val resolvedDefs = BmwMotorDidProfiles.resolveLiveCatalogFor(_session.value.engineDidProfile)
             val pidMap = resolvedDefs.associateBy { it.id }
-            val activeDefs = current.mapNotNull { ch -> pidMap[ch.id] }
+            val activeDefs = filteredCurrent.mapNotNull { ch -> pidMap[ch.id] }
             if (activeDefs.isNotEmpty()) {
                 val batchSize = 4
                 val batchCount = ((activeDefs.size + batchSize - 1) / batchSize).coerceAtLeast(1)
@@ -1920,12 +1925,25 @@ class BimmerRepository(
                     val resp = runCatching {
                         udsClient.sendUds(def.ecuAddress, UdsCodec.buildReadDataById(def.did), "UDS 0x22 Live ${def.id}")
                     }.getOrNull() as? UdsResponse.Positive
-                    val parsed = resp?.payload?.let { PhysicalUdsParser.parsePhysicalPidValue(def.id, it) }
+                    var parsed = resp?.payload?.let {
+                        PhysicalUdsParser.parsePhysicalPidValue(def.id, it, def.did)
+                    }
+                    if (parsed == null) {
+                        val obdPid = PhysicalUdsParser.obdMode01PidFor(def.id)
+                        if (obdPid != null) {
+                            val obdResp = runCatching {
+                                udsClient.sendUds(def.ecuAddress, byteArrayOf(0x01, obdPid.toByte()), "OBD 0x01 Live ${def.id}")
+                            }.getOrNull() as? UdsResponse.Positive
+                            if (obdResp != null && obdResp.serviceId == 0x01) {
+                                parsed = PhysicalUdsParser.parseObdMode01Response(def.id, obdResp.payload)
+                            }
+                        }
+                    }
                     if (parsed != null) {
                         polledValues[def.id] = parsed
                     }
                 }
-                val updated = current.map { ch ->
+                val updated = filteredCurrent.map { ch ->
                     val v = polledValues[ch.id] ?: ch.currentValue
                     ch.copy(currentValue = v, history = (ch.history.drop(1) + v.toFloat()))
                 }

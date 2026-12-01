@@ -233,7 +233,7 @@ fun CanBusSnifferCard(isConnected: Boolean) {
                 )
 
                 Text(
-                    text = if (isConnected) "LIVE STREAM • ${filtered.size} IDs" else "DEMO CAPTURE • ${filtered.size} IDs",
+                    text = if (isConnected) "DBC MAP / DEMO • ${filtered.size} IDs" else "DEMO CAPTURE • ${filtered.size} IDs",
                     color = if (isConnected) StatusGreen else StatusAmber,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold

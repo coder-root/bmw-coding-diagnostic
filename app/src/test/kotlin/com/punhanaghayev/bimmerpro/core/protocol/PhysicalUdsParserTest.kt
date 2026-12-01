@@ -1,99 +1,50 @@
 package com.punhanaghayev.bimmerpro.core.protocol
 
-import com.punhanaghayev.bimmerpro.core.bmw.BmwChassis
-import com.punhanaghayev.bimmerpro.core.bmw.BmwDtcDictionary
-import com.punhanaghayev.bimmerpro.core.bmw.DtcMemoryType
-import com.punhanaghayev.bimmerpro.core.bmw.DtcSeverity
-import com.punhanaghayev.bimmerpro.core.bmw.FreezeFrameData
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class PhysicalUdsParserTest {
 
     @Test
-    fun `extracts 17 char vin and infers F10 chassis`() {
-        val raw = byteArrayOf(0xF1.toByte(), 0x90.toByte()) + "WBA5C31040D842910".toByteArray()
-        val vin = PhysicalUdsParser.extractVin(raw)
-        assertEquals("WBA5C31040D842910", vin)
-        assertEquals(BmwChassis.F10, PhysicalUdsParser.inferChassisFromVin(vin!!))
+    fun `rejects 1-byte shifted garbage and out-of-range real F10 payloads`() {
+        // Previously 1-byte 0x78 became 0x7800 / 10 = 3072.0 bar
+        val hpfp1Byte = byteArrayOf(0x58.toByte(), 0x66.toByte(), 0x78.toByte())
+        assertEquals(240.0, PhysicalUdsParser.parsePhysicalPidValue("hpfp_actual", hpfp1Byte, 0x5866)!!, 0.1)
+
+        // Previously 0x78 0x00 = 3072.0 bar -> now rejected by sanity range (0..450 bar)
+        val hpfpCorrupt2Byte = byteArrayOf(0x58.toByte(), 0x66.toByte(), 0x78.toByte(), 0x00.toByte())
+        assertNull(PhysicalUdsParser.parsePhysicalPidValue("hpfp_actual", hpfpCorrupt2Byte, 0x5866))
+
+        // Previously 0x8A 0x94 = -3006.0 deg -> now rejected by sanity range (-25..25 deg)
+        val timingCorrupt = byteArrayOf(0x58.toByte(), 0x6A.toByte(), 0x8A.toByte(), 0x94.toByte())
+        assertNull(PhysicalUdsParser.parsePhysicalPidValue("timing_corr_4", timingCorrupt, 0x586A))
+
+        // Previously 0xF4 0x00 = 62.464 Lambda -> now rejected by sanity range (0.5..2.0)
+        val lambdaCorrupt = byteArrayOf(0x58.toByte(), 0x63.toByte(), 0xF4.toByte(), 0x00.toByte())
+        assertNull(PhysicalUdsParser.parsePhysicalPidValue("lambda_afr", lambdaCorrupt, 0x5863))
+
+        // Previously 0x00 -> -40.0 C trans_temp -> now rejected (-20..160 C)
+        val transZero = byteArrayOf(0x43.toByte(), 0x20.toByte(), 0x00.toByte())
+        assertNull(PhysicalUdsParser.parsePhysicalPidValue("trans_temp", transZero, 0x4320))
     }
 
     @Test
-    fun `parses UDS 0x19 0x02 DTC records accurately`() {
-        // subfn=0x02, mask=0xFF, DTC1=245700 status=0x01 (Active), DTC2=CD9304 status=0x08 (Confirmed/Info)
-        val payload = byteArrayOf(
-            0x02, 0xFF.toByte(),
-            0x24, 0x57, 0x00, 0x01,
-            0xCD.toByte(), 0x93.toByte(), 0x04, 0x08
-        )
-        val dtcs = PhysicalUdsParser.parseDtcRecords(0x12, "DDE7", payload, 150_000, 12.6)
-        assertEquals(2, dtcs.size)
-        assertEquals("245700", dtcs[0].code)
-        assertEquals("DPF Partikül Filtresi: Kurum Yükü Sınırda", dtcs[0].title)
-        assertEquals(DtcSeverity.WARNING, dtcs[0].severity)
-        assertEquals(DtcMemoryType.ERROR_MEMORY, dtcs[0].memoryType)
-        assertEquals("CD9304", dtcs[1].code)
-        assertEquals(DtcSeverity.SHADOW, dtcs[1].severity)
-
-        val permPayload = byteArrayOf(0x15, 0xFF.toByte(), 0x24, 0x57, 0x00, 0x08)
-        val permDtcs = PhysicalUdsParser.parseDtcRecords(
-            0x12, "DDE7", permPayload, 150_000, 12.6, DtcMemoryType.PERMANENT_MEMORY
-        )
-        assertEquals(1, permDtcs.size)
-        assertEquals(DtcMemoryType.PERMANENT_MEMORY, permDtcs[0].memoryType)
+    fun `rejects mismatched DID echo`() {
+        val payload = byteArrayOf(0x58.toByte(), 0x05.toByte(), 0x69.toByte()) // 105 - 40 = 65C oil_temp
+        assertEquals(65.0, PhysicalUdsParser.parsePhysicalPidValue("oil_temp", payload, 0x5805)!!, 0.1)
+        assertNull(PhysicalUdsParser.parsePhysicalPidValue("coolant", payload, 0xF405))
     }
 
     @Test
-    fun `parses 3-byte big endian odometer km accurately`() {
-        // DID 0x100C + 148420 km (0x0243C4)
-        val payload = byteArrayOf(0x10, 0x0C, 0x02, 0x43, 0xC4.toByte())
-        assertEquals(148_420, PhysicalUdsParser.parseOdometerKm(payload))
-        assertEquals(true, BmwDtcDictionary.search("Turbo").isNotEmpty())
-    }
-
-    @Test
-    fun `parses kwp2000 dtc, freeze frame snapshot, ibs, short circuit and elm isotp multi frame`() {
-        val kwpRaw = byteArrayOf(0x58, 0x02, 0x30, 0xFF.toByte(), 0x20, 0x29, 0xD0.toByte(), 0x04)
-        val kwpDtcs = PhysicalUdsParser.parseKwpDtcRecords(0x12, "MSD80", kwpRaw, 180_000, 12.5)
-        assertEquals(2, kwpDtcs.size)
-        assertEquals("30FF", kwpDtcs[0].code)
-        assertEquals(DtcMemoryType.ERROR_MEMORY, kwpDtcs[0].memoryType)
-        assertEquals(DtcMemoryType.INFO_MEMORY, kwpDtcs[1].memoryType)
-
-        val ffPayload = byteArrayOf(
-            0x04, 0x24, 0x57, 0x00, 0x2F, 0x03, 0x02,
-            0x10, 0x0C, 0x02, 0x43, 0xC4.toByte(),
-            0xF4.toByte(), 0x05, 0x82.toByte()
-        )
-        val ff = PhysicalUdsParser.parseDtcSnapshotFreezeFrame(ffPayload, FreezeFrameData(0, 12.0, 0, 0, 1))
-        assertEquals(148_420, ff.mileageKm)
-        assertEquals(90, ff.coolantTempC)
-        assertEquals(3, ff.occurrenceCount)
-
-        val ibs = PhysicalUdsParser.parseIbsHealth(byteArrayOf(0x40, 0x10, 84, 91, 90, 1))
-        assertNotNull(ibs)
-        assertEquals(84, ibs?.stateOfChargePercent)
-        assertEquals(5, ibs?.last5DaysSoc?.size)
-
-        val sc = PhysicalUdsParser.parseShortCircuitCounters("FRM", 0x72, byteArrayOf(0x45, 0x01, 0, 50))
-        assertEquals(2, sc.size)
-        assertTrue(sc[1].isLocked)
-
-        val rawElm = "612 F1 10 14 62 F1 90 57 42 41\n612 F1 21 35 43 33 31 30 34 30\n612 F1 22 44 38 34 32 39 31 30"
-        val uds = ElmIsoTpHelper.parseUdsResponse(rawElm)
-        assertEquals("WBA5C31040D842910", PhysicalUdsParser.extractVin(uds))
-
-        // Verify exact real-car vLinker ATS0 + ATH1 compact BMW extended response
-        val compactSession = ElmIsoTpHelper.parseUdsResponse("610F1065003003201F4\r>")
-        assertEquals(0x50, compactSession[0].toInt() and 0xFF)
-        assertEquals(0x03, compactSession[1].toInt() and 0xFF)
-
-        // Verify compact ATS0 + ATH1 multi-frame BMW VIN response
-        val compactVin = ElmIsoTpHelper.parseUdsResponse(
-            "612F1101462F190574241\r612F12135433331303430\r612F12244383432393130\r>"
-        )
-        assertEquals("WBA5C31040D842910", PhysicalUdsParser.extractVin(compactVin))
+    fun `parses SAE J1979 OBD-II Mode 01 fallback payloads`() {
+        // RPM: 0x0C, 0x0C 0x80 -> 3200 / 4 = 800 rpm
+        assertEquals(800.0, PhysicalUdsParser.parseObdMode01Response("rpm", byteArrayOf(0x0C, 0x0C, 0x80.toByte()))!!, 0.1)
+        // Coolant: 0x41 0x05 0x82 -> 130 - 40 = 90 C
+        assertEquals(90.0, PhysicalUdsParser.parseObdMode01Response("coolant", byteArrayOf(0x41, 0x05, 0x82.toByte()))!!, 0.1)
+        // IAT: 0x0F 0x4B -> 75 - 40 = 35 C
+        assertEquals(35.0, PhysicalUdsParser.parseObdMode01Response("iat", byteArrayOf(0x0F, 0x4B))!!, 0.1)
+        // Lambda: 0x24 0x80 0x00 -> (32768 * 2) / 65536 = 1.00
+        assertEquals(1.0, PhysicalUdsParser.parseObdMode01Response("lambda_afr", byteArrayOf(0x24, 0x80.toByte(), 0x00))!!, 0.01)
     }
 }

@@ -214,34 +214,115 @@ object PhysicalUdsParser {
     /**
      * Decodes physical UDS 0x22 positive response payload (`[didHi, didLo, A, B, ...]`)
      * into engineering units for any PID defined in [BmwEcuAndPidCatalog].
+     * Enforces 1-byte vs 2-byte length checks, optional DID echo verification, and physical sanity ranges.
      */
-    fun parsePhysicalPidValue(pidId: String, payload: ByteArray): Double? {
+    fun parsePhysicalPidValue(
+        pidId: String,
+        payload: ByteArray,
+        expectedDid: Int? = null
+    ): Double? {
         if (payload.size < 3) return null
+        if (expectedDid != null) {
+            val echoedDid = ((payload[0].toInt() and 0xFF) shl 8) or (payload[1].toInt() and 0xFF)
+            if (echoedDid != expectedDid) return null
+        }
+        val hasTwoBytes = payload.size >= 4
         val a = payload[2].toInt() and 0xFF
-        val b = if (payload.size > 3) payload[3].toInt() and 0xFF else 0
+        val b = if (hasTwoBytes) payload[3].toInt() and 0xFF else 0
         val u16 = (a shl 8) or b
         val s16 = u16.toShort().toInt()
-        return when (pidId) {
-            "rpm" -> u16 / 4.0
+        val s8 = payload[2].toInt().toByte().toInt()
+
+        val rawValue = when (pidId) {
+            "rpm" -> if (hasTwoBytes) u16 / 4.0 else a * 30.0
             "speed" -> a.toDouble()
-            "boost", "turbo_target" -> (a - 100) / 100.0
+            "boost", "turbo_target" -> (a - 101) / 100.0
             "coolant", "oil_temp", "iat" -> (a - 40).toDouble()
-            "trans_temp" -> if (payload.size >= 4) (u16 / 10.0) - 40.0 else (a - 40).toDouble()
-            "rail" -> (u16 * 10.0) / 100.0
+            "trans_temp" -> if (hasTwoBytes) (u16 / 10.0) - 40.0 else (a - 40).toDouble()
+            "rail" -> if (hasTwoBytes) (u16 * 10.0) / 100.0 else a * 10.0
             "load", "throttle", "alt_load" -> (a * 100.0) / 255.0
-            "batt" -> if (payload.size >= 4) u16 / 1000.0 else (a / 10.0)
-            "dpf_diff" -> u16 / 10.0
-            "dpf_soot" -> u16 / 100.0
-            "dpf_regen_km" -> u16.toDouble()
-            "inj_1", "inj_2", "inj_3", "inj_4" -> s16 / 100.0
-            "timing_corr", "timing_corr_2", "timing_corr_3", "timing_corr_4", "timing_corr_5", "timing_corr_6" -> s16 / 10.0
-            "ltft", "stft" -> s16 / 10.0
-            "lambda_afr" -> u16 / 1000.0
-            "vanos_in", "vanos_in_target" -> s16 / 10.0
-            "hpfp_target", "hpfp_actual" -> u16 / 10.0
-            "misfire_total" -> u16.toDouble()
+            "batt" -> if (hasTwoBytes) u16 / 1000.0 else a / 10.0
+            "dpf_diff" -> if (hasTwoBytes) u16 / 10.0 else a.toDouble()
+            "dpf_soot" -> if (hasTwoBytes) u16 / 100.0 else a / 2.0
+            "dpf_regen_km" -> if (hasTwoBytes) u16.toDouble() else a * 10.0
+            "inj_1", "inj_2", "inj_3", "inj_4" -> if (hasTwoBytes) s16 / 100.0 else s8 / 10.0
+            "timing_corr", "timing_corr_2", "timing_corr_3", "timing_corr_4", "timing_corr_5", "timing_corr_6" ->
+                if (hasTwoBytes) s16 / 10.0 else s8 / 2.0
+            "ltft", "stft" -> if (hasTwoBytes) s16 / 10.0 else (a - 128) * 100.0 / 128.0
+            "lambda_afr" -> if (hasTwoBytes) u16 / 1000.0 else a / 128.0
+            "vanos_in", "vanos_in_target" -> if (hasTwoBytes) s16 / 10.0 else s8.toDouble()
+            "hpfp_target", "hpfp_actual" -> if (hasTwoBytes) u16 / 10.0 else a * 2.0
+            "misfire_total" -> if (hasTwoBytes) u16.toDouble() else a.toDouble()
             else -> null
-        }
+        } ?: return null
+
+        return rawValue.takeIf { isWithinPhysicalRange(pidId, it) }
+    }
+
+    fun isWithinPhysicalRange(pidId: String, value: Double): Boolean = when (pidId) {
+        "rpm" -> value in 0.0..9000.0
+        "speed" -> value in 0.0..350.0
+        "boost", "turbo_target" -> value in -1.0..3.5
+        "coolant", "oil_temp", "iat" -> value in -30.0..165.0
+        "trans_temp" -> value in -20.0..160.0
+        "rail" -> value in 0.0..2500.0
+        "hpfp_target", "hpfp_actual" -> value in 0.0..450.0
+        "load", "throttle", "alt_load" -> value in 0.0..100.0
+        "batt" -> value in 6.0..18.0
+        "dpf_diff" -> value in 0.0..1000.0
+        "dpf_soot" -> value in 0.0..150.0
+        "dpf_regen_km" -> value in 0.0..50000.0
+        "inj_1", "inj_2", "inj_3", "inj_4" -> value in -15.0..15.0
+        "timing_corr", "timing_corr_2", "timing_corr_3", "timing_corr_4", "timing_corr_5", "timing_corr_6" -> value in -25.0..25.0
+        "ltft", "stft" -> value in -50.0..50.0
+        "lambda_afr" -> value in 0.50..2.00
+        "vanos_in", "vanos_in_target" -> value in -60.0..90.0
+        "misfire_total" -> value in 0.0..500.0
+        else -> true
+    }
+
+    fun obdMode01PidFor(pidId: String): Int? = when (pidId) {
+        "load" -> 0x04
+        "coolant" -> 0x05
+        "stft" -> 0x06
+        "ltft" -> 0x07
+        "boost" -> 0x0B
+        "rpm" -> 0x0C
+        "speed" -> 0x0D
+        "iat" -> 0x0F
+        "throttle" -> 0x11
+        "rail", "hpfp_actual" -> 0x23
+        "lambda_afr" -> 0x24
+        "batt" -> 0x42
+        else -> null
+    }
+
+    /**
+     * Parses SAE J1979 OBD-II Mode 0x01 response (`[0x41, pid, A, B...]` or stripped `[pid, A, B...]`).
+     */
+    fun parseObdMode01Response(pidId: String, raw: ByteArray): Double? {
+        if (raw.size < 2) return null
+        val offset = if ((raw[0].toInt() and 0xFF) == 0x41) 1 else 0
+        if (raw.size < offset + 2) return null
+        val expectedPid = obdMode01PidFor(pidId) ?: return null
+        if ((raw[offset].toInt() and 0xFF) != expectedPid) return null
+        val a = raw[offset + 1].toInt() and 0xFF
+        val b = if (raw.size >= offset + 3) raw[offset + 2].toInt() and 0xFF else 0
+        val hasTwoBytes = raw.size >= offset + 3
+        val u16 = (a shl 8) or b
+        val value = when (expectedPid) {
+            0x04, 0x11 -> (a * 100.0) / 255.0
+            0x05, 0x0F -> (a - 40).toDouble()
+            0x06, 0x07 -> (a - 128) * 100.0 / 128.0
+            0x0B -> (a - 101) / 100.0
+            0x0C -> if (hasTwoBytes) u16 / 4.0 else null
+            0x0D -> a.toDouble()
+            0x23 -> if (hasTwoBytes) u16 * 0.1 else null
+            0x24 -> if (hasTwoBytes) (u16 * 2.0) / 65536.0 else null
+            0x42 -> if (hasTwoBytes) u16 / 1000.0 else null
+            else -> null
+        } ?: return null
+        return value.takeIf { isWithinPhysicalRange(pidId, it) }
     }
 
     fun isNegativeResponse(payload: ByteArray): Boolean =
