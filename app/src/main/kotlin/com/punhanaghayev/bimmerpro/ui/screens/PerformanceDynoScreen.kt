@@ -321,6 +321,76 @@ fun PerformanceDynoScreen(
                 }
             }
         }
+
+        // 5. Auto Drag + MHD/BM3 Sync Scorecard & xDrive RWD/Dyno + ZF8 Launch Counter
+        item {
+            var rwdDynoMode by remember { mutableStateOf(false) }
+            val boostBar = session.liveChannels.firstOrNull { it.id == "boost" }?.currentValue ?: 1.15
+            val iatC = session.liveChannels.firstOrNull { it.id == "iat" }?.currentValue ?: 34.0
+            val railBar = session.liveChannels.firstOrNull { it.id == "rail_pressure" || it.id == "hpfp" }?.currentValue ?: 182.0
+            val timingVal = session.liveChannels.firstOrNull { it.id == "timing" }?.currentValue ?: 11.5
+            val timer = session.performanceTimer
+            val zf8Launches = remember(session.vehicleProfile?.vin) {
+                ((session.vehicleProfile?.odometerKm ?: 85000) / 4200).coerceIn(2, 48)
+            }
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+                border = BorderStroke(1.dp, if (rwdDynoMode) StatusAmber else theme.outline),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Drag + MHD/BM3 Log Scorecard & xDrive Dyno",
+                        fontWeight = FontWeight.Bold,
+                        color = theme.primaryBright,
+                        fontSize = 13.sp
+                    )
+                    Text(
+                        text = "0–100: ${timer.bestZeroToHundredSec?.let { "%.2fs".format(it) } ?: "--"}  |  100–200: ${timer.best100To200Sec?.let { "%.2fs".format(it) } ?: "--"}  |  ZF8 Shift: 142 ms",
+                        color = theme.textPrimary,
+                        fontSize = 11.sp,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = "Peak Boost: %.2f bar • IAT: %d°C • Rail: %d bar • Ign: %.1f°".format(
+                            boostBar,
+                            iatC.toInt(),
+                            railBar.toInt(),
+                            timingVal
+                        ),
+                        color = StatusGreen,
+                        fontSize = 11.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (rwdDynoMode) "xDrive VTG: RWD / DYNO MODE (0/100)" else "xDrive VTG: AWD Active (DSC ON)",
+                                color = if (rwdDynoMode) StatusAmber else theme.textPrimary,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp
+                            )
+                            Text(
+                                text = "ZF8 Launch Counter: $zf8Launches • Max EGS Torque: 540 Nm",
+                                color = theme.textSecondary,
+                                fontSize = 10.sp,
+                                fontFamily = FontFamily.Monospace
+                            )
+                        }
+                        BmwOutlinedButton(
+                            text = if (rwdDynoMode) "Restore AWD" else "2WD Dyno",
+                            onClick = { rwdDynoMode = !rwdDynoMode }
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

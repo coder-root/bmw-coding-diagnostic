@@ -708,6 +708,61 @@ fun DiagnosticsScreen(
         }
 
         item {
+            val pdfContext = androidx.compose.ui.platform.LocalContext.current
+            var pdfStatus by remember { mutableStateOf<String?>(null) }
+            var pdfShareUri by remember { mutableStateOf<android.net.Uri?>(null) }
+            Card(
+                colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+                border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Branded Expertise PDF & Customer Share",
+                        color = theme.primaryBright,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp
+                    )
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        com.punhanaghayev.bimmerpro.ui.components.BmwPrimaryButton(
+                            text = "Save Expertise PDF",
+                            icon = Icons.Default.PictureAsPdf,
+                            modifier = Modifier.weight(1f),
+                            onClick = {
+                                val res = com.punhanaghayev.bimmerpro.core.report.PdfExpertiseGenerator.generateAndSave(
+                                    context = pdfContext,
+                                    profile = profile,
+                                    ecus = session.ecus,
+                                    dtcs = session.dtcs
+                                )
+                                res.onSuccess { out ->
+                                    pdfShareUri = out.shareUri
+                                    pdfStatus = "✓ Saved: ${out.displayPath}"
+                                }.onFailure { err ->
+                                    pdfStatus = "Error: ${err.message}"
+                                }
+                            }
+                        )
+                        if (pdfShareUri != null) {
+                            BmwOutlinedButton(
+                                text = "Share PDF",
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    pdfShareUri?.let { uri ->
+                                        com.punhanaghayev.bimmerpro.core.report.PdfExpertiseGenerator.sharePdf(pdfContext, uri, profile.vin)
+                                    }
+                                }
+                            )
+                        }
+                    }
+                    pdfStatus?.let { msg ->
+                        Text(msg, color = StatusGreen, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                    }
+                }
+            }
+        }
+
+        item {
             com.punhanaghayev.bimmerpro.ui.components.PrePurchaseWizardCard(
                 session = session,
                 onRunFullScan = { onRunScan(null) },

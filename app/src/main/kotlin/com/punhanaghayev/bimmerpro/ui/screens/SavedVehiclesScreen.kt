@@ -282,12 +282,31 @@ fun SavedVehiclesScreen(
                                 if (prevSnap != null) {
                                     val kmDelta = latestSnap.odometerKm - prevSnap.odometerKm
                                     val dtcDelta = latestSnap.dtcCodes.size - prevSnap.dtcCodes.size
+                                    val scoreDelta = latestSnap.healthScorePercent - prevSnap.healthScorePercent
+                                    val clearedDtcs = prevSnap.dtcCodes.filter { it !in latestSnap.dtcCodes }
+                                    val newDtcs = latestSnap.dtcCodes.filter { it !in prevSnap.dtcCodes }
                                     Text(
-                                        text = "Δ Since last visit: %+,d km | %+d DTC".format(kmDelta, dtcDelta),
+                                        text = "Δ Since last visit: %+,d km | %+d DTC | Score: %+d".format(kmDelta, dtcDelta, scoreDelta),
                                         color = theme.textSecondary,
                                         fontSize = 10.sp,
                                         fontFamily = FontFamily.Monospace
                                     )
+                                    if (clearedDtcs.isNotEmpty()) {
+                                        Text(
+                                            text = "Cleared: ${clearedDtcs.joinToString(", ")}",
+                                            color = com.punhanaghayev.bimmerpro.ui.theme.StatusGreen,
+                                            fontSize = 10.sp,
+                                            fontFamily = FontFamily.Monospace
+                                        )
+                                    }
+                                    if (newDtcs.isNotEmpty()) {
+                                        Text(
+                                            text = "New: ${newDtcs.joinToString(", ")}",
+                                            color = com.punhanaghayev.bimmerpro.ui.theme.StatusRed,
+                                            fontSize = 10.sp,
+                                            fontFamily = FontFamily.Monospace
+                                        )
+                                    }
                                 }
                             }
                         }
