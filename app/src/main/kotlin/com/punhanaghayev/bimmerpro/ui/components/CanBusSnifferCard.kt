@@ -217,7 +217,7 @@ fun CanBusSnifferCard(
                     hz = 50,
                     bytes = bytes,
                     prevBytes = prev,
-                    decodedSignal = "${entry.direction} • ${entry.timestamp} • ${decodeUdsSid(bytes)} — ${entry.summary}"
+                    decodedSignal = "${entry.direction} ${entry.timestamp}\n${decodeUdsSid(bytes)} (${bytes.size} byte) — ${entry.summary}"
                 )
             }.reversed()
         }
@@ -354,13 +354,30 @@ fun CanBusSnifferCard(
                             }
                         }
                         Text(text = annotatedBytes, fontSize = 11.sp)
-                        Text(
-                            text = frame.decodedSignal,
-                            color = StatusGreen,
-                            fontSize = 10.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        val signalLines = frame.decodedSignal.split("\n")
+                        if (signalLines.size > 1) {
+                            Text(
+                                text = signalLines[0],
+                                color = theme.textSecondary,
+                                fontSize = 10.sp,
+                                fontFamily = FontFamily.Monospace
+                            )
+                            Text(
+                                text = signalLines.drop(1).joinToString(" "),
+                                color = StatusGreen,
+                                fontSize = 10.sp,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        } else {
+                            Text(
+                                text = frame.decodedSignal,
+                                color = StatusGreen,
+                                fontSize = 10.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
             }

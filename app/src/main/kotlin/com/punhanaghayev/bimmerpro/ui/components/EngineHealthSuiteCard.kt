@@ -82,11 +82,18 @@ fun EngineHealthSuiteCard(
     }
 
     val titleMain = when (lang) {
-        AppLanguage.TR -> "Kompresyon & VANOS Zincir Testi"
-        AppLanguage.AZ -> "Kompressiya & VANOS Zəncir Testi"
-        AppLanguage.DE -> "Kompression & VANOS-Kettenprüfung"
-        AppLanguage.RU -> "Компрессия и растяжение цепи VANOS"
-        AppLanguage.EN -> "Compression & VANOS Chain Test"
+        AppLanguage.TR -> "Kompresyon & VANOS"
+        AppLanguage.AZ -> "Kompressiya & VANOS"
+        AppLanguage.DE -> "Kompression & VANOS"
+        AppLanguage.RU -> "Компрессия и VANOS"
+        AppLanguage.EN -> "Compression & VANOS"
+    }
+    val titleChain = when (lang) {
+        AppLanguage.TR -> "Zincir Testi"
+        AppLanguage.AZ -> "Zəncir Testi"
+        AppLanguage.DE -> "Kettenprüfung"
+        AppLanguage.RU -> "Тест цепи"
+        AppLanguage.EN -> "Chain Test"
     }
     val titleSub = when (lang) {
         AppLanguage.TR -> "ISTA+ Mekanik Sağlık ($cylCount Sil.)"
@@ -119,7 +126,8 @@ fun EngineHealthSuiteCard(
                     Icon(Icons.Default.Build, contentDescription = null, tint = chainColor, modifier = Modifier.size(18.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
                         Text(titleMain, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 15.sp)
-                        Text(titleSub, color = chainColor, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, lineHeight = 13.sp)
+                        Text(titleChain, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp, lineHeight = 14.sp)
+                        Text(titleSub, color = chainColor, fontWeight = FontWeight.SemiBold, fontSize = 10.sp, lineHeight = 12.sp)
                     }
                 }
                 Row(

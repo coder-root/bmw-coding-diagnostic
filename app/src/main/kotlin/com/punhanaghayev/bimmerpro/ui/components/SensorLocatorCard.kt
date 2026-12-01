@@ -1,12 +1,18 @@
 package com.punhanaghayev.bimmerpro.ui.components
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -26,7 +32,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -44,6 +49,10 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
@@ -65,6 +74,7 @@ import com.punhanaghayev.bimmerpro.ui.theme.StatusGreen
 import com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder
 import com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SensorLocatorCard(
     profile: VehicleProfile,
@@ -134,12 +144,9 @@ fun SensorLocatorCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Icon(Icons.Default.LocationOn, contentDescription = null, tint = theme.primaryBright, modifier = Modifier.size(18.dp))
-                    Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                        Text(titleMain, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 15.sp)
-                        Text(titleSub, color = theme.primaryBright, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, lineHeight = 13.sp)
-                    }
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Text(titleMain, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 15.sp)
+                    Text(titleSub, color = theme.primaryBright, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, lineHeight = 13.sp)
                 }
                 Row(
                     modifier = Modifier
@@ -161,13 +168,25 @@ fun SensorLocatorCard(
 
             BmwSmoothExpandable(visible = expanded) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    // 2D Vehicle & Engine Bay Sensor Location Map
+                    // BMW ISTA+ X-Ray Isometric Vehicle & Wiring Harness Sensor Map
+                    val copyOem: (String) -> Unit = { oem ->
+                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        cm.setPrimaryClip(ClipData.newPlainText("BMW OEM", oem))
+                        val msg = when (lang) {
+                            AppLanguage.TR -> "OEM Kopyalandı: $oem"
+                            AppLanguage.AZ -> "OEM Kopyalandı: $oem"
+                            AppLanguage.DE -> "OEM kopiert: $oem"
+                            AppLanguage.RU -> "OEM скопирован: $oem"
+                            AppLanguage.EN -> "OEM copied: $oem"
+                        }
+                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                    }
                     BoxWithConstraints(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(175.dp)
+                            .height(220.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xFF080E1A))
+                            .background(Color(0xFF070D19))
                             .border(1.dp, theme.outline, RoundedCornerShape(12.dp))
                     ) {
                         val bw = maxWidth
@@ -175,43 +194,173 @@ fun SensorLocatorCard(
                         Canvas(modifier = Modifier.fillMaxSize()) {
                             val w = size.width
                             val h = size.height
-                            // Car body outline
-                            drawRoundRect(
-                                color = Color(0xFF1E293B).copy(alpha = 0.45f),
-                                topLeft = Offset(w * 0.14f, h * 0.06f),
-                                size = Size(w * 0.72f, h * 0.88f),
-                                cornerRadius = CornerRadius(24f, 24f)
-                            )
-                            drawRoundRect(
-                                color = Color(0xFF38BDF8).copy(alpha = 0.55f),
-                                topLeft = Offset(w * 0.14f, h * 0.06f),
-                                size = Size(w * 0.72f, h * 0.88f),
-                                cornerRadius = CornerRadius(24f, 24f),
-                                style = Stroke(width = 2f)
-                            )
-                            // Engine block silhouette (top)
-                            drawRoundRect(
-                                color = Color(0xFF0EA5E9).copy(alpha = 0.18f),
-                                topLeft = Offset(w * 0.34f, h * 0.10f),
-                                size = Size(w * 0.32f, h * 0.22f),
-                                cornerRadius = CornerRadius(10f, 10f)
-                            )
+                            val wireGlow = Color(0xFF38BDF8)
+                            val bodyStroke = Color(0xFF94A3B8)
+
+                            // Subtle technical blueprint grid
+                            val gridStep = 28f
+                            var gx = gridStep
+                            while (gx < w) {
+                                drawLine(Color(0xFF1E293B).copy(alpha = 0.25f), Offset(gx, 0f), Offset(gx, h), strokeWidth = 1f)
+                                gx += gridStep
+                            }
+                            var gy = gridStep
+                            while (gy < h) {
+                                drawLine(Color(0xFF1E293B).copy(alpha = 0.25f), Offset(0f, gy), Offset(w, gy), strokeWidth = 1f)
+                                gy += gridStep
+                            }
+
+                            // Isometric BMW Touring / Sedan X-Ray Silhouette (Nose bottom-left -> Rear top-right)
+                            val bodyPath = Path().apply {
+                                moveTo(w * 0.11f, h * 0.64f) // Front bumper lower
+                                lineTo(w * 0.14f, h * 0.50f) // Front grille top
+                                lineTo(w * 0.34f, h * 0.36f) // Hood / A-pillar base
+                                lineTo(w * 0.48f, h * 0.17f) // Roof front
+                                lineTo(w * 0.78f, h * 0.15f) // Roof rear
+                                lineTo(w * 0.90f, h * 0.35f) // Tailgate / trunk
+                                lineTo(w * 0.89f, h * 0.52f) // Rear bumper
+                                lineTo(w * 0.72f, h * 0.64f) // Rear sill
+                                lineTo(w * 0.36f, h * 0.80f) // Side skirt
+                                lineTo(w * 0.16f, h * 0.76f) // Front overhang
+                                close()
+                            }
+                            drawPath(bodyPath, Color(0xFF0F172A).copy(alpha = 0.78f))
+                            drawPath(bodyPath, bodyStroke.copy(alpha = 0.65f), style = Stroke(width = 2.4f, join = StrokeJoin.Round))
+
+                            // Roof & Cabin Greenhouse X-Ray lines
+                            val cabinPath = Path().apply {
+                                moveTo(w * 0.34f, h * 0.36f)
+                                lineTo(w * 0.52f, h * 0.40f)
+                                lineTo(w * 0.64f, h * 0.20f)
+                                moveTo(w * 0.52f, h * 0.40f)
+                                lineTo(w * 0.86f, h * 0.35f)
+                            }
+                            drawPath(cabinPath, bodyStroke.copy(alpha = 0.45f), style = Stroke(width = 1.6f))
+
+                            // BMW Twin Kidney Grilles + Angel-Eye Headlights
+                            drawRoundRect(wireGlow.copy(alpha = 0.8f), Offset(w * 0.14f, h * 0.55f), Size(w * 0.045f, h * 0.06f), CornerRadius(5f, 5f), style = Stroke(1.8f))
+                            drawRoundRect(wireGlow.copy(alpha = 0.8f), Offset(w * 0.195f, h * 0.57f), Size(w * 0.045f, h * 0.06f), CornerRadius(5f, 5f), style = Stroke(1.8f))
+                            drawCircle(Color(0xFF60A5FA), radius = 6f, center = Offset(w * 0.27f, h * 0.57f), style = Stroke(2f))
+                            drawCircle(Color(0xFF60A5FA), radius = 6f, center = Offset(w * 0.125f, h * 0.54f), style = Stroke(2f))
+
+                            // Front & Rear Alloy Wheels
+                            drawCircle(Color(0xFF0B1220), radius = h * 0.145f, center = Offset(w * 0.37f, h * 0.77f))
+                            drawCircle(bodyStroke.copy(alpha = 0.8f), radius = h * 0.145f, center = Offset(w * 0.37f, h * 0.77f), style = Stroke(2.4f))
+                            drawCircle(wireGlow.copy(alpha = 0.45f), radius = h * 0.08f, center = Offset(w * 0.37f, h * 0.77f), style = Stroke(1.6f))
+
+                            drawCircle(Color(0xFF0B1220), radius = h * 0.135f, center = Offset(w * 0.78f, h * 0.54f))
+                            drawCircle(bodyStroke.copy(alpha = 0.8f), radius = h * 0.135f, center = Offset(w * 0.78f, h * 0.54f), style = Stroke(2.4f))
+                            drawCircle(wireGlow.copy(alpha = 0.45f), radius = h * 0.07f, center = Offset(w * 0.78f, h * 0.54f), style = Stroke(1.6f))
+
+                            // Engine Block & Intake / Chargepipe X-Ray Module
+                            val engineBox = Path().apply {
+                                moveTo(w * 0.22f, h * 0.44f)
+                                lineTo(w * 0.36f, h * 0.37f)
+                                lineTo(w * 0.43f, h * 0.45f)
+                                lineTo(w * 0.29f, h * 0.53f)
+                                close()
+                            }
+                            drawPath(engineBox, Color(0xFF10B981).copy(alpha = 0.18f))
+                            drawPath(engineBox, Color(0xFF34D399).copy(alpha = 0.75f), style = Stroke(1.8f))
+
+                            // Color-Coded BMW ISTA+ Wiring Harnesses
+                            // 1. Green Engine/DME Harness
+                            val greenHarness = Path().apply {
+                                moveTo(w * 0.18f, h * 0.49f)
+                                lineTo(w * 0.29f, h * 0.43f)
+                                lineTo(w * 0.41f, h * 0.48f)
+                                lineTo(w * 0.33f, h * 0.56f)
+                            }
+                            drawPath(greenHarness, Color(0xFF22C55E), style = Stroke(width = 3.2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+
+                            // 2. Red Front Chassis / ABS / DSC Harness
+                            val redHarness = Path().apply {
+                                moveTo(w * 0.17f, h * 0.62f)
+                                lineTo(w * 0.35f, h * 0.68f)
+                                lineTo(w * 0.44f, h * 0.55f)
+                            }
+                            drawPath(redHarness, Color(0xFFEF4444), style = Stroke(width = 3.0f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+
+                            // 3. Cyan/Blue Center Tunnel -> Exhaust / Rear / IBS Battery Harness
+                            val blueHarness = Path().apply {
+                                moveTo(w * 0.38f, h * 0.46f)
+                                lineTo(w * 0.56f, h * 0.39f)
+                                lineTo(w * 0.68f, h * 0.28f)
+                                lineTo(w * 0.84f, h * 0.36f)
+                            }
+                            drawPath(blueHarness, Color(0xFF38BDF8), style = Stroke(width = 3.2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+
+                            // 4. Purple Body / FEM / Comfort Harness
+                            val purpleHarness = Path().apply {
+                                moveTo(w * 0.42f, h * 0.56f)
+                                lineTo(w * 0.54f, h * 0.63f)
+                                lineTo(w * 0.67f, h * 0.48f)
+                            }
+                            drawPath(purpleHarness, Color(0xFFA855F7), style = Stroke(width = 2.4f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+
+                            // Forward Direction Arrow Badge (Bottom-Right like ISTA+)
+                            drawRoundRect(Color(0xFF1E293B), Offset(w * 0.84f, h * 0.77f), Size(w * 0.12f, h * 0.16f), CornerRadius(6f, 6f), style = Stroke(1.5f))
+                            drawLine(Color.White, Offset(w * 0.93f, h * 0.83f), Offset(w * 0.86f, h * 0.88f), strokeWidth = 2.6f, cap = StrokeCap.Round)
+                            drawLine(Color.White, Offset(w * 0.86f, h * 0.88f), Offset(w * 0.89f, h * 0.82f), strokeWidth = 2.2f, cap = StrokeCap.Round)
+                            drawLine(Color.White, Offset(w * 0.86f, h * 0.88f), Offset(w * 0.91f, h * 0.90f), strokeWidth = 2.2f, cap = StrokeCap.Round)
+
+                            // Leader line for selected sensor
+                            selectedSensor?.let { sel ->
+                                val isoX = 0.22f + sel.mapY * 0.56f
+                                val isoY = 0.56f - (sel.mapY * 0.24f) + ((sel.mapX - 0.5f) * 0.22f)
+                                val sx = w * isoX.coerceIn(0.14f, 0.86f)
+                                val sy = h * isoY.coerceIn(0.18f, 0.84f)
+                                drawCircle(StatusAmber.copy(alpha = 0.28f), radius = 18f, center = Offset(sx, sy))
+                                drawLine(
+                                    color = StatusAmber,
+                                    start = Offset(sx, sy),
+                                    end = Offset(sx, (sy - 26f).coerceAtLeast(16f)),
+                                    strokeWidth = 2f,
+                                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(5f, 4f))
+                                )
+                            }
                         }
-                        sensors.forEach { s ->
+
+                        // Map sensors onto the isometric X-Ray body coordinates
+                        sensors.forEachIndexed { idx, s ->
                             val isSel = selectedSensor?.id == s.id
+                            val isoX = (0.22f + s.mapY * 0.56f).coerceIn(0.14f, 0.86f)
+                            val isoY = (0.56f - (s.mapY * 0.24f) + ((s.mapX - 0.5f) * 0.22f)).coerceIn(0.18f, 0.84f)
                             Box(
+                                contentAlignment = Alignment.Center,
                                 modifier = Modifier
-                                    .offset(x = (bw * s.mapX) - if (isSel) 9.dp else 6.dp, y = (bh * s.mapY) - if (isSel) 9.dp else 6.dp)
-                                    .size(if (isSel) 18.dp else 12.dp)
+                                    .offset(x = (bw * isoX) - if (isSel) 11.dp else 8.dp, y = (bh * isoY) - if (isSel) 11.dp else 8.dp)
+                                    .size(if (isSel) 22.dp else 16.dp)
                                     .clip(CircleShape)
-                                    .background(if (isSel) StatusAmber else theme.primaryBright.copy(alpha = 0.75f))
+                                    .background(if (isSel) StatusAmber else Color(0xFF0EA5E9).copy(alpha = 0.85f))
                                     .border(if (isSel) 2.dp else 1.dp, Color.White, CircleShape)
                                     .clickable {
                                         onSelectSensorId(s.id)
                                         liveTestActive = false
                                     }
-                            )
+                            ) {
+                                Text(
+                                    text = "${idx + 1}",
+                                    color = if (isSel) Color.Black else Color.White,
+                                    fontSize = if (isSel) 9.sp else 8.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
                         }
+
+                        // Top-left ISTA+ Legend Badge
+                        Text(
+                            text = "ISTA+ X-RAY • ${profile.chassis.code} ${profile.engineCode}",
+                            color = Color(0xFF38BDF8),
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace,
+                            modifier = Modifier
+                                .padding(8.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(Color(0xCC0A1220))
+                                .padding(horizontal = 6.dp, vertical = 3.dp)
+                        )
                     }
 
                     // Selected Sensor Technical Drawing, Pinout, OEM & Live Test
@@ -229,11 +378,72 @@ fun SensorLocatorCard(
                                 SensorVectorDiagram(iconType = s.iconType, accent = theme.primaryBright)
                                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(s.localizedName(lang), color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                                    Text("OEM: ${s.oemPartNumber}", color = StatusGreen, fontSize = 11.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        text = "OEM: ${s.oemPartNumber}  (Long-press copy)",
+                                        color = StatusGreen,
+                                        fontSize = 11.sp,
+                                        fontFamily = FontFamily.Monospace,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(4.dp))
+                                            .combinedClickable(
+                                                onClick = {},
+                                                onLongClick = { copyOem(s.oemPartNumber) }
+                                            )
+                                            .padding(vertical = 2.dp)
+                                    )
                                 }
                             }
                             Text(s.localizedLocation(lang), color = theme.textSecondary, fontSize = 11.sp)
-                            Text("Pinout: ${s.pinout}", color = theme.primaryBright, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                            // Color-coded vertical Pinout list
+                            val pinEntries = remember(s.pinout) {
+                                s.pinout.split(Regex("\\s*[|;]\\s*|(?=Pin\\s+\\d+:)"))
+                                    .map { it.trim() }
+                                    .filter { it.isNotBlank() }
+                            }
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(Color(0xFF0A1220))
+                                    .padding(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text("Connector Pinout:", color = theme.textSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                pinEntries.forEachIndexed { pIdx, entry ->
+                                    val parts = entry.split(":", limit = 2)
+                                    val pinBadge = if (parts.size == 2) parts[0].trim() else "Pin ${pIdx + 1}"
+                                    val pinDesc = if (parts.size == 2) parts[1].trim() else entry
+                                    val pinColor = when {
+                                        pinDesc.contains("5V", true) || pinDesc.contains("12V", true) || pinDesc.contains("Supply", true) || pinDesc.contains("Besleme", true) -> Color(0xFFEF4444)
+                                        pinDesc.contains("GND", true) || pinDesc.contains("Ground", true) || pinDesc.contains("Şase", true) -> Color(0xFF38BDF8)
+                                        pinDesc.contains("Signal", true) || pinDesc.contains("Sinyal", true) || pinDesc.contains("NTC", true) -> StatusGreen
+                                        else -> Color(0xFFA855F7)
+                                    }
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Text(
+                                            text = pinBadge,
+                                            color = Color.White,
+                                            fontSize = 9.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            fontFamily = FontFamily.Monospace,
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(4.dp))
+                                                .background(pinColor.copy(alpha = 0.85f))
+                                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                                        )
+                                        Text(
+                                            text = pinDesc,
+                                            color = theme.textPrimary,
+                                            fontSize = 10.sp,
+                                            fontFamily = FontFamily.Monospace
+                                        )
+                                    }
+                                }
+                            }
                             Text("Spec: ${s.normalRange}", color = theme.textPrimary, fontSize = 10.sp)
 
                             if (liveTestActive) {
@@ -298,6 +508,28 @@ fun SensorLocatorCard(
                                     )
                                 }
                             }
+                            OutlinedButton(
+                                onClick = {
+                                    val q = Uri.encode("BMW ${profile.chassis.code} ${profile.engineCode} ${s.oemPartNumber} ${s.nameEn} replacement DIY")
+                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?tbm=vid&q=$q"))
+                                    runCatching { context.startActivity(intent) }
+                                },
+                                modifier = Modifier.fillMaxWidth().height(32.dp),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                            ) {
+                                Text(
+                                    text = when (lang) {
+                                        AppLanguage.TR -> "Değişim Videosu Ara (Google Video)"
+                                        AppLanguage.AZ -> "Dəyişmə Videosu Axtar (Google Video)"
+                                        AppLanguage.DE -> "Austausch-Video suchen (Google)"
+                                        AppLanguage.RU -> "Найти видео замены (Google)"
+                                        AppLanguage.EN -> "Search Replacement Video (Google)"
+                                    },
+                                    fontSize = 10.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
                     }
 
@@ -322,10 +554,13 @@ fun SensorLocatorCard(
                                     .clip(RoundedCornerShape(8.dp))
                                     .background(if (active) theme.primary.copy(alpha = 0.16f) else theme.cardElevated)
                                     .border(1.dp, if (active) theme.primaryBright else theme.outline.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
-                                    .clickable {
-                                        onSelectSensorId(s.id)
-                                        liveTestActive = false
-                                    }
+                                    .combinedClickable(
+                                        onClick = {
+                                            onSelectSensorId(s.id)
+                                            liveTestActive = false
+                                        },
+                                        onLongClick = { copyOem(s.oemPartNumber) }
+                                    )
                                     .padding(horizontal = 10.dp, vertical = 7.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
