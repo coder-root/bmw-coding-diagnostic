@@ -64,7 +64,8 @@ fun BoostLeakAnalyzerCard(
 
     val theme = LocalThemeStyle.current
     val lang = LocalAppStrings.current.language
-    var expanded by remember { mutableStateOf(false) }
+    val defaultExpanded = com.punhanaghayev.bimmerpro.ui.theme.LocalDefaultPanelsExpanded.current
+    var expanded by remember(defaultExpanded) { mutableStateOf(defaultExpanded) }
 
     val boostCh = channels.firstOrNull { it.id == "boost" || it.id == "boost_press" }
     val targetCh = channels.firstOrNull { it.id == "turbo_target" }

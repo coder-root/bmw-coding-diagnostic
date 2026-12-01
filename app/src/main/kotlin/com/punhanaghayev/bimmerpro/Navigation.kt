@@ -151,6 +151,10 @@ fun MainNavigation(
     val isDisclaimerAccepted by viewModel.isDisclaimerAccepted.collectAsStateWithLifecycle()
     val otaPromptDismissed by viewModel.otaPromptDismissed.collectAsStateWithLifecycle()
     val strings = remember(appLanguage) { AppLocalization.stringsFor(appLanguage) }
+    val navCtx = androidx.compose.ui.platform.LocalContext.current
+    var defaultPanelsExpanded by remember {
+        mutableStateOf(com.punhanaghayev.bimmerpro.ui.theme.PanelDefaultStorage.load(navCtx))
+    }
 
     val isConnected = session.vehicleProfile != null && session.connectionState is ConnectionState.Connected
     val visibleTabs = remember(isConnected, session.connectionPurpose) {
@@ -280,7 +284,10 @@ fun MainNavigation(
 
     BimmerProTheme(themeStyle = themeStyle, layoutStyle = layoutStyle) {
         val theme = LocalThemeStyle.current
-        CompositionLocalProvider(LocalAppStrings provides strings) {
+        CompositionLocalProvider(
+            LocalAppStrings provides strings,
+            com.punhanaghayev.bimmerpro.ui.theme.LocalDefaultPanelsExpanded provides defaultPanelsExpanded
+        ) {
             // 1. First-launch Language Picker (auto-detected, EN default)
             if (!isLanguageConfirmed) {
                 var draftLang by remember { mutableStateOf(appLanguage) }
@@ -858,6 +865,11 @@ fun MainNavigation(
                                 onSelectLayoutStyle = {
                                     layoutStyle = it
                                     com.punhanaghayev.bimmerpro.ui.theme.UiLayoutStorage.save(context, it)
+                                },
+                                defaultPanelsExpanded = defaultPanelsExpanded,
+                                onSelectDefaultPanelsExpanded = {
+                                    defaultPanelsExpanded = it
+                                    com.punhanaghayev.bimmerpro.ui.theme.PanelDefaultStorage.save(context, it)
                                 },
                                 isPhysicalSafeMode = session.isPhysicalSafeMode,
                                 isPhysicalWriteUnlocked = session.isPhysicalWriteUnlocked,

@@ -68,7 +68,8 @@ fun BlackBoxRecorderCard(
     val strings = LocalAppStrings.current
     val context = LocalContext.current
 
-    var expanded by remember { mutableStateOf(false) }
+    val defaultExpanded = com.punhanaghayev.bimmerpro.ui.theme.LocalDefaultPanelsExpanded.current
+    var expanded by remember(defaultExpanded) { mutableStateOf(defaultExpanded) }
     var armed by remember { mutableStateOf(true) }
     val ringBuffer = remember { mutableStateListOf<String>() }
     val lockedSnapshots = remember { mutableStateListOf<BlackBoxSnapshot>() }

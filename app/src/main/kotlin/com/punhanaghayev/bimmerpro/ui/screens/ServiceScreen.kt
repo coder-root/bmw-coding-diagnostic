@@ -129,10 +129,11 @@ fun ServiceScreen(
     var showHistoryDialog by remember { mutableStateOf(false) }
     var editingInjectorCyl by remember { mutableStateOf<Pair<Int, String>?>(null) }
     var showZfResetConfirm by remember { mutableStateOf(false) }
-    var showIbsDetails by remember { mutableStateOf(false) }
-    var showHvDetails by remember { mutableStateOf(false) }
-    var showDpfDetails by remember { mutableStateOf(false) }
-    var showZfDetails by remember { mutableStateOf(false) }
+    val defaultExpanded = com.punhanaghayev.bimmerpro.ui.theme.LocalDefaultPanelsExpanded.current
+    var showIbsDetails by remember(defaultExpanded) { mutableStateOf(defaultExpanded) }
+    var showHvDetails by remember(defaultExpanded) { mutableStateOf(defaultExpanded) }
+    var showDpfDetails by remember(defaultExpanded) { mutableStateOf(defaultExpanded) }
+    var showZfDetails by remember(defaultExpanded) { mutableStateOf(defaultExpanded) }
     var selectedServiceEcuGroup by remember { mutableStateOf<String?>(null) }
     val showLabel = when (strings.language) {
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Show"
@@ -437,48 +438,48 @@ fun ServiceScreen(
                             )
                         }
                     }
-                    com.punhanaghayev.bimmerpro.ui.components.BmwSmoothExpandable(visible = showIbsDetails) {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            // IBS 5-Day SoC History Mini Bar Chart (moved directly under IBS Battery Health header)
-                            val socHistory = ibs?.last5DaysSoc ?: listOf(86, 84, 79, 81, soc)
-                            if (socHistory.isNotEmpty()) {
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(strings.ibs5DayHistoryLabel, color = theme.textSecondary, fontSize = 10.sp, fontWeight = FontWeight.Medium)
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(theme.cardElevated)
-                                            .padding(horizontal = 8.dp, vertical = 6.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        verticalAlignment = Alignment.Bottom
+                    // IBS 5-Day SoC History Mini Bar Chart directly under IBS Battery Health header
+                    val socHistory = ibs?.last5DaysSoc ?: listOf(86, 84, 79, 81, soc)
+                    if (socHistory.isNotEmpty()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(strings.ibs5DayHistoryLabel, color = theme.textSecondary, fontSize = 10.sp, fontWeight = FontWeight.Medium)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(theme.cardElevated)
+                                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.Bottom
+                            ) {
+                                socHistory.forEachIndexed { idx, daySoc ->
+                                    val barColor = if (daySoc >= 75) StatusGreen else if (daySoc >= 60) StatusAmber else StatusRed
+                                    val barHeight = (12 + (daySoc / 100f) * 24).dp
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
                                     ) {
-                                        socHistory.forEachIndexed { idx, daySoc ->
-                                            val barColor = if (daySoc >= 75) StatusGreen else if (daySoc >= 60) StatusAmber else StatusRed
-                                            val barHeight = (12 + (daySoc / 100f) * 24).dp
-                                            Column(
-                                                modifier = Modifier.weight(1f),
-                                                horizontalAlignment = Alignment.CenterHorizontally,
-                                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                                            ) {
-                                                Text("$daySoc%", color = barColor, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                                                Box(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth(0.55f)
-                                                        .height(barHeight)
-                                                        .clip(RoundedCornerShape(3.dp))
-                                                        .background(barColor.copy(alpha = 0.85f))
-                                                )
-                                                Text(
-                                                    text = if (idx == socHistory.lastIndex) "D0" else "D-${socHistory.lastIndex - idx}",
-                                                    color = theme.textSecondary,
-                                                    fontSize = 8.sp
-                                                )
-                                            }
-                                        }
+                                        Text("$daySoc%", color = barColor, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth(0.55f)
+                                                .height(barHeight)
+                                                .clip(RoundedCornerShape(3.dp))
+                                                .background(barColor.copy(alpha = 0.85f))
+                                        )
+                                        Text(
+                                            text = if (idx == socHistory.lastIndex) "D0" else "D-${socHistory.lastIndex - idx}",
+                                            color = theme.textSecondary,
+                                            fontSize = 8.sp
+                                        )
                                     }
                                 }
                             }
+                        }
+                    }
+                    com.punhanaghayev.bimmerpro.ui.components.BmwSmoothExpandable(visible = showIbsDetails) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(6.dp))
@@ -1270,22 +1271,24 @@ fun ServiceScreen(
                                     modifier = Modifier.size(16.dp)
                                 )
                             }
-                            Box(
-                                modifier = Modifier
-                                    .width(68.dp)
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(scoreColor.copy(alpha = 0.18f))
-                                    .padding(horizontal = 6.dp, vertical = 4.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "$overallScore%",
-                                    color = scoreColor,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    softWrap = false,
-                                    maxLines = 1
-                                )
+                            if (showZfDetails) {
+                                Box(
+                                    modifier = Modifier
+                                        .width(68.dp)
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(scoreColor.copy(alpha = 0.18f))
+                                        .padding(horizontal = 6.dp, vertical = 4.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "$overallScore%",
+                                        color = scoreColor,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        softWrap = false,
+                                        maxLines = 1
+                                    )
+                                }
                             }
                         }
                     }

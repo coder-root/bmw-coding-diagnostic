@@ -72,7 +72,8 @@ fun CbsCountdownCard(
 ) {
     val theme = LocalThemeStyle.current
     val strings = LocalAppStrings.current
-    var expanded by remember { mutableStateOf(false) }
+    val defaultExpanded = com.punhanaghayev.bimmerpro.ui.theme.LocalDefaultPanelsExpanded.current
+    var expanded by remember(defaultExpanded) { mutableStateOf(defaultExpanded) }
 
     val isEv = profile.chassis.family == SeriesFamily.I_SERIES ||
         profile.chassis == BmwChassis.U11 ||

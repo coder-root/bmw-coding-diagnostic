@@ -75,6 +75,8 @@ fun DeveloperScreen(
     currentTheme: AppThemeStyle,
     currentLayoutStyle: com.punhanaghayev.bimmerpro.ui.theme.UiLayoutStyle = com.punhanaghayev.bimmerpro.ui.theme.UiLayoutStyle.FRAMED,
     onSelectLayoutStyle: (com.punhanaghayev.bimmerpro.ui.theme.UiLayoutStyle) -> Unit = {},
+    defaultPanelsExpanded: Boolean = false,
+    onSelectDefaultPanelsExpanded: (Boolean) -> Unit = {},
     isPhysicalSafeMode: Boolean,
     isPhysicalWriteUnlocked: Boolean,
     isSimulatorActive: Boolean = true,
@@ -300,6 +302,67 @@ fun DeveloperScreen(
                                 maxLines = 2,
                                 lineHeight = 13.sp
                             )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Global Default Show / Hide Panels Preference
+        item {
+            val panelTitle = when (strings.language) {
+                AppLanguage.EN -> "Default Panel State (Show / Hide)"
+                AppLanguage.DE -> "Standard-Panelstatus (Anzeigen / Ausblenden)"
+                AppLanguage.AZ -> "Standart Panel Vəziyyəti (Göstər / Gizlət)"
+                AppLanguage.RU -> "Состояние панелей по умолчанию"
+                AppLanguage.TR -> "Varsayılan Panel Durumu (Göster / Gizle)"
+            }
+            val hideChoice = when (strings.language) {
+                AppLanguage.EN -> "Hide (Collapsed)"
+                AppLanguage.DE -> "Ausblenden"
+                AppLanguage.AZ -> "Gizlət (Bağlı)"
+                AppLanguage.RU -> "Скрыть (Свёрнуто)"
+                AppLanguage.TR -> "Gizle (Kapalı)"
+            }
+            val showChoice = when (strings.language) {
+                AppLanguage.EN -> "Show (Expanded)"
+                AppLanguage.DE -> "Anzeigen"
+                AppLanguage.AZ -> "Göstər (Açıq)"
+                AppLanguage.RU -> "Показать (Открыто)"
+                AppLanguage.TR -> "Göster (Açık)"
+            }
+            Card(
+                colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+                border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(panelTitle, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        listOf(false to hideChoice, true to showChoice).forEach { (isShow, label) ->
+                            val selected = defaultPanelsExpanded == isShow
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (selected) theme.primary.copy(alpha = 0.18f) else theme.cardElevated)
+                                    .border(
+                                        width = if (selected) 1.5.dp else 1.dp,
+                                        color = if (selected) theme.primaryBright else theme.outline,
+                                        shape = RoundedCornerShape(10.dp)
+                                    )
+                                    .clickable { onSelectDefaultPanelsExpanded(isShow) }
+                                    .padding(horizontal = 10.dp, vertical = 10.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = label,
+                                    color = if (selected) theme.primaryBright else theme.textPrimary,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1
+                                )
+                            }
                         }
                     }
                 }

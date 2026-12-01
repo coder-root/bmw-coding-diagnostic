@@ -70,7 +70,8 @@ fun DatalogReplayCard(
     val strings = LocalAppStrings.current
     val context = LocalContext.current
 
-    var expanded by remember { mutableStateOf(false) }
+    val defaultExpanded = com.punhanaghayev.bimmerpro.ui.theme.LocalDefaultPanelsExpanded.current
+    var expanded by remember(defaultExpanded) { mutableStateOf(defaultExpanded) }
     var replaySession by remember { mutableStateOf<DatalogReplaySession?>(null) }
     var frameIndex by remember { mutableIntStateOf(0) }
     var isPlaying by remember { mutableStateOf(false) }

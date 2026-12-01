@@ -71,7 +71,8 @@ fun LiveThresholdAlertsCard(
 ) {
     val theme = LocalThemeStyle.current
     val strings = LocalAppStrings.current
-    var expanded by remember { mutableStateOf(false) }
+    val defaultExpanded = com.punhanaghayev.bimmerpro.ui.theme.LocalDefaultPanelsExpanded.current
+    var expanded by remember(defaultExpanded) { mutableStateOf(defaultExpanded) }
     var alertsEnabled by remember { mutableStateOf(true) }
     var audioBeepEnabled by remember { mutableStateOf(true) }
     var voiceTtsEnabled by remember { mutableStateOf(false) }

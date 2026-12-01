@@ -65,7 +65,8 @@ fun SmoothRunningBalanceCard(
 
     val theme = LocalThemeStyle.current
     val strings = LocalAppStrings.current
-    var expanded by remember { mutableStateOf(false) }
+    val defaultExpanded = com.punhanaghayev.bimmerpro.ui.theme.LocalDefaultPanelsExpanded.current
+    var expanded by remember(defaultExpanded) { mutableStateOf(defaultExpanded) }
 
     val cylCount = remember(profile.engineCode, profile.modelDisplayName) {
         val e = "${profile.engineCode} ${profile.modelDisplayName}".uppercase()

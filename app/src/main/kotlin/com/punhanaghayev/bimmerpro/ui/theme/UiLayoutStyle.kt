@@ -73,6 +73,24 @@ object UiLayoutStorage {
     }
 }
 
+val LocalDefaultPanelsExpanded = androidx.compose.runtime.compositionLocalOf { false }
+
+object PanelDefaultStorage {
+    private const val PREFS_NAME = "bmw_expert_pro_prefs"
+    private const val KEY_DEFAULT_EXPANDED = "default_panels_expanded"
+
+    fun load(context: Context): Boolean =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getBoolean(KEY_DEFAULT_EXPANDED, false)
+
+    fun save(context: Context, expanded: Boolean) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_DEFAULT_EXPANDED, expanded)
+            .apply()
+    }
+}
+
 @Composable
 fun adaptiveBorder(
     color: Color = LocalThemeStyle.current.outline,

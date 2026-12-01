@@ -150,6 +150,67 @@ object GlobalTextLocalizer {
                 AppLanguage.TR -> text
             }
         }
+        Regex("""(.+): (.+) üzerinde başarıyla çalıştırıldı\.""").find(text)?.let { m ->
+            val titlePart = localize(m.groupValues[1], language)
+            val ecuPart = m.groupValues[2]
+            return when (language) {
+                AppLanguage.EN -> "$titlePart: Executed successfully on $ecuPart."
+                AppLanguage.DE -> "$titlePart: Erfolgreich auf $ecuPart ausgeführt."
+                AppLanguage.AZ -> "$titlePart: $ecuPart üzərində uğurla icra edildi."
+                AppLanguage.RU -> "$titlePart: Успешно выполнено на $ecuPart."
+                AppLanguage.TR -> text
+            }
+        }
+        Regex("""(.+) üzerinde başarıyla çalıştırıldı\.""").find(text)?.let { m ->
+            val ecuPart = m.groupValues[1]
+            return when (language) {
+                AppLanguage.EN -> "Executed successfully on $ecuPart."
+                AppLanguage.DE -> "Erfolgreich auf $ecuPart ausgeführt."
+                AppLanguage.AZ -> "$ecuPart üzərində uğurla icra edildi."
+                AppLanguage.RU -> "Успешно выполнено на $ecuPart."
+                AppLanguage.TR -> text
+            }
+        }
+        Regex("""Silindir (\d+) IMA kodu yazıldı\.""").find(text)?.let { m ->
+            val cyl = m.groupValues[1]
+            return when (language) {
+                AppLanguage.EN -> "Cylinder $cyl IMA code written."
+                AppLanguage.DE -> "Zylinder $cyl IMA-Code geschrieben."
+                AppLanguage.AZ -> "Silindr $cyl IMA kodu yazıldı."
+                AppLanguage.RU -> "IMA-код цилиндра $cyl записан."
+                AppLanguage.TR -> text
+            }
+        }
+        Regex("""(.+) reset/uyku komutu gönderildi\.""").find(text)?.let { m ->
+            val ecu = m.groupValues[1]
+            return when (language) {
+                AppLanguage.EN -> "$ecu reset/sleep command sent."
+                AppLanguage.DE -> "$ecu Reset-/Ruhebefehl gesendet."
+                AppLanguage.AZ -> "$ecu sıfırlama/yuxu əmri göndərildi."
+                AppLanguage.RU -> "Команда сброса/сна отправлена на $ecu."
+                AppLanguage.TR -> text
+            }
+        }
+        Regex("""(\d+) yedek içe aktarıldı\.""").find(text)?.let { m ->
+            val cnt = m.groupValues[1]
+            return when (language) {
+                AppLanguage.EN -> "$cnt backup(s) imported."
+                AppLanguage.DE -> "$cnt Backup(s) importiert."
+                AppLanguage.AZ -> "$cnt ehtiyat nüsxə idxal edildi."
+                AppLanguage.RU -> "Импортировано резервных копий: $cnt."
+                AppLanguage.TR -> text
+            }
+        }
+        Regex("""(.+) — (.+) aktüatör testi aktif edildi\.""").find(text)?.let { m ->
+            val t = localize(m.groupValues[1], language); val ecu = m.groupValues[2]
+            return when (language) {
+                AppLanguage.EN -> "$t — $ecu actuator test activated."
+                AppLanguage.DE -> "$t — $ecu Stellgliedtest aktiviert."
+                AppLanguage.AZ -> "$t — $ecu icraçı mexanizm testi aktiv edildi."
+                AppLanguage.RU -> "$t — тест исполнительного механизма $ecu запущен."
+                AppLanguage.TR -> text
+            }
+        }
 
         // 3. Phrase-based deterministic translation for compound strings
         var result = text
@@ -191,6 +252,17 @@ object GlobalTextLocalizer {
         "Expert FDL parametresi yazıldı." to "Expert FDL parameter written.",
         "Önceki ECU kodlama yedeği geri yüklendi." to "Previous ECU coding backup restored.",
         "Tam ECU NCD Snapshot kaydedildi." to "Full ECU NCD Snapshot saved.",
+        "ZF8 EGS adaptasyonları sıfırlandı." to "ZF8 EGS adaptations reset.",
+        "iDrive servis geçmişi kaydı yazıldı." to "iDrive service history record written.",
+        "Android Auto sensörleri güncellendi." to "Android Auto sensors updated.",
+        "Geçersiz JSON yedek dosyası." to "Invalid JSON backup file.",
+        "Bu sürümde indirilebilir APK dosyası bulunamadı." to "No downloadable APK found in this release.",
+        "Dışa aktarılacak paket logu yok." to "No packet logs to export.",
+        "Geçerli bir VO kodu girin (örn: 6WB veya 2TB)." to "Enter a valid VO code (e.g. 6WB or 2TB).",
+        "Konfor & Kilit" to "Comfort & Lock",
+        "Gösterge & M/Alpina" to "Cluster & M/Alpina",
+        "iDrive & Video" to "iDrive & Video",
+        "Sürüş & Start-Stop" to "Driving & Start-Stop",
         "Kodlama başarısız" to "Coding failed",
         "FDL yazma hatası" to "FDL write error",
         "Araç bağlı değil" to "Vehicle not connected",
@@ -532,6 +604,13 @@ object GlobalTextLocalizer {
         "Expert FDL parametresi yazıldı." to "Expert FDL parametri yazıldı.",
         "Önceki ECU kodlama yedeği geri yüklendi." to "Əvvəlki ECU kodlaşdırma ehtiyat nüsxəsi bərpa edildi.",
         "Tam ECU NCD Snapshot kaydedildi." to "Tam ECU NCD Snapshot yadda saxlanıldı.",
+        "ZF8 EGS adaptasyonları sıfırlandı." to "ZF8 EGS adaptasiyaları sıfırlandı.",
+        "iDrive servis geçmişi kaydı yazıldı." to "iDrive servis tarixçəsi qeydi yazıldı.",
+        "Android Auto sensörleri güncellendi." to "Android Auto sensorları yeniləndi.",
+        "Geçersiz JSON yedek dosyası." to "Yanlış JSON ehtiyat nüsxə faylı.",
+        "Bu sürümde indirilebilir APK dosyası bulunamadı." to "Bu buraxılışda yüklənə bilən APK faylı tapılmadı.",
+        "Dışa aktarılacak paket logu yok." to "İxrac ediləcək paket jurnalı yoxdur.",
+        "Geçerli bir VO kodu girin (örn: 6WB veya 2TB)." to "Etibarlı VO kodu daxil edin (məs: 6WB və ya 2TB).",
         "BMW Kodlama Motoru (Easy Mode)" to "BMW Kodlaşdırma Mühərriki (Asan Rejim)",
         "BMW Expert CAFD/FDL Motoru" to "BMW Expert CAFD/FDL Mühərriki",
         "Kodlama Başarıyla Tamamlandı!" to "Kodlaşdırma Uğurla Tamamlandı!",
@@ -622,6 +701,13 @@ object GlobalTextLocalizer {
         "Expert FDL parametresi yazıldı." to "Параметр Expert FDL записан.",
         "Önceki ECU kodlama yedeği geri yüklendi." to "Предыдущая резервная копия кодировки восстановлена.",
         "Tam ECU NCD Snapshot kaydedildi." to "Полный снимок ECU NCD сохранён.",
+        "ZF8 EGS adaptasyonları sıfırlandı." to "Адаптации АКПП ZF8 EGS сброшены.",
+        "iDrive servis geçmişi kaydı yazıldı." to "Запись истории ТО iDrive сохранена.",
+        "Android Auto sensörleri güncellendi." to "Датчики Android Auto обновлены.",
+        "Geçersiz JSON yedek dosyası." to "Неверный файл резервной копии JSON.",
+        "Bu sürümde indirilebilir APK dosyası bulunamadı." to "В этом релизе не найден APK для скачивания.",
+        "Dışa aktarılacak paket logu yok." to "Нет журналов пакетов для экспорта.",
+        "Geçerli bir VO kodu girin (örn: 6WB veya 2TB)." to "Введите корректный код VO (напр.: 6WB или 2TB).",
         "BMW Kodlama Motoru (Easy Mode)" to "Движок кодирования BMW (Простой режим)",
         "BMW Expert CAFD/FDL Motoru" to "Экспертный движок CAFD/FDL",
         "Kodlama Başarıyla Tamamlandı!" to "Кодирование успешно завершено!",
@@ -821,6 +907,17 @@ object GlobalTextLocalizer {
         "için önceki kodlama yedeği geri yüklendi" to "previous coding backup restored",
         "FA/VO opsiyonu eklendi:" to "FA/VO option added:",
         "Tam ECU NCD Snapshot kaydedildi." to "Full ECU NCD Snapshot saved.",
+        "ZF8 EGS adaptasyonları sıfırlandı." to "ZF8 EGS adaptations reset.",
+        "iDrive servis geçmişi kaydı yazıldı." to "iDrive service history record written.",
+        "Android Auto sensörleri güncellendi." to "Android Auto sensors updated.",
+        "Geçersiz JSON yedek dosyası." to "Invalid JSON backup file.",
+        "Bu sürümde indirilebilir APK dosyası bulunamadı." to "No downloadable APK found in this release.",
+        "Dışa aktarılacak paket logu yok." to "No packet logs to export.",
+        "Geçerli bir VO kodu girin (örn: 6WB veya 2TB)." to "Enter a valid VO code (e.g. 6WB or 2TB).",
+        "Konfor & Kilit" to "Comfort & Lock",
+        "Gösterge & M/Alpina" to "Cluster & M/Alpina",
+        "iDrive & Video" to "iDrive & Video",
+        "Sürüş & Start-Stop" to "Driving & Start-Stop",
         "Tam araç NCD Snapshot alındı" to "Full vehicle NCD Snapshot created",
         "iDrive servis geçmişi kaydı yazıldı." to "iDrive digital service history written.",
         "iDrive dijital servis geçmişine yeni bakım kaydı işlendi" to "New service entry written to iDrive history",

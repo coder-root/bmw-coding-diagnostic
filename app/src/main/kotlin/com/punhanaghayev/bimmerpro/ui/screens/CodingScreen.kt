@@ -752,7 +752,7 @@ fun CodingScreen(
                         ) {
                             Icon(Icons.Default.FilterList, contentDescription = null, tint = theme.primaryBright, modifier = Modifier.size(14.dp))
                             Text(
-                                text = selectedCategory?.let { GlobalTextLocalizer.localize(it.label, strings.language) } ?: strings.filterAll,
+                                text = selectedCategory?.localized(strings.language) ?: strings.filterAll,
                                 color = theme.textPrimary,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Medium,
@@ -776,7 +776,7 @@ fun CodingScreen(
                         )
                         CodingCategory.entries.forEach { cat ->
                             DropdownMenuItem(
-                                text = { Text(GlobalTextLocalizer.localize(cat.label, strings.language), color = theme.textPrimary, fontSize = 12.sp) },
+                                text = { Text(cat.localized(strings.language), color = theme.textPrimary, fontSize = 12.sp) },
                                 onClick = {
                                     selectedCategory = cat
                                     categoryDropdownExpanded = false
@@ -1714,7 +1714,7 @@ fun CodingScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(max = 150.dp)
+                                .heightIn(max = 480.dp)
                                 .verticalScroll(rememberScrollState())
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(theme.card)

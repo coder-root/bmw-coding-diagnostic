@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -89,27 +90,46 @@ fun AmbientLightingStudioDialog(
         "Ice" to Triple(240, 248, 255)
     )
 
-    AlertDialog(
+    androidx.compose.ui.window.Dialog(
         onDismissRequest = onDismiss,
-        containerColor = theme.card,
-        title = {
-            Text(
-                text = when (lang) {
-                    AppLanguage.EN, AppLanguage.DE -> "6-Zone RGB Ambient Lighting Studio"
-                    AppLanguage.AZ -> "6-Zonalı RGB Ambiyans İşıqlandırma Studiyası"
-                    AppLanguage.RU -> "Студия RGB-подсветки салона (6 зон)"
-                    AppLanguage.TR -> "6-Bölgeli RGB Ambiyans Aydınlatma Stüdyosu"
-                },
-                color = theme.textPrimary,
-                fontWeight = FontWeight.Bold,
-                fontSize = 15.sp
-            )
-        },
-        text = {
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        androidx.compose.material3.Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = theme.surface
+        ) {
             Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = when (lang) {
+                            AppLanguage.EN, AppLanguage.DE -> "6-Zone RGB Ambient Lighting Studio"
+                            AppLanguage.AZ -> "6-Zonalı RGB Ambiyans İşıqlandırma Studiyası"
+                            AppLanguage.RU -> "Студия RGB-подсветки салона (6 зон)"
+                            AppLanguage.TR -> "6-Bölgeli RGB Ambiyans Aydınlatma Stüdyosu"
+                        },
+                        color = theme.textPrimary,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = onDismiss) { Text("✕", color = theme.textSecondary, fontSize = 16.sp) }
+                }
+                HorizontalDivider(color = theme.outline)
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -208,31 +228,37 @@ fun AmbientLightingStudioDialog(
                     valueRange = 0f..255f,
                     colors = SliderDefaults.colors(thumbColor = theme.primaryBright, activeTrackColor = theme.primaryBright)
                 )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.weight(0.4f)
+                    ) { Text("Close", color = theme.textSecondary, fontSize = 12.sp) }
+                    Button(
+                        onClick = {
+                            onWriteRgb(selectedZone, selectedSlot, rInt, gInt, bInt)
+                            onDismiss()
+                        },
+                        modifier = Modifier.weight(0.6f),
+                        colors = ButtonDefaults.buttonColors(containerColor = theme.primaryBright)
+                    ) {
+                        Text(
+                            when (lang) {
+                                AppLanguage.EN, AppLanguage.DE -> "Write RGB (UDS 0x2E)"
+                                AppLanguage.AZ -> "RGB Yaz (UDS 0x2E)"
+                                AppLanguage.RU -> "Записать RGB (UDS 0x2E)"
+                                AppLanguage.TR -> "RGB Yaz (UDS 0x2E)"
+                            },
+                            fontSize = 12.sp
+                        )
+                    }
+                }
             }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    onWriteRgb(selectedZone, selectedSlot, rInt, gInt, bInt)
-                    onDismiss()
-                },
-                colors = ButtonDefaults.buttonColors(containerColor = theme.primaryBright)
-            ) {
-                Text(
-                    when (lang) {
-                        AppLanguage.EN, AppLanguage.DE -> "Write RGB (UDS 0x2E)"
-                        AppLanguage.AZ -> "RGB Yaz (UDS 0x2E)"
-                        AppLanguage.RU -> "Записать RGB (UDS 0x2E)"
-                        AppLanguage.TR -> "RGB Yaz (UDS 0x2E)"
-                    },
-                    fontSize = 12.sp
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Close", color = theme.textSecondary) }
         }
-    )
+    }
 }
 
 /**
@@ -253,64 +279,92 @@ fun AngelEyesBrightnessStudioDialog(
     val l = lowBeamPct.roundToInt()
     val p = parkingPct.roundToInt()
 
-    AlertDialog(
+    androidx.compose.ui.window.Dialog(
         onDismissRequest = onDismiss,
-        containerColor = theme.card,
-        title = {
-            Text(
-                text = when (lang) {
-                    AppLanguage.EN, AppLanguage.DE -> "Angel Eyes Brightness Studio"
-                    AppLanguage.AZ -> "Angel Eyes Parlaqlıq Studiyası"
-                    AppLanguage.RU -> "Яркость Angel Eyes (Штатный PWM)"
-                    AppLanguage.TR -> "Angel Eyes Parlaklık Stüdyosu"
-                },
-                color = theme.textPrimary,
-                fontWeight = FontWeight.Bold,
-                fontSize = 15.sp
-            )
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    "DRL Daytime (MAPPING_TAGFAHRL_V_PWM): $d% (0x${"%02X".format(d)})",
-                    color = theme.primaryBright,
-                    fontSize = 12.sp,
-                    fontFamily = FontFamily.Monospace
-                )
-                Slider(value = drlPct, onValueChange = { drlPct = it }, valueRange = 0f..100f)
-
-                Text(
-                    "Low Beam On (MAPPING_STANDL_V_PWM): $l% (0x${"%02X".format(l)})",
-                    color = StatusGreen,
-                    fontSize = 12.sp,
-                    fontFamily = FontFamily.Monospace
-                )
-                Slider(value = lowBeamPct, onValueChange = { lowBeamPct = it }, valueRange = 0f..100f)
-
-                Text(
-                    "Parking Light (MAPPING_PARKL_V_PWM): $p% (0x${"%02X".format(p)})",
-                    color = StatusAmber,
-                    fontSize = 12.sp,
-                    fontFamily = FontFamily.Monospace
-                )
-                Slider(value = parkingPct, onValueChange = { parkingPct = it }, valueRange = 0f..100f)
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    onWriteBrightness(d, l, p)
-                    onDismiss()
-                },
-                colors = ButtonDefaults.buttonColors(containerColor = theme.primaryBright)
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        androidx.compose.material3.Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = theme.surface
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Text("Apply PWM (UDS 0x2E)", fontSize = 12.sp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = when (lang) {
+                            AppLanguage.EN, AppLanguage.DE -> "Angel Eyes Brightness Studio"
+                            AppLanguage.AZ -> "Angel Eyes Parlaqlıq Studiyası"
+                            AppLanguage.RU -> "Яркость Angel Eyes (Штатный PWM)"
+                            AppLanguage.TR -> "Angel Eyes Parlaklık Stüdyosu"
+                        },
+                        color = theme.textPrimary,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = onDismiss) { Text("✕", color = theme.textSecondary, fontSize = 16.sp) }
+                }
+                HorizontalDivider(color = theme.outline)
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Text(
+                        "DRL Daytime (MAPPING_TAGFAHRL_V_PWM): $d% (0x${"%02X".format(d)})",
+                        color = theme.primaryBright,
+                        fontSize = 13.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
+                    Slider(value = drlPct, onValueChange = { drlPct = it }, valueRange = 0f..100f)
+
+                    Text(
+                        "Low Beam On (MAPPING_STANDL_V_PWM): $l% (0x${"%02X".format(l)})",
+                        color = StatusGreen,
+                        fontSize = 13.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
+                    Slider(value = lowBeamPct, onValueChange = { lowBeamPct = it }, valueRange = 0f..100f)
+
+                    Text(
+                        "Parking Light (MAPPING_PARKL_V_PWM): $p% (0x${"%02X".format(p)})",
+                        color = StatusAmber,
+                        fontSize = 13.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
+                    Slider(value = parkingPct, onValueChange = { parkingPct = it }, valueRange = 0f..100f)
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.weight(0.4f)
+                    ) { Text("Close", color = theme.textSecondary, fontSize = 12.sp) }
+                    Button(
+                        onClick = {
+                            onWriteBrightness(d, l, p)
+                            onDismiss()
+                        },
+                        modifier = Modifier.weight(0.6f),
+                        colors = ButtonDefaults.buttonColors(containerColor = theme.primaryBright)
+                    ) {
+                        Text("Apply PWM (UDS 0x2E)", fontSize = 12.sp)
+                    }
+                }
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Close", color = theme.textSecondary) }
         }
-    )
+    }
 }
 
 /**

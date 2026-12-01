@@ -57,7 +57,8 @@ fun MisfireKnockMapCard(
 
     val theme = LocalThemeStyle.current
     val lang = LocalAppStrings.current.language
-    var expanded by remember { mutableStateOf(false) }
+    val defaultExpanded = com.punhanaghayev.bimmerpro.ui.theme.LocalDefaultPanelsExpanded.current
+    var expanded by remember(defaultExpanded) { mutableStateOf(defaultExpanded) }
 
     val cylCount = when {
         engUpper.contains("S63") || engUpper.contains("N63") || engUpper.contains("B58") ->
