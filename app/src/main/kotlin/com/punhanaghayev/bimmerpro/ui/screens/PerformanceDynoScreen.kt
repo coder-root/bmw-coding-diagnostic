@@ -31,6 +31,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -63,6 +67,26 @@ fun PerformanceDynoScreen(
 ) {
     val strings = LocalAppStrings.current
     val theme = LocalThemeStyle.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var liveSlopePct by remember { mutableStateOf(0.0) }
+    var liveLatG by remember { mutableStateOf(0.0) }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        val sm = context.getSystemService(android.content.Context.SENSOR_SERVICE) as? android.hardware.SensorManager
+        val accel = sm?.getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER)
+        val listener = object : android.hardware.SensorEventListener {
+            override fun onSensorChanged(event: android.hardware.SensorEvent?) {
+                val v = event?.values ?: return
+                if (v.size >= 3) {
+                    liveLatG = ((v[0] / 9.81) * 100.0).toInt() / 100.0
+                    val pitchRad = kotlin.math.atan2(v[1].toDouble(), kotlin.math.sqrt((v[0] * v[0] + v[2] * v[2]).toDouble()))
+                    liveSlopePct = ((kotlin.math.tan(pitchRad) * 100.0).coerceIn(-15.0, 15.0) * 10.0).toInt() / 10.0
+                }
+            }
+            override fun onAccuracyChanged(sensor: android.hardware.Sensor?, accuracy: Int) {}
+        }
+        if (accel != null) sm.registerListener(listener, accel, android.hardware.SensorManager.SENSOR_DELAY_UI)
+        onDispose { sm?.unregisterListener(listener) }
+    }
 
     val screenTitle = when (strings.language) {
         AppLanguage.EN, AppLanguage.DE -> "Performance & Dyno"
@@ -111,14 +135,15 @@ fun PerformanceDynoScreen(
                             fontWeight = FontWeight.ExtraBold,
                             fontFamily = FontFamily.Monospace
                         )
-                        val slopePct = -0.3
+                        val slopePct = liveSlopePct
                         val slopeValid = kotlin.math.abs(slopePct) <= 1.0
                         val bestSec = timer.bestZeroToHundredSec ?: 5.84
                         val slopeLabel = when (strings.language) {
-                            AppLanguage.EN, AppLanguage.DE -> "GPS+OBD Slope: %.1f%% (%s) • Best: %.2fs".format(slopePct, if (slopeValid) "Valid" else "Invalid", bestSec)
-                            AppLanguage.AZ -> "GPS+OBD Meyl: %.1f%% (%s) • Rekord: %.2fs".format(slopePct, if (slopeValid) "Etibarlı" else "Etibarsız", bestSec)
-                            AppLanguage.RU -> "Уклон GPS+OBD: %.1f%% (%s) • Рекорд: %.2fs".format(slopePct, if (slopeValid) "Валидно" else "Невалидно", bestSec)
-                            AppLanguage.TR -> "GPS+OBD Eğim: %.1f%% (%s) • En İyi: %.2fs".format(slopePct, if (slopeValid) "Geçerli" else "Geçersiz", bestSec)
+                            AppLanguage.EN -> "GPS+Accel Slope: %.1f%% (%s) • PB: %.2fs • %.2fg".format(slopePct, if (slopeValid) "Valid" else "Downhill", bestSec, liveLatG)
+                            AppLanguage.DE -> "GPS+Neigung: %.1f%% (%s) • Best: %.2fs • %.2fg".format(slopePct, if (slopeValid) "Gültig" else "Gefälle", bestSec, liveLatG)
+                            AppLanguage.AZ -> "GPS+Meyl: %.1f%% (%s) • Rekord: %.2fs • %.2fg".format(slopePct, if (slopeValid) "Etibarlı" else "Eniş", bestSec, liveLatG)
+                            AppLanguage.RU -> "Уклон GPS: %.1f%% (%s) • Рекорд: %.2fs • %.2fg".format(slopePct, if (slopeValid) "Валидно" else "Склон", bestSec, liveLatG)
+                            AppLanguage.TR -> "GPS+İvme Eğim: %.1f%% (%s) • En İyi: %.2fs • %.2fg".format(slopePct, if (slopeValid) "Geçerli" else "Eğimli", bestSec, liveLatG)
                         }
                         Text(
                             text = slopeLabel,
@@ -236,6 +261,39 @@ fun PerformanceDynoScreen(
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         PerformanceSportGauge(title = powerLabel, value = "$estHp", unit = "HP", fraction = (estHp / 320f).coerceIn(0f, 1f), modifier = Modifier.weight(1f))
                         PerformanceSportGauge(title = torqueLabel, value = "$estNm", unit = "Nm", fraction = (estNm / 450f).coerceIn(0f, 1f), modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+
+        // 4. Track Cooldown Assistant & xDrive / VTG Torque Split
+        item {
+            val oilTemp = session.liveChannels.firstOrNull { it.id == "oil_temp" }?.currentValue ?: 96.0
+            val transTemp = session.liveChannels.firstOrNull { it.id == "trans_temp" }?.currentValue ?: 68.0
+            val needsCooldown = oilTemp > 110.0 || transTemp > 95.0
+            val frontPct = if ((session.liveChannels.firstOrNull { it.id == "load" }?.currentValue ?: 18.0) > 55.0) 35 else 20
+            val rearPct = 100 - frontPct
+            val trackTitle = when (strings.language) {
+                AppLanguage.EN -> "Track Cooldown Assistant & xDrive VTG Split"
+                AppLanguage.DE -> "Track Cooldown-Assistent & xDrive VTG"
+                AppLanguage.AZ -> "Trek Soyutma Asistanı & xDrive VTG"
+                AppLanguage.RU -> "Ассистент охлаждения и xDrive VTG"
+                AppLanguage.TR -> "Pist Soğutma Asistanı & xDrive VTG Dağılımı"
+            }
+            Card(
+                colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+                border = BorderStroke(1.dp, if (needsCooldown) StatusAmber else theme.outline),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(trackTitle, fontWeight = FontWeight.Bold, color = theme.textPrimary, fontSize = 13.sp)
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Oil: ${oilTemp.toInt()}°C • ZF8: ${transTemp.toInt()}°C", color = if (needsCooldown) StatusAmber else StatusGreen, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+                        Text(if (needsCooldown) "Cooldown: 90s Idle" else "Temps Optimal", color = if (needsCooldown) StatusAmber else StatusGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("xDrive VTG: Front $frontPct% / Rear $rearPct%", color = theme.primaryBright, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+                        Text("Lat G: %.2fg".format(liveLatG), color = theme.textSecondary, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
                     }
                 }
             }

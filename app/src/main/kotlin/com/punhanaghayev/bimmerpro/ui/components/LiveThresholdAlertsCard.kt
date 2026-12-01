@@ -74,6 +74,8 @@ fun LiveThresholdAlertsCard(
     var expanded by remember { mutableStateOf(false) }
     var alertsEnabled by remember { mutableStateOf(true) }
     var audioBeepEnabled by remember { mutableStateOf(true) }
+    var voiceTtsEnabled by remember { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     val rules = remember {
         listOf(
@@ -93,12 +95,18 @@ fun LiveThresholdAlertsCard(
         }
     } else emptyList()
 
-    LaunchedEffect(breached.map { it.first.id }, audioBeepEnabled) {
+    LaunchedEffect(breached.map { it.first.id }, audioBeepEnabled, voiceTtsEnabled) {
         if (breached.isNotEmpty() && audioBeepEnabled) {
             runCatching {
                 val tg = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 75)
                 tg.startTone(ToneGenerator.TONE_PROP_BEEP2, 220)
             }
+        }
+        if (breached.isNotEmpty() && voiceTtsEnabled) {
+            val spoken = breached.joinToString(". ") { (r, v) ->
+                "${r.localizedLabel(strings.language)}: %.1f ${r.unit}".format(v)
+            }
+            com.punhanaghayev.bimmerpro.core.tts.VoiceDiagnosticAssistant.speakAlert(context, spoken, strings.language)
         }
     }
 
@@ -229,6 +237,24 @@ fun LiveThresholdAlertsCard(
                         fontSize = 12.sp
                     )
                     Switch(checked = audioBeepEnabled, onCheckedChange = { audioBeepEnabled = it }, enabled = alertsEnabled)
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = when (strings.language) {
+                            AppLanguage.EN -> "Hands-Free Voice Alerts (TTS)"
+                            AppLanguage.DE -> "Sprachwarnungen (TTS)"
+                            AppLanguage.AZ -> "Səsli Assistent Xəbərdarlığı (TTS)"
+                            AppLanguage.RU -> "Голосовые оповещения (TTS)"
+                            AppLanguage.TR -> "Eller Serbest Sesli Asistan (TTS)"
+                        },
+                        color = theme.textPrimary,
+                        fontSize = 12.sp
+                    )
+                    Switch(checked = voiceTtsEnabled, onCheckedChange = { voiceTtsEnabled = it }, enabled = alertsEnabled)
                 }
                 rules.forEach { r ->
                     val cur = byId[r.pidId]?.currentValue

@@ -125,6 +125,7 @@ fun LiveScreen(
     var draftAutoPids by remember { mutableStateOf<List<String>>(emptyList()) }
     var isReorderMode by remember { mutableStateOf(false) }
     var viewMode by remember { mutableStateOf(LiveViewMode.LIST) }
+    val dialStyle = remember { mutableStateOf("M-Cluster") }
     var chartSelectedIds by remember(session.liveChannels.map { it.id }) {
         mutableStateOf(session.liveChannels.take(3).map { it.id }.toSet())
     }
@@ -616,6 +617,21 @@ fun LiveScreen(
             }
 
             LiveViewMode.DASHBOARD -> {
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        listOf("M-Cluster", "Alpina", "iDrive 8").forEach { styleName ->
+                            FilterChip(
+                                selected = dialStyle.value == styleName,
+                                onClick = { dialStyle.value = styleName },
+                                label = { Text(styleName, fontSize = 10.sp) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
                 val rows = session.liveChannels.chunked(2)
                 itemsIndexed(rows, key = { rowIdx, pair -> "dash-$rowIdx-${pair.first().id}" }) { _, pair ->
                     Row(
@@ -625,6 +641,7 @@ fun LiveScreen(
                         pair.forEach { ch ->
                             DashboardArcGaugeCard(
                                 channel = ch,
+                                dialStyle = dialStyle.value,
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -987,16 +1004,22 @@ private fun LiveTelemetryChartCard(
 @Composable
 private fun DashboardArcGaugeCard(
     channel: LiveSensorChannel,
+    dialStyle: String = "M-Cluster",
     modifier: Modifier = Modifier
 ) {
     val theme = LocalThemeStyle.current
     val strings = LocalAppStrings.current
     val span = (channel.maxExpected - channel.minExpected).takeIf { it > 0.0 } ?: 1.0
     val fraction = ((channel.currentValue - channel.minExpected) / span).toFloat().coerceIn(0f, 1f)
+    val styleAccent = when (dialStyle) {
+        "Alpina" -> Color(0xFF00C853)
+        "iDrive 8" -> Color(0xFF00E5FF)
+        else -> theme.primaryBright
+    }
     val gaugeColor = when {
         fraction >= 0.9f -> StatusRed
         fraction >= 0.75f -> StatusAmber
-        else -> theme.primaryBright
+        else -> styleAccent
     }
 
     Card(

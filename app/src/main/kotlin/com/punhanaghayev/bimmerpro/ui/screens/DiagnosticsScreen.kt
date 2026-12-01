@@ -685,6 +685,19 @@ fun DiagnosticsScreen(
                         if (compDiff.resolvedDtcs.isNotEmpty()) {
                             Text("${strings.comparativeResolvedDtcLabel}: ${compDiff.resolvedDtcs.joinToString(", ")}", color = StatusGreen, fontSize = 11.sp)
                         }
+                        val beforeAfterBtn = when (strings.language) {
+                            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Export Before vs. After Service PDF"
+                            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Vorher-/Nachher-Service-PDF exportieren"
+                            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Servis Əvvəl vs. Sonra PDF Export"
+                            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "PDF До и После ремонта"
+                            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Önce vs. Sonra Servis PDF İndir"
+                        }
+                        BmwOutlinedButton(
+                            text = beforeAfterBtn,
+                            icon = Icons.Default.PictureAsPdf,
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = onExportPdf
+                        )
                     }
                 }
             }
