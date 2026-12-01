@@ -119,6 +119,14 @@ fun LiveScreen(
         return
     }
 
+    var autoStartedLive by remember(profile.vin) { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(profile.vin) {
+        if (!autoStartedLive && !isLiveStreamRunning) {
+            autoStartedLive = true
+            onToggleLiveStream()
+        }
+    }
+
     var showCustomizeSensorsDialog by remember { mutableStateOf(false) }
     var showAndroidAutoDialog by remember { mutableStateOf(false) }
     var draftSelectedPids by remember { mutableStateOf<Set<String>>(emptySet()) }

@@ -192,200 +192,13 @@ fun SensorLocatorCard(
                         }
                         Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                     }
-                    BoxWithConstraints(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(230.dp)
-                            .bringIntoViewRequester(detailBringRequester)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xFF040914))
-                            .border(1.dp, theme.outline, RoundedCornerShape(12.dp))
-                    ) {
-                        val bw = maxWidth
-                        val bh = maxHeight
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            val w = size.width
-                            val h = size.height
-
-                            // 3D Studio Backdrop & Floor Glow
-                            drawRect(
-                                brush = Brush.verticalGradient(
-                                    colors = listOf(Color(0xFF071124), Color(0xFF040812), Color(0xFF091529))
-                                )
-                            )
-                            drawOval(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(Color(0xFF0EA5E9).copy(alpha = 0.28f), Color.Transparent),
-                                    center = Offset(w * 0.50f, h * 0.78f),
-                                    radius = w * 0.44f
-                                ),
-                                topLeft = Offset(w * 0.08f, h * 0.65f),
-                                size = Size(w * 0.84f, h * 0.26f)
-                            )
-
-                            // 3D Perspective BMW G-Series Sedan/Coupe Body (3/4 Front-Left Studio Angle)
-                            val bodyShell = Path().apply {
-                                moveTo(w * 0.08f, h * 0.65f) // Front splitter left
-                                lineTo(w * 0.11f, h * 0.50f) // Front bumper nose
-                                lineTo(w * 0.30f, h * 0.37f) // Hood power-dome
-                                lineTo(w * 0.46f, h * 0.19f) // Windshield top
-                                lineTo(w * 0.74f, h * 0.18f) // Roofline Hofmeister kink
-                                lineTo(w * 0.89f, h * 0.36f) // Rear decklid
-                                lineTo(w * 0.91f, h * 0.53f) // Rear bumper
-                                lineTo(w * 0.74f, h * 0.63f) // Rear diffuser
-                                lineTo(w * 0.38f, h * 0.78f) // M-Sport side skirt
-                                lineTo(w * 0.14f, h * 0.74f) // Front wheel arch lip
-                                close()
-                            }
-                            drawPath(
-                                path = bodyShell,
-                                brush = Brush.linearGradient(
-                                    colors = listOf(Color(0xFF283548), Color(0xFF152033), Color(0xFF0B1220)),
-                                    start = Offset(w * 0.15f, h * 0.2f),
-                                    end = Offset(w * 0.85f, h * 0.8f)
-                                )
-                            )
-                            drawPath(bodyShell, Color(0xFF64748B).copy(alpha = 0.75f), style = Stroke(width = 2.2f, join = StrokeJoin.Round))
-
-                            // 3D Glass Greenhouse with Sky Reflection
-                            val glassPath = Path().apply {
-                                moveTo(w * 0.33f, h * 0.36f)
-                                lineTo(w * 0.47f, h * 0.21f)
-                                lineTo(w * 0.72f, h * 0.20f)
-                                lineTo(w * 0.83f, h * 0.34f)
-                                lineTo(w * 0.54f, h * 0.39f)
-                                close()
-                            }
-                            drawPath(
-                                path = glassPath,
-                                brush = Brush.linearGradient(
-                                    colors = listOf(Color(0xFF38BDF8).copy(alpha = 0.26f), Color(0xFF0F172A).copy(alpha = 0.85f)),
-                                    start = Offset(w * 0.35f, h * 0.20f),
-                                    end = Offset(w * 0.75f, h * 0.40f)
-                                )
-                            )
-                            drawPath(glassPath, Color(0xFF94A3B8).copy(alpha = 0.5f), style = Stroke(1.4f))
-
-                            // 3D Illuminated BMW Twin Kidney Grilles + Dual L-Shape Angel-Eye DRLs
-                            drawRoundRect(
-                                brush = Brush.verticalGradient(listOf(Color(0xFF38BDF8), Color(0xFF0284C7))),
-                                topLeft = Offset(w * 0.125f, h * 0.56f),
-                                size = Size(w * 0.045f, h * 0.065f),
-                                cornerRadius = CornerRadius(6f, 6f),
-                                style = Stroke(2.2f)
-                            )
-                            drawRoundRect(
-                                brush = Brush.verticalGradient(listOf(Color(0xFF38BDF8), Color(0xFF0284C7))),
-                                topLeft = Offset(w * 0.18f, h * 0.575f),
-                                size = Size(w * 0.045f, h * 0.065f),
-                                cornerRadius = CornerRadius(6f, 6f),
-                                style = Stroke(2.2f)
-                            )
-                            // Angel Eye Laser Headlights
-                            drawCircle(Color(0xFF7DD3FC), radius = 5.5f, center = Offset(w * 0.255f, h * 0.575f), style = Stroke(2.2f))
-                            drawCircle(Color(0xFF7DD3FC), radius = 5.0f, center = Offset(w * 0.115f, h * 0.545f), style = Stroke(2.0f))
-
-                            // 3D Translucent Engine Bay & Powertrain Cutaway
-                            val engineCore = Path().apply {
-                                moveTo(w * 0.21f, h * 0.45f)
-                                lineTo(w * 0.35f, h * 0.37f)
-                                lineTo(w * 0.43f, h * 0.45f)
-                                lineTo(w * 0.29f, h * 0.53f)
-                                close()
-                            }
-                            drawPath(
-                                path = engineCore,
-                                brush = Brush.radialGradient(
-                                    colors = listOf(Color(0xFF10B981).copy(alpha = 0.38f), Color(0xFF064E3B).copy(alpha = 0.15f)),
-                                    center = Offset(w * 0.32f, h * 0.45f),
-                                    radius = w * 0.14f
-                                )
-                            )
-                            drawPath(engineCore, Color(0xFF34D399).copy(alpha = 0.85f), style = Stroke(1.8f))
-                            // Exhaust / Driveshaft Spine to Rear
-                            drawLine(Color(0xFF38BDF8).copy(alpha = 0.55f), Offset(w * 0.36f, h * 0.48f), Offset(w * 0.78f, h * 0.43f), strokeWidth = 3f, cap = StrokeCap.Round)
-
-                            // 3D M-Sport Alloy Wheels + Blue Brake Calipers
-                            listOf(Triple(w * 0.37f, h * 0.75f, h * 0.145f), Triple(w * 0.77f, h * 0.53f, h * 0.135f)).forEach { (cx, cy, r) ->
-                                drawCircle(Color(0xFF020617), radius = r, center = Offset(cx, cy))
-                                drawCircle(Color(0xFF94A3B8), radius = r, center = Offset(cx, cy), style = Stroke(2.6f))
-                                drawCircle(Color(0xFF1E293B), radius = r * 0.68f, center = Offset(cx, cy))
-                                drawCircle(Color(0xFF0284C7), radius = r * 0.42f, center = Offset(cx - r * 0.15f, cy), style = Stroke(4f))
-                                drawCircle(Color(0xFFCBD5E1), radius = r * 0.22f, center = Offset(cx, cy))
-                            }
-
-                            // 3D Glowing Sensor Target Halo
-                            selectedSensor?.let { sel ->
-                                val isoX = 0.22f + sel.mapY * 0.56f
-                                val isoY = 0.56f - (sel.mapY * 0.24f) + ((sel.mapX - 0.5f) * 0.22f)
-                                val sx = w * isoX.coerceIn(0.14f, 0.86f)
-                                val sy = h * isoY.coerceIn(0.18f, 0.84f)
-                                drawCircle(
-                                    brush = Brush.radialGradient(
-                                        colors = listOf(StatusAmber.copy(alpha = 0.55f), Color.Transparent),
-                                        center = Offset(sx, sy),
-                                        radius = 28f
-                                    ),
-                                    radius = 28f,
-                                    center = Offset(sx, sy)
-                                )
-                                drawLine(
-                                    color = StatusAmber,
-                                    start = Offset(sx, sy),
-                                    end = Offset(sx, (sy - 26f).coerceAtLeast(16f)),
-                                    strokeWidth = 2f,
-                                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(5f, 4f))
-                                )
-                            }
-                        }
-
-                        // Map sensors onto the isometric X-Ray body coordinates
-                        sensors.forEachIndexed { idx, s ->
-                            val isSel = selectedSensor?.id == s.id
-                            val isoX = (0.22f + s.mapY * 0.56f).coerceIn(0.14f, 0.86f)
-                            val isoY = (0.56f - (s.mapY * 0.24f) + ((s.mapX - 0.5f) * 0.22f)).coerceIn(0.18f, 0.84f)
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .offset(x = (bw * isoX) - if (isSel) 11.dp else 8.dp, y = (bh * isoY) - if (isSel) 11.dp else 8.dp)
-                                    .size(if (isSel) 22.dp else 16.dp)
-                                    .clip(CircleShape)
-                                    .background(if (isSel) StatusAmber else Color(0xFF0EA5E9).copy(alpha = 0.85f))
-                                    .border(if (isSel) 2.dp else 1.dp, Color.White, CircleShape)
-                                    .clickable {
-                                        onSelectSensorId(s.id)
-                                        liveTestActive = false
-                                    }
-                            ) {
-                                Text(
-                                    text = "${idx + 1}",
-                                    color = if (isSel) Color.Black else Color.White,
-                                    fontSize = if (isSel) 9.sp else 8.sp,
-                                    fontWeight = FontWeight.ExtraBold
-                                )
-                            }
-                        }
-
-                        // Top-left ISTA+ Legend Badge
-                        Text(
-                            text = "ISTA+ X-RAY • ${profile.chassis.code} ${profile.engineCode}",
-                            color = Color(0xFF38BDF8),
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace,
-                            modifier = Modifier
-                                .padding(8.dp)
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(Color(0xCC0A1220))
-                                .padding(horizontal = 6.dp, vertical = 3.dp)
-                        )
-                    }
 
                     // Selected Sensor Technical Drawing, Pinout, OEM & Live Test
                     selectedSensor?.let { s ->
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .bringIntoViewRequester(detailBringRequester)
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(theme.cardElevated)
                                 .padding(10.dp),
@@ -564,7 +377,7 @@ fun SensorLocatorCard(
                     )
 
                     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        filteredSensors.forEach { s ->
+                        filteredSensors.forEachIndexed { idx, s ->
                             val active = s.id == selectedSensor?.id
                             Row(
                                 modifier = Modifier
@@ -585,12 +398,26 @@ fun SensorLocatorCard(
                                         onLongClick = { copyOem(s.oemPartNumber) }
                                     )
                                     .padding(horizontal = 10.dp, vertical = 7.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .size(22.dp)
+                                        .clip(CircleShape)
+                                        .background(if (active) StatusAmber else theme.primaryBright.copy(alpha = 0.25f))
+                                ) {
+                                    Text(
+                                        text = "${idx + 1}",
+                                        color = if (active) Color.Black else theme.primaryBright,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(s.localizedName(lang), color = theme.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                                    Text(s.oemPartNumber, color = StatusGreen, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                                    Text("${s.oemPartNumber} • ${s.localizedLocation(lang)}", color = StatusGreen, fontSize = 10.sp, fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                                 Text("▶", color = if (active) theme.primaryBright else theme.textSecondary, fontSize = 11.sp)
                             }

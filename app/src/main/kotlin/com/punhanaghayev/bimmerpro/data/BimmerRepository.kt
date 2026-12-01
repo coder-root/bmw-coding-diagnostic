@@ -202,6 +202,9 @@ class BimmerRepository(
     private val repoScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private var keepAliveJob: Job? = null
     private var isReconnecting = false
+    @Volatile
+    private var isLivePollingActive = false
+    private val unsupportedUdsDids = mutableSetOf<Int>()
 
     private var cachedLiveChannelsCatalog: List<LiveSensorChannel> = emptyList()
     private val capturedDynoPoints = mutableListOf<com.punhanaghayev.bimmerpro.core.bmw.DynoPoint>()
@@ -619,7 +622,7 @@ class BimmerRepository(
                 delay(2500L)
                 if (_session.value.connectionState is ConnectionState.Connected && !isReconnecting) {
                     try {
-                        if (_session.value.activeOperation != null) continue
+                        if (_session.value.activeOperation != null || isLivePollingActive) continue
                         udsClient.sendUds(
                             EcuAddress.ZGW_BDC,
                             UdsCodec.buildTesterPresent(suppressResponse = false),
@@ -1906,7 +1909,7 @@ class BimmerRepository(
 
         val sim = activeTransport as? SimulatorTransportAdapter
         if (sim == null) {
-            // Engine-family specific DID polling (DDE7 / MEVD17 / MG1 / MSD80) + OBD Mode 0x01 fallback
+            // Engine-family specific DID polling (DDE7 / MEVD17 / MG1 / MSD80) + fast OBD Mode 0x01 priority for ELM/vLinker
             val isDieselProfile = _session.value.engineDidProfile == EngineDidProfile.DDE7_DIESEL ||
                 (_session.value.vehicleProfile?.engineCode?.let {
                     it.contains("D", ignoreCase = true) && (it.contains("47") || it.contains("57"))
@@ -1916,21 +1919,29 @@ class BimmerRepository(
             val pidMap = resolvedDefs.associateBy { it.id }
             val activeDefs = filteredCurrent.mapNotNull { ch -> pidMap[ch.id] }
             if (activeDefs.isNotEmpty()) {
-                val batchSize = 6
-                val batchCount = ((activeDefs.size + batchSize - 1) / batchSize).coerceAtLeast(1)
-                val startIdx = (telemetryTick % batchCount) * batchSize
-                val batch = activeDefs.drop(startIdx).take(batchSize)
+                val isEnet = activeTransport !is TcpElmStnTransportAdapter &&
+                    activeTransport !is BleObdTransportAdapter &&
+                    activeTransport !is ClassicBtObdTransportAdapter
+                val coreIds = setOf("rpm", "speed", "boost", "coolant", "load", "tps", "iat", "batt")
+                val coreDefs = activeDefs.filter { it.id in coreIds }
+                val extraDefs = activeDefs.filterNot { it.id in coreIds }
+                val extraBatchSize = 3
+                val extraBatch = if (extraDefs.isEmpty()) {
+                    emptyList()
+                } else {
+                    val extraCount = ((extraDefs.size + extraBatchSize - 1) / extraBatchSize).coerceAtLeast(1)
+                    val extraStart = (telemetryTick % extraCount) * extraBatchSize
+                    extraDefs.drop(extraStart).take(extraBatchSize)
+                }
+                val batch = (coreDefs + extraBatch).distinctBy { it.id }
                 val polledValues = mutableMapOf<String, Double>()
-                batch.forEach { def ->
-                    val resp = runCatching {
-                        udsClient.sendUds(def.ecuAddress, UdsCodec.buildReadDataById(def.did), "UDS 0x22 Live ${def.id}")
-                    }.getOrNull() as? UdsResponse.Positive
-                    var parsed = resp?.payload?.let {
-                        PhysicalUdsParser.parsePhysicalPidValue(def.id, it, def.did)
-                    }
-                    if (parsed == null) {
+                isLivePollingActive = true
+                try {
+                    batch.forEach { def ->
                         val obdPid = PhysicalUdsParser.obdMode01PidFor(def.id)
-                        if (obdPid != null) {
+                        var parsed: Double? = null
+                        if (!isEnet && obdPid != null) {
+                            // On vLinker / ELM327 / BLE, query fast OBD Mode 0x01 first to avoid 400ms 22F4xx NO DATA timeouts
                             val obdResp = runCatching {
                                 udsClient.sendUds(EcuAddress.DME_DDE, byteArrayOf(0x01, obdPid.toByte()), "OBD 0x01 Live ${def.id}")
                             }.getOrNull() as? UdsResponse.Positive
@@ -1938,10 +1949,31 @@ class BimmerRepository(
                                 parsed = PhysicalUdsParser.parseObdMode01Response(def.id, obdResp.payload)
                             }
                         }
+                        if (parsed == null && (isEnet || def.did !in unsupportedUdsDids)) {
+                            val resp = runCatching {
+                                udsClient.sendUds(def.ecuAddress, UdsCodec.buildReadDataById(def.did), "UDS 0x22 Live ${def.id}")
+                            }.getOrNull() as? UdsResponse.Positive
+                            parsed = resp?.payload?.let {
+                                PhysicalUdsParser.parsePhysicalPidValue(def.id, it, def.did)
+                            }
+                            if (parsed == null && !isEnet) {
+                                unsupportedUdsDids.add(def.did)
+                            }
+                        }
+                        if (parsed == null && isEnet && obdPid != null) {
+                            val obdResp = runCatching {
+                                udsClient.sendUds(EcuAddress.DME_DDE, byteArrayOf(0x01, obdPid.toByte()), "OBD 0x01 Live ${def.id}")
+                            }.getOrNull() as? UdsResponse.Positive
+                            if (obdResp != null && obdResp.serviceId == 0x01) {
+                                parsed = PhysicalUdsParser.parseObdMode01Response(def.id, obdResp.payload)
+                            }
+                        }
+                        if (parsed != null) {
+                            polledValues[def.id] = parsed
+                        }
                     }
-                    if (parsed != null) {
-                        polledValues[def.id] = parsed
-                    }
+                } finally {
+                    isLivePollingActive = false
                 }
                 val updated = filteredCurrent.map { ch ->
                     val v = polledValues[ch.id] ?: ch.currentValue

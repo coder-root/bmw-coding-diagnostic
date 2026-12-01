@@ -182,12 +182,64 @@ fun DiagnosticsScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // Pinned Top Bar: Compact Trouble Code Dictionary Search + Scan All ECUs Button
+        val diagTabs = when (strings.language) {
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> listOf("Tarama & DTC", "2D/3D Harita & Sensör", "Raporlar & Ekspertiz")
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> listOf("Skan & DTC", "2D/3D Xəritə & Sensor", "Hesabat & Ekspertiza")
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> listOf("Scan & DTC", "2D/3D Karte & Sensor", "Berichte & Audit")
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> listOf("Скан и DTC", "2D/3D Карта и Датчики", "Отчёты и Аудит")
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> listOf("Scan & DTC", "Map & Sensors", "Reports & Audit")
+        }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(theme.surface)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(0, 1).forEach { idx ->
+                    FilterChip(
+                        selected = selectedDiagTab == idx,
+                        onClick = { selectedDiagTab = idx },
+                        label = {
+                            Text(
+                                text = diagTabs[idx],
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                modifier = Modifier.fillMaxWidth(),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            )
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+            FilterChip(
+                selected = selectedDiagTab == 2,
+                onClick = { selectedDiagTab = 2 },
+                label = {
+                    Text(
+                        text = diagTabs[2],
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            contentPadding = com.punhanaghayev.bimmerpro.ui.theme.adaptiveListPadding(),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+        if (selectedDiagTab == 0) item {
+        // Trouble Code Dictionary Search + Scan All ECUs Button
+        Column(
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
@@ -419,61 +471,8 @@ fun DiagnosticsScreen(
                 }
             }
         }
-
-        val diagTabs = when (strings.language) {
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> listOf("Tarama & DTC", "2D/3D Harita & Sensör", "Raporlar & Ekspertiz")
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> listOf("Skan & DTC", "2D/3D Xəritə & Sensor", "Hesabat & Ekspertiza")
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> listOf("Scan & DTC", "2D/3D Karte & Sensor", "Berichte & Audit")
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> listOf("Скан и DTC", "2D/3D Карта и Датчики", "Отчёты и Аудит")
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> listOf("Scan & DTC", "Map & Sensors", "Reports & Audit")
-        }
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(0, 1).forEach { idx ->
-                    FilterChip(
-                        selected = selectedDiagTab == idx,
-                        onClick = { selectedDiagTab = idx },
-                        label = {
-                            Text(
-                                text = diagTabs[idx],
-                                fontSize = 11.sp,
-                                maxLines = 1,
-                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                                modifier = Modifier.fillMaxWidth(),
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                            )
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-            FilterChip(
-                selected = selectedDiagTab == 2,
-                onClick = { selectedDiagTab = 2 },
-                label = {
-                    Text(
-                        text = diagTabs[2],
-                        fontSize = 11.sp,
-                        maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                        modifier = Modifier.fillMaxWidth(),
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                    )
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
         }
 
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth().weight(1f),
-            contentPadding = com.punhanaghayev.bimmerpro.ui.theme.adaptiveListPadding(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
         if (session.isScanning || session.scanStatusText.isNotBlank()) {
             item {
                 Card(

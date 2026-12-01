@@ -168,7 +168,15 @@ fun EcuTopologyMapCard(
     val ecuByAddr = remember(ecus) { ecus.associateBy { it.address } }
     val dtcsByAddr = remember(dtcs) { dtcs.groupBy { it.ecuAddress } }
 
-    BmwSectionSurface(modifier = modifier) {
+    androidx.compose.material3.Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = androidx.compose.material3.CardDefaults.cardColors(
+            containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)
+        ),
+        border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
+        shape = RoundedCornerShape(14.dp)
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -901,6 +909,7 @@ fun EcuTopologyMapCard(
                     }
                 }
             }
+        }
         }
     }
 }

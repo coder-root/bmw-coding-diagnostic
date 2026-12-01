@@ -91,10 +91,11 @@ object BmwMotorDidProfiles {
         val eng = engineCode.uppercase()
 
         return when {
+            dmeVariant.contains("MEVD") || dmeVariant.contains("MSD") || dmeVariant.contains("MSV") ->
+                if (chassis.family == SeriesFamily.E_SERIES) EngineDidProfile.MSD80_E_SERIES else EngineDidProfile.MEVD17_F_PETROL
             dmeVariant.contains("DDE7") || eng.contains("N47") || eng.contains("N57") ||
                 (eng.contains("B47") && chassis.family == SeriesFamily.F_SERIES) -> EngineDidProfile.DDE7_DIESEL
-            dmeVariant.contains("MSD8") || dmeVariant.contains("MSV8") || dmeVariant.contains("DDE6") ||
-                chassis.family == SeriesFamily.E_SERIES -> EngineDidProfile.MSD80_E_SERIES
+            dmeVariant.contains("DDE6") || chassis.family == SeriesFamily.E_SERIES -> EngineDidProfile.MSD80_E_SERIES
             dmeVariant.contains("MG1") || dmeVariant.contains("MD1") || dmeVariant.contains("DME8") ||
                 dmeVariant.contains("DME9") || chassis.family == SeriesFamily.G_SERIES ||
                 eng.contains("B48") || eng.contains("B58") || eng.contains("S58") -> EngineDidProfile.MG1_MD1_G_SERIES
