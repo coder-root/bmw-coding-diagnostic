@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.punhanaghayev.bimmerpro.core.i18n.AppLanguage
 import com.punhanaghayev.bimmerpro.core.i18n.LocalAppStrings
+import com.punhanaghayev.bimmerpro.core.protocol.ProtocolLogEntry
 import com.punhanaghayev.bimmerpro.ui.theme.LocalDefaultPanelsExpanded
 import com.punhanaghayev.bimmerpro.ui.theme.LocalThemeStyle
 import com.punhanaghayev.bimmerpro.ui.theme.StatusAmber
@@ -56,8 +57,44 @@ private data class CanDbcFrame(
     val decodedSignal: String
 )
 
+private fun decodeUdsSid(bytes: List<Int>): String {
+    val sid = bytes.firstOrNull() ?: return "RAW"
+    return when (sid) {
+        0x10 -> "DiagnosticSessionControl"
+        0x50 -> "SessionControl+Resp"
+        0x11 -> "ECUReset"
+        0x51 -> "ECUReset+Resp"
+        0x14 -> "ClearDTC"
+        0x54 -> "ClearDTC+Resp"
+        0x19 -> "ReadDTCInfo"
+        0x59 -> "ReadDTCInfo+Resp"
+        0x22 -> "ReadDataByID"
+        0x62 -> "ReadDataByID+Resp"
+        0x27 -> "SecurityAccess"
+        0x67 -> "SecurityAccess+Resp"
+        0x2E -> "WriteDataByID"
+        0x6E -> "WriteDataByID+Resp"
+        0x31 -> "RoutineControl"
+        0x71 -> "RoutineControl+Resp"
+        0x3E -> "TesterPresent"
+        0x7E -> "TesterPresent+Resp"
+        0x7F -> "NegativeResponse(NRC)"
+        else -> "UDS 0x%02X".format(sid)
+    }
+}
+
+private fun inferBmwBus(ecuAddress: Int): String = when (ecuAddress) {
+    0x12, 0x18, 0x1A -> "PT-CAN"
+    0x1C, 0x29, 0x30, 0x48 -> "FlexRay"
+    0x40, 0x60, 0x63, 0x64, 0x72 -> "K-CAN"
+    else -> "UDS"
+}
+
 @Composable
-fun CanBusSnifferCard(isConnected: Boolean) {
+fun CanBusSnifferCard(
+    isConnected: Boolean,
+    protocolLogs: List<ProtocolLogEntry> = emptyList()
+) {
     val theme = LocalThemeStyle.current
     val strings = LocalAppStrings.current
     val defaultExpanded = LocalDefaultPanelsExpanded.current
@@ -157,7 +194,37 @@ fun CanBusSnifferCard(isConnected: Boolean) {
         )
     }
 
-    val filtered = frames.filter { f ->
+    val isLiveSocketCapture = isConnected && protocolLogs.isNotEmpty()
+    val liveFrames = remember(protocolLogs, isPaused, isLiveSocketCapture) {
+        if (!isLiveSocketCapture) {
+            emptyList()
+        } else {
+            val recent = protocolLogs.takeLast(24)
+            val prevByKey = mutableMapOf<String, List<Int>>()
+            recent.mapNotNull { entry ->
+                val bytes = entry.rawHex
+                    .trim()
+                    .split(Regex("[\\s,]+"))
+                    .mapNotNull { token -> token.removePrefix("0x").toIntOrNull(16) }
+                    .take(12)
+                if (bytes.isEmpty()) return@mapNotNull null
+                val key = "${entry.ecuAddress}_${entry.direction}"
+                val prev = prevByKey[key] ?: bytes
+                prevByKey[key] = bytes
+                CanDbcFrame(
+                    idHex = "0x%02X".format(entry.ecuAddress),
+                    bus = inferBmwBus(entry.ecuAddress),
+                    hz = 50,
+                    bytes = bytes,
+                    prevBytes = prev,
+                    decodedSignal = "${entry.direction} • ${entry.timestamp} • ${decodeUdsSid(bytes)} — ${entry.summary}"
+                )
+            }.reversed()
+        }
+    }
+
+    val activeFrames = if (isLiveSocketCapture && liveFrames.isNotEmpty()) liveFrames else frames
+    val filtered = activeFrames.filter { f ->
         (busFilter == "ALL" || f.bus == busFilter) &&
             (idQuery.isBlank() || f.idHex.contains(idQuery.trim(), ignoreCase = true) ||
                 f.decodedSignal.contains(idQuery.trim(), ignoreCase = true))
@@ -233,7 +300,11 @@ fun CanBusSnifferCard(isConnected: Boolean) {
                 )
 
                 Text(
-                    text = if (isConnected) "DBC MAP / DEMO • ${filtered.size} IDs" else "DEMO CAPTURE • ${filtered.size} IDs",
+                    text = when {
+                        isLiveSocketCapture -> "LIVE SOCKET CAPTURE (${protocolLogs.size}) • ${filtered.size} frames"
+                        isConnected -> "DBC MAP / DEMO • ${filtered.size} IDs"
+                        else -> "DEMO CAPTURE • ${filtered.size} IDs"
+                    },
                     color = if (isConnected) StatusGreen else StatusAmber,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold

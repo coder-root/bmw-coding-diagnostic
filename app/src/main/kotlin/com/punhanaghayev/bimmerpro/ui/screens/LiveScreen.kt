@@ -458,6 +458,12 @@ fun LiveScreen(
                 )
             }
             item {
+                com.punhanaghayev.bimmerpro.ui.components.EngineHealthSuiteCard(
+                    profile = profile,
+                    channels = session.liveChannels
+                )
+            }
+            item {
                 com.punhanaghayev.bimmerpro.ui.components.LiveOscilloscopeCard(
                     channels = session.liveChannels
                 )

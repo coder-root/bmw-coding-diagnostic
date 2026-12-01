@@ -111,7 +111,10 @@ fun PacketInspectorScreen(
         }
 
         item {
-            com.punhanaghayev.bimmerpro.ui.components.CanBusSnifferCard(isConnected = isConnected)
+            com.punhanaghayev.bimmerpro.ui.components.CanBusSnifferCard(
+                isConnected = isConnected,
+                protocolLogs = protocolLogs
+            )
         }
 
         // Pro Terminal: Interactive Manual UDS / CAN Command Sender

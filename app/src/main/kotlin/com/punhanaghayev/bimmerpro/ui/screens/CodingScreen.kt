@@ -1587,6 +1587,94 @@ fun CodingScreen(
                     }
 
                     item {
+                        var talCalculated by remember { mutableStateOf(false) }
+                        var voCodeAllMsg by remember { mutableStateOf<String?>(null) }
+                        val svtEcus = session.ecus
+                        val missingCafdCount = svtEcus.count { it.cafdId.isNullOrBlank() }
+                        val fpChecksum = remember(profile.vin, profile.faOptions, profile.iLevel) {
+                            val raw = "${profile.chassis.name}|${profile.iLevel}|${profile.faOptions.joinToString(",") { it.code }}"
+                            "%08X".format(raw.hashCode())
+                        }
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+                            border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(
+                                    text = "E-Sys TAL / SVT I-Level Auditor & VO Code All",
+                                    color = theme.primaryBright,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp
+                                )
+                                Text(
+                                    text = "I-Level: ${profile.iLevel}  •  FP Hash: 0x$fpChecksum  •  SVT ECUs: ${svtEcus.size}",
+                                    color = theme.textSecondary,
+                                    fontSize = 11.sp,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    BmwOutlinedButton(
+                                        text = "Calculate FP & TAL",
+                                        modifier = Modifier.weight(1f),
+                                        onClick = {
+                                            talCalculated = true
+                                            voCodeAllMsg = "FP 0x$fpChecksum calculated • ${svtEcus.size} SVT nodes checked ($missingCafdCount missing CAFD)."
+                                        }
+                                    )
+                                    BmwPrimaryButton(
+                                        text = "VO Code All",
+                                        modifier = Modifier.weight(1f),
+                                        onClick = {
+                                            val targetOpt = profile.faOptions.lastOrNull()
+                                            val targetCode = targetOpt?.code ?: "2TB"
+                                            val targetTitle = targetOpt?.description ?: "VO Code All (${svtEcus.size} ECUs)"
+                                            onPreviewVoCoding(targetCode, targetTitle)
+                                            voCodeAllMsg = "VO Code All plan prepared for option $targetCode across SVT tree."
+                                        }
+                                    )
+                                }
+                                if (talCalculated) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(theme.cardElevated)
+                                            .padding(10.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        svtEcus.take(8).forEach { ecu ->
+                                            val cafd = ecu.cafdId
+                                            val cafdOk = !cafd.isNullOrBlank()
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween
+                                            ) {
+                                                Text(
+                                                    text = "${ecu.shortName} (${ecu.addressHex})",
+                                                    color = theme.textPrimary,
+                                                    fontSize = 10.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontFamily = FontFamily.Monospace
+                                                )
+                                                Text(
+                                                    text = if (cafdOk) "CAFD: ${cafd!!.take(16)} • OK" else "CAFD MISSING (Detect SWE)",
+                                                    color = if (cafdOk) StatusGreen else StatusAmber,
+                                                    fontSize = 10.sp,
+                                                    fontFamily = FontFamily.Monospace
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                                voCodeAllMsg?.let { msg ->
+                                    Text(msg, color = StatusGreen, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                                }
+                            }
+                        }
+                    }
+
+                    item {
                         Card(
                             colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
                             border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),

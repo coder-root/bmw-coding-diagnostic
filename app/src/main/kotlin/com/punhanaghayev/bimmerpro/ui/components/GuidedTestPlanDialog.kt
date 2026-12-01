@@ -1,6 +1,8 @@
 package com.punhanaghayev.bimmerpro.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,9 +16,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -38,6 +42,7 @@ import com.punhanaghayev.bimmerpro.core.i18n.LocalAppStrings
 import com.punhanaghayev.bimmerpro.ui.theme.LocalThemeStyle
 import com.punhanaghayev.bimmerpro.ui.theme.StatusAmber
 import com.punhanaghayev.bimmerpro.ui.theme.StatusGreen
+import com.punhanaghayev.bimmerpro.ui.theme.StatusRed
 import kotlinx.coroutines.delay
 
 private data class ProbablePart(
@@ -187,6 +192,30 @@ fun GuidedTestPlanDialog(
                         }
                     }
                     if (currentStep >= 3) {
+                        var ablNode by remember(dtc.code) { mutableIntStateOf(0) } // 0=Step1, 1=Step1_NO(Wiring), 2=Step2(Signal), 3=Step2_YES(Intermittent), 4=Step2_NO(Replace)
+                        val dtcText = "${dtc.title} ${dtc.technicalDetail}"
+                        val ablPrompt1 = when {
+                            dtcText.contains("Boost", ignoreCase = true) || dtcText.contains("MAP", ignoreCase = true) ->
+                                "1) Turn KL15 ON. Measure TMAP Pin 1 -> Pin 3 (Ground) with multimeter. Expected: 4.80–5.20 V."
+                            dtcText.contains("VANOS", ignoreCase = true) ->
+                                "1) Disconnect VANOS solenoid. Measure coil resistance across Pins 1–2. Expected: 7.0–9.5 Ω (20°C)."
+                            dtcText.contains("ABS", ignoreCase = true) || dtcText.contains("Wheel", ignoreCase = true) ->
+                                "1) KL15 ON, unplug wheel speed sensor. Measure harness supply voltage. Expected: 11.5–12.6 V."
+                            dtcText.contains("Lambda", ignoreCase = true) || dtcText.contains("O2", ignoreCase = true) ->
+                                "1) KL15 ON. Measure O2 heater supply Pin 3 -> Ground. Expected: 11.8–12.6 V (Fuse F02)."
+                            else ->
+                                "1) KL15 ON. Measure component power supply Pin 1 -> Chassis Ground. Expected: 11.8–12.6 V (or 5.0 V ref)."
+                        }
+                        val ablPrompt2 = when {
+                            dtcText.contains("Boost", ignoreCase = true) || dtcText.contains("MAP", ignoreCase = true) ->
+                                "2) Reconnect sensor, KL15 ON (engine off). Check signal voltage / Live Boost (~1.00 bar, 1.8–2.1 V). Is reading stable?"
+                            dtcText.contains("VANOS", ignoreCase = true) ->
+                                "2) Swap Intake/Exhaust solenoids & check DME 12V PWM drive. Does fault stay on same bank or move?"
+                            else ->
+                                "2) Perform wiggle test on harness & inspect Live Data signal under load. Is signal clean without dropouts?"
+                        }
+                        val topPart = parts.firstOrNull()
+
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             parts.forEach { p ->
                                 Column(
@@ -209,6 +238,118 @@ fun GuidedTestPlanDialog(
                                         fontSize = 11.sp,
                                         fontFamily = FontFamily.Monospace
                                     )
+                                }
+                            }
+
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(theme.primary.copy(alpha = 0.08f))
+                                    .border(1.dp, theme.primaryBright.copy(alpha = 0.4f), RoundedCornerShape(10.dp))
+                                    .padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "ISTA+ ABL Decision Tree",
+                                        color = theme.primaryBright,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 12.sp
+                                    )
+                                    if (ablNode != 0) {
+                                        TextButton(onClick = { ablNode = 0 }) {
+                                            Text("Reset ABL", color = theme.textSecondary, fontSize = 10.sp)
+                                        }
+                                    }
+                                }
+
+                                when (ablNode) {
+                                    0 -> {
+                                        Text(ablPrompt1, color = theme.textPrimary, fontSize = 12.sp)
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            OutlinedButton(
+                                                onClick = { ablNode = 2 },
+                                                modifier = Modifier.weight(1f),
+                                                border = BorderStroke(1.dp, StatusGreen),
+                                                colors = ButtonDefaults.outlinedButtonColors(contentColor = StatusGreen)
+                                            ) {
+                                                Text("YES / OK", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                            }
+                                            OutlinedButton(
+                                                onClick = { ablNode = 1 },
+                                                modifier = Modifier.weight(1f),
+                                                border = BorderStroke(1.dp, StatusRed),
+                                                colors = ButtonDefaults.outlinedButtonColors(contentColor = StatusRed)
+                                            ) {
+                                                Text("NO / FAULT", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                            }
+                                        }
+                                    }
+                                    1 -> {
+                                        Text(
+                                            text = "RESULT: Wiring / Fuse / Pin Corrosion Fault",
+                                            color = StatusRed,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 12.sp
+                                        )
+                                        Text(
+                                            text = "Check Integrated Supply Module / DME fuse carrier, inspect connector pins for green corrosion or pin back-out, and verify continuity back to ECU.",
+                                            color = theme.textSecondary,
+                                            fontSize = 11.sp
+                                        )
+                                    }
+                                    2 -> {
+                                        Text(ablPrompt2, color = theme.textPrimary, fontSize = 12.sp)
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            OutlinedButton(
+                                                onClick = { ablNode = 3 },
+                                                modifier = Modifier.weight(1f),
+                                                border = BorderStroke(1.dp, StatusGreen),
+                                                colors = ButtonDefaults.outlinedButtonColors(contentColor = StatusGreen)
+                                            ) {
+                                                Text("YES / OK", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                            }
+                                            OutlinedButton(
+                                                onClick = { ablNode = 4 },
+                                                modifier = Modifier.weight(1f),
+                                                border = BorderStroke(1.dp, StatusRed),
+                                                colors = ButtonDefaults.outlinedButtonColors(contentColor = StatusRed)
+                                            ) {
+                                                Text("NO / FAULT", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                            }
+                                        }
+                                    }
+                                    3 -> {
+                                        Text(
+                                            text = "RESULT: Intermittent Fault — Reset Adaptation & Road Test",
+                                            color = StatusGreen,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 12.sp
+                                        )
+                                        Text(
+                                            text = "Supply and signal verified OK. Clear DTC memory, perform Service -> Adaptation Reset if applicable, and verify after 20 km drive cycle.",
+                                            color = theme.textSecondary,
+                                            fontSize = 11.sp
+                                        )
+                                    }
+                                    4 -> {
+                                        Text(
+                                            text = "RESULT: Replace Component (${topPart?.oemPartNumber ?: "OEM"})",
+                                            color = StatusAmber,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 12.sp
+                                        )
+                                        Text(
+                                            text = "Supply is OK but signal/component failed ABL check. Replace ${topPart?.localizedName(strings.language) ?: "component"}, clear fault memory, and run post-repair verification.",
+                                            color = theme.textSecondary,
+                                            fontSize = 11.sp
+                                        )
+                                    }
                                 }
                             }
                         }
