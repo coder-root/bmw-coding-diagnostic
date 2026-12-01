@@ -372,6 +372,7 @@ fun DeveloperScreen(
         // Gemini AI Diagnostic Assistant API Key Card
         item {
             val ctx = androidx.compose.ui.platform.LocalContext.current
+            var aiEnabled by remember { mutableStateOf(com.punhanaghayev.bimmerpro.core.ai.GeminiDiagnosticAssistant.isAiEnabled(ctx)) }
             var apiKeyDraft by remember { mutableStateOf(com.punhanaghayev.bimmerpro.core.ai.GeminiDiagnosticAssistant.getApiKey(ctx)) }
             var savedNotice by remember { mutableStateOf(false) }
             val aiTitle = when (strings.language) {
@@ -395,6 +396,32 @@ fun DeveloperScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(aiTitle, fontWeight = FontWeight.Bold, color = theme.primaryBright, fontSize = 14.sp)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = when (strings.language) {
+                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Diagnostics'te AI Butonlarını Göster"
+                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Diaqnostikada AI Düymələrini Göstər"
+                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "KI-Buttons in Diagnose anzeigen"
+                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Показывать кнопки ИИ в диагностике"
+                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Show AI Buttons in Diagnostics"
+                            },
+                            color = theme.textPrimary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.weight(1f)
+                        )
+                        androidx.compose.material3.Switch(
+                            checked = aiEnabled,
+                            onCheckedChange = {
+                                aiEnabled = it
+                                com.punhanaghayev.bimmerpro.core.ai.GeminiDiagnosticAssistant.setAiEnabled(ctx, it)
+                            }
+                        )
+                    }
                     Text(aiHint, color = theme.textSecondary, fontSize = 11.sp)
                     com.punhanaghayev.bimmerpro.ui.components.BmwCompactTextField(
                         value = apiKeyDraft,

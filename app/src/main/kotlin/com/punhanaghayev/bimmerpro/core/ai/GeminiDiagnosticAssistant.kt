@@ -15,6 +15,18 @@ object GeminiDiagnosticAssistant {
 
     private const val PREFS_NAME = "bimmer_pro_prefs"
     private const val KEY_API = "gemini_api_key"
+    private const val KEY_AI_ENABLED = "gemini_ai_enabled"
+
+    fun isAiEnabled(context: Context): Boolean =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getBoolean(KEY_AI_ENABLED, true)
+
+    fun setAiEnabled(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_AI_ENABLED, enabled)
+            .apply()
+    }
 
     fun getApiKey(context: Context): String =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

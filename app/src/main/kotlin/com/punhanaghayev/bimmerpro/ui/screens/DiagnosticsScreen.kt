@@ -1085,6 +1085,7 @@ private fun ExpandableEcuCard(
                                     DtcSeverity.SHADOW -> theme.textSecondary
                                 }
                                 val ecuDtcCtx = androidx.compose.ui.platform.LocalContext.current
+                                val showAiButtons = com.punhanaghayev.bimmerpro.core.ai.GeminiDiagnosticAssistant.isAiEnabled(ecuDtcCtx)
                                 var inlineAiLoading by remember(d.id) { mutableStateOf(false) }
                                 var inlineAiAnswer by remember(d.id) { mutableStateOf<String?>(null) }
                                 var inlineAiError by remember(d.id) { mutableStateOf<String?>(null) }
@@ -1128,29 +1129,31 @@ private fun ExpandableEcuCard(
                                         ) {
                                             Text("Google", fontSize = 10.sp, maxLines = 1)
                                         }
-                                        OutlinedButton(
-                                            onClick = {
-                                                inlineAiLoading = true
-                                                inlineAiError = null
-                                                ecuScope.launch {
-                                                    val res = com.punhanaghayev.bimmerpro.core.ai.GeminiDiagnosticAssistant.analyzeDtc(
-                                                        context = ecuDtcCtx,
-                                                        profile = profile,
-                                                        dtc = d,
-                                                        language = strings.language
-                                                    )
-                                                    inlineAiLoading = false
-                                                    res.fold(
-                                                        onSuccess = { inlineAiAnswer = it },
-                                                        onFailure = { inlineAiError = it.message ?: "AI error" }
-                                                    )
-                                                }
-                                            },
-                                            enabled = !inlineAiLoading,
-                                            modifier = Modifier.weight(1f).height(28.dp),
-                                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
-                                        ) {
-                                            Text(if (inlineAiLoading) "..." else "AI (Gemini)", fontSize = 10.sp, maxLines = 1)
+                                        if (showAiButtons) {
+                                            OutlinedButton(
+                                                onClick = {
+                                                    inlineAiLoading = true
+                                                    inlineAiError = null
+                                                    ecuScope.launch {
+                                                        val res = com.punhanaghayev.bimmerpro.core.ai.GeminiDiagnosticAssistant.analyzeDtc(
+                                                            context = ecuDtcCtx,
+                                                            profile = profile,
+                                                            dtc = d,
+                                                            language = strings.language
+                                                        )
+                                                        inlineAiLoading = false
+                                                        res.fold(
+                                                            onSuccess = { inlineAiAnswer = it },
+                                                            onFailure = { inlineAiError = it.message ?: "AI error" }
+                                                        )
+                                                    }
+                                                },
+                                                enabled = !inlineAiLoading,
+                                                modifier = Modifier.weight(1f).height(28.dp),
+                                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
+                                            ) {
+                                                Text(if (inlineAiLoading) "..." else "AI (Gemini)", fontSize = 10.sp, maxLines = 1)
+                                            }
                                         }
                                     }
                                     inlineAiError?.let { err ->
@@ -1379,6 +1382,7 @@ private fun ExpandableDtcCard(
                     )
 
                     val dtcContext = androidx.compose.ui.platform.LocalContext.current
+                    val showAiButtons = com.punhanaghayev.bimmerpro.core.ai.GeminiDiagnosticAssistant.isAiEnabled(dtcContext)
                     val aiScope = androidx.compose.runtime.rememberCoroutineScope()
                     var aiLoading by remember(dtc.id) { mutableStateOf(false) }
                     var aiResponse by remember(dtc.id) { mutableStateOf<String?>(null) }
@@ -1414,28 +1418,30 @@ private fun ExpandableDtcCard(
                             },
                             modifier = Modifier.weight(1f)
                         )
-                        com.punhanaghayev.bimmerpro.ui.components.BmwOutlinedButton(
-                            text = aiBtnLabel,
-                            enabled = !aiLoading,
-                            onClick = {
-                                aiLoading = true
-                                aiError = null
-                                aiScope.launch {
-                                    val res = com.punhanaghayev.bimmerpro.core.ai.GeminiDiagnosticAssistant.analyzeDtc(
-                                        context = dtcContext,
-                                        profile = profile,
-                                        dtc = dtc,
-                                        language = strings.language
-                                    )
-                                    aiLoading = false
-                                    res.fold(
-                                        onSuccess = { aiResponse = it },
-                                        onFailure = { aiError = it.message ?: "AI error" }
-                                    )
-                                }
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
+                        if (showAiButtons) {
+                            com.punhanaghayev.bimmerpro.ui.components.BmwOutlinedButton(
+                                text = aiBtnLabel,
+                                enabled = !aiLoading,
+                                onClick = {
+                                    aiLoading = true
+                                    aiError = null
+                                    aiScope.launch {
+                                        val res = com.punhanaghayev.bimmerpro.core.ai.GeminiDiagnosticAssistant.analyzeDtc(
+                                            context = dtcContext,
+                                            profile = profile,
+                                            dtc = dtc,
+                                            language = strings.language
+                                        )
+                                        aiLoading = false
+                                        res.fold(
+                                            onSuccess = { aiResponse = it },
+                                            onFailure = { aiError = it.message ?: "AI error" }
+                                        )
+                                    }
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
                     }
                     aiError?.let { err ->
                         Text(err, color = StatusAmber, fontSize = 11.sp)
