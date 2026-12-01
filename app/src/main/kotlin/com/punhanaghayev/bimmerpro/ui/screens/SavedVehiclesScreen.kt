@@ -77,6 +77,75 @@ fun SavedVehiclesScreen(
             }
         }
 
+        item {
+            val context = androidx.compose.ui.platform.LocalContext.current
+            var vaultStatus by remember { mutableStateOf<String?>(null) }
+            val exportLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")
+            ) { uri ->
+                if (uri != null) {
+                    val res = com.punhanaghayev.bimmerpro.core.backup.BimmerVaultManager.exportToUri(
+                        context = context,
+                        uri = uri,
+                        savedVehicles = savedVehicles
+                    )
+                    vaultStatus = res.fold(
+                        onSuccess = { count -> "✓ .bimmervault exported ($count vehicles)" },
+                        onFailure = { err -> "✗ Export error: ${err.message}" }
+                    )
+                }
+            }
+            val importLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+            ) { uri ->
+                if (uri != null) {
+                    val res = com.punhanaghayev.bimmerpro.core.backup.BimmerVaultManager.importFromUri(
+                        context = context,
+                        uri = uri
+                    )
+                    vaultStatus = res.fold(
+                        onSuccess = { s -> "✓ Imported ${s.vehicleCount} vehicles & ${s.rawPrefsCount} prefs (v${s.appVersion})" },
+                        onFailure = { err -> "✗ Import error: ${err.message}" }
+                    )
+                }
+            }
+            val vaultTitle = when (strings.language) {
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Atölye Bulut Yedekleme & Senkronizasyon (.bimmervault)"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Servis Bulud Yedəkləmə & Sinxronizasiya (.bimmervault)"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Werkstatt-Cloud-Backup & Multi-Device-Sync (.bimmervault)"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Облачный бэкап и синхронизация (.bimmervault)"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Workshop Cloud Backup & Multi-Device Sync (.bimmervault)"
+            }
+            Card(
+                colors = CardDefaults.cardColors(containerColor = theme.card),
+                border = BorderStroke(1.dp, theme.outline),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(vaultTitle, color = theme.primaryBright, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        androidx.compose.material3.OutlinedButton(
+                            onClick = { exportLauncher.launch("bmw_workshop_backup.bimmervault") },
+                            modifier = Modifier.weight(1f).height(36.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                        ) {
+                            Text("Export .bimmervault", fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        androidx.compose.material3.OutlinedButton(
+                            onClick = { importLauncher.launch(arrayOf("*/*")) },
+                            modifier = Modifier.weight(1f).height(36.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                        ) {
+                            Text("Import .bimmervault", fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                    vaultStatus?.let { st ->
+                        Text(st, color = theme.textSecondary, fontSize = 11.sp)
+                    }
+                }
+            }
+        }
+
         if (savedVehicles.isEmpty()) {
             item {
                 Card(

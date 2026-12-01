@@ -1,0 +1,292 @@
+package com.punhanaghayev.bimmerpro.ui.components
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.punhanaghayev.bimmerpro.core.i18n.AppLanguage
+import com.punhanaghayev.bimmerpro.core.i18n.LocalAppStrings
+import com.punhanaghayev.bimmerpro.ui.theme.LocalDefaultPanelsExpanded
+import com.punhanaghayev.bimmerpro.ui.theme.LocalThemeStyle
+import com.punhanaghayev.bimmerpro.ui.theme.StatusAmber
+import com.punhanaghayev.bimmerpro.ui.theme.StatusGreen
+import com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder
+import com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer
+import kotlinx.coroutines.delay
+
+private data class CanDbcFrame(
+    val idHex: String,
+    val bus: String,
+    val hz: Int,
+    val bytes: List<Int>,
+    val prevBytes: List<Int>,
+    val decodedSignal: String
+)
+
+@Composable
+fun CanBusSnifferCard(isConnected: Boolean) {
+    val theme = LocalThemeStyle.current
+    val strings = LocalAppStrings.current
+    val defaultExpanded = LocalDefaultPanelsExpanded.current
+    var expanded by remember(defaultExpanded) { mutableStateOf(defaultExpanded) }
+    var isPaused by remember { mutableStateOf(false) }
+    var busFilter by remember { mutableStateOf("ALL") }
+    var idQuery by remember { mutableStateOf("") }
+    var tick by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(expanded, isPaused) {
+        if (expanded && !isPaused) {
+            while (true) {
+                delay(450L)
+                tick++
+            }
+        }
+    }
+
+    val title = when (strings.language) {
+        AppLanguage.TR -> "CAN-Bus Ham Sniffer & DBC Çözücü (0x000–0x7FF)"
+        AppLanguage.AZ -> "CAN-Bus Xam Sniffer & DBC Dekoder (0x000–0x7FF)"
+        AppLanguage.DE -> "CAN-Bus Raw Sniffer & DBC-Decoder (0x000–0x7FF)"
+        AppLanguage.RU -> "CAN-Bus Raw Sniffer & DBC-декодер (0x000–0x7FF)"
+        AppLanguage.EN -> "CAN-Bus Raw Sniffer & DBC Decoder (0x000–0x7FF)"
+    }
+    val sub = when (strings.language) {
+        AppLanguage.TR -> "Canlı ID filtresi, Hz frekansı ve değişen byte vurgulama"
+        AppLanguage.AZ -> "Canlı ID filtri, Hz tezliyi və dəyişən bayt vurğulaması"
+        AppLanguage.DE -> "Live-ID-Filter, Hz-Frequenz & Byte-Diff-Hervorhebung"
+        AppLanguage.RU -> "Фильтр CAN ID, частота Hz и подсветка изменённых байтов"
+        AppLanguage.EN -> "Live ID filter, Hz frequency & changed-byte highlighting"
+    }
+
+    val frames = remember(tick) {
+        val rpmByte = (0x24 + (tick % 7) * 3) and 0xFF
+        val prevRpmByte = (0x24 + ((tick - 1).coerceAtLeast(0) % 7) * 3) and 0xFF
+        val speedByte = (0x00 + (tick % 4) * 2) and 0xFF
+        val prevSpeedByte = (0x00 + ((tick - 1).coerceAtLeast(0) % 4) * 2) and 0xFF
+        val ibsByte = (0x8D + (tick % 3)) and 0xFF
+        val prevIbsByte = (0x8D + ((tick - 1).coerceAtLeast(0) % 3)) and 0xFF
+        listOf(
+            CanDbcFrame(
+                idHex = "0x0A5",
+                bus = "PT-CAN",
+                hz = 100,
+                bytes = listOf(0x01, 0x08, rpmByte, 0x1A, 0x00, 0x42, 0x00, 0xF1),
+                prevBytes = listOf(0x01, 0x08, prevRpmByte, 0x1A, 0x00, 0x42, 0x00, 0xF1),
+                decodedSignal = "DME_Torque_RPM -> ${780 + (tick % 7) * 25} rpm • Load ${16 + (tick % 5)}%"
+            ),
+            CanDbcFrame(
+                idHex = "0x130",
+                bus = "K-CAN",
+                hz = 20,
+                bytes = listOf(0x45, 0x40, 0x21, 0x8F, 0xFE, 0x00, 0x00, 0x01),
+                prevBytes = listOf(0x45, 0x40, 0x21, 0x8F, 0xFE, 0x00, 0x00, 0x01),
+                decodedSignal = "CAS/FEM_Terminal -> KL15: ON • KL30B: ACTIVE"
+            ),
+            CanDbcFrame(
+                idHex = "0x1A1",
+                bus = "FlexRay",
+                hz = 50,
+                bytes = listOf(0x00, speedByte, 0x00, speedByte, 0x12, 0x00, 0x08, 0xC4),
+                prevBytes = listOf(0x00, prevSpeedByte, 0x00, prevSpeedByte, 0x12, 0x00, 0x08, 0xC4),
+                decodedSignal = "DSC_WheelSpeed -> ${(tick % 4) * 0.5} km/h • Yaw: 0.0°/s"
+            ),
+            CanDbcFrame(
+                idHex = "0x1D0",
+                bus = "PT-CAN",
+                hz = 10,
+                bytes = listOf(0x5A, 0x62, 0x14, 0x00, 0x3C, 0x00, 0x80, 0x11),
+                prevBytes = listOf(0x5A, 0x62, 0x14, 0x00, 0x3C, 0x00, 0x80, 0x11),
+                decodedSignal = "DME_Thermal -> Coolant: 90°C • Oil: 98°C"
+            ),
+            CanDbcFrame(
+                idHex = "0x2F4",
+                bus = "PT-CAN",
+                hz = 50,
+                bytes = listOf(0x01, 0x00, 0x01, 0xE2, 0x00, 0x10, 0x00, 0x00),
+                prevBytes = listOf(0x01, 0x00, 0x01, 0xE2, 0x00, 0x10, 0x00, 0x00),
+                decodedSignal = "EGS_ZF8_Gear -> P/N • TCC Lock: 0% • Oil: 74°C"
+            ),
+            CanDbcFrame(
+                idHex = "0x3B4",
+                bus = "K-CAN",
+                hz = 5,
+                bytes = listOf(ibsByte, 0x05, 0xF0, 0x19, 0x00, 0x56, 0x00, 0x01),
+                prevBytes = listOf(prevIbsByte, 0x05, 0xF0, 0x19, 0x00, 0x56, 0x00, 0x01),
+                decodedSignal = "IBS_Battery -> ${(14.1 + (tick % 3) * 0.1)} V • SOC: 86%"
+            )
+        )
+    }
+
+    val filtered = frames.filter { f ->
+        (busFilter == "ALL" || f.bus == busFilter) &&
+            (idQuery.isBlank() || f.idHex.contains(idQuery.trim(), ignoreCase = true) ||
+                f.decodedSignal.contains(idQuery.trim(), ignoreCase = true))
+    }
+
+    Card(
+        colors = CardDefaults.cardColors(containerColor = adaptiveCardContainer(theme.card)),
+        border = adaptiveBorder(theme.outline),
+        shape = RoundedCornerShape(14.dp)
+    ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { expanded = !expanded },
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(title, color = theme.primaryBright, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text(sub, color = theme.textSecondary, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = if (expanded) strings.hideBtn else strings.showBtn,
+                    color = theme.textSecondary,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+
+            if (expanded) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    listOf("ALL", "PT-CAN", "K-CAN", "FlexRay").forEach { b ->
+                        val selected = busFilter == b
+                        Text(
+                            text = b,
+                            color = if (selected) theme.primaryBright else theme.textSecondary,
+                            fontSize = 10.sp,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(if (selected) theme.primary.copy(alpha = 0.18f) else theme.cardElevated)
+                                .border(1.dp, if (selected) theme.primaryBright else theme.outline, RoundedCornerShape(6.dp))
+                                .clickable { busFilter = b }
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
+                    Spacer(Modifier.weight(1f))
+                    OutlinedButton(
+                        onClick = { isPaused = !isPaused },
+                        border = BorderStroke(1.dp, if (isPaused) StatusAmber else StatusGreen),
+                        modifier = Modifier.height(28.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                    ) {
+                        Text(
+                            text = if (isPaused) "▶" else "⏸",
+                            fontSize = 11.sp,
+                            color = if (isPaused) StatusAmber else StatusGreen
+                        )
+                    }
+                }
+
+                OutlinedTextField(
+                    value = idQuery,
+                    onValueChange = { idQuery = it },
+                    placeholder = { Text("0x0A5 / DME / IBS...", fontSize = 11.sp) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Text(
+                    text = if (isConnected) "LIVE STREAM • ${filtered.size} IDs" else "DEMO CAPTURE • ${filtered.size} IDs",
+                    color = if (isConnected) StatusGreen else StatusAmber,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold
+                )
+
+                filtered.forEach { frame ->
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(theme.cardElevated)
+                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "${frame.idHex} • ${frame.bus}",
+                                color = theme.primaryBright,
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp
+                            )
+                            Text(
+                                text = "${frame.hz} Hz",
+                                color = theme.textSecondary,
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 10.sp
+                            )
+                        }
+                        val annotatedBytes = buildAnnotatedString {
+                            frame.bytes.forEachIndexed { idx, b ->
+                                val changed = b != frame.prevBytes.getOrElse(idx) { b }
+                                withStyle(
+                                    SpanStyle(
+                                        color = if (changed) StatusAmber else theme.textPrimary,
+                                        fontWeight = if (changed) FontWeight.Bold else FontWeight.Normal,
+                                        fontFamily = FontFamily.Monospace
+                                    )
+                                ) {
+                                    append("%02X".format(b))
+                                }
+                                if (idx < frame.bytes.lastIndex) append(" ")
+                            }
+                        }
+                        Text(text = annotatedBytes, fontSize = 11.sp)
+                        Text(
+                            text = frame.decodedSignal,
+                            color = StatusGreen,
+                            fontSize = 10.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

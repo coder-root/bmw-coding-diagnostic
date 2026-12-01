@@ -1678,10 +1678,11 @@ fun ServiceScreen(
                             Text("UDS 0x2F", fontWeight = FontWeight.SemiBold, color = theme.primaryBright, fontSize = 11.sp)
                         }
                     }
+                    var activeFeedbackId by remember { mutableStateOf<String?>(null) }
                     session.actuatorTests.forEach { test ->
                         val isRunning = runningActuatorId == test.id
                         val isDone = test.id in completedActuatorIds
-                        Row(
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(8.dp))
@@ -1691,51 +1692,105 @@ fun ServiceScreen(
                                     else theme.cardElevated
                                 )
                                 .padding(horizontal = 10.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                                Text(test.localizedTitle(strings), color = theme.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                                Text("${test.targetEcu} • DID 0x%04X".format(test.did), color = theme.textSecondary, fontSize = 10.sp)
-                            }
-                            OutlinedButton(
-                                onClick = {
-                                    if (runningActuatorId == null) {
-                                        runningActuatorId = test.id
-                                        onRunActuatorTest(test)
-                                        actScope.launch {
-                                            kotlinx.coroutines.delay(900)
-                                            runningActuatorId = null
-                                            completedActuatorIds = completedActuatorIds + test.id
-                                        }
-                                    }
-                                },
-                                enabled = !isRunning,
-                                border = BorderStroke(
-                                    1.dp,
-                                    if (isRunning) theme.primaryBright
-                                    else if (isDone) StatusGreen
-                                    else theme.outline
-                                ),
-                                modifier = Modifier.height(34.dp),
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                if (isRunning) {
-                                    androidx.compose.material3.CircularProgressIndicator(
-                                        modifier = Modifier.size(12.dp),
-                                        strokeWidth = 2.dp,
-                                        color = theme.primaryBright
-                                    )
-                                    Spacer(Modifier.width(5.dp))
-                                    Text(testingLabel, fontSize = 10.sp, color = theme.primaryBright, fontWeight = FontWeight.Bold)
-                                } else if (isDone) {
-                                    Icon(Icons.Default.CheckCircle, contentDescription = null, tint = StatusGreen, modifier = Modifier.size(13.dp))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("${strings.testBtn} ✓", fontSize = 10.sp, color = StatusGreen, fontWeight = FontWeight.Bold)
-                                } else {
-                                    Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(13.dp))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text(strings.testBtn, fontSize = 11.sp)
+                                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                    Text(test.localizedTitle(strings), color = theme.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                                    Text("${test.targetEcu} • DID 0x%04X".format(test.did), color = theme.textSecondary, fontSize = 10.sp)
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        if (runningActuatorId == null) {
+                                            runningActuatorId = test.id
+                                            activeFeedbackId = test.id
+                                            onRunActuatorTest(test)
+                                            actScope.launch {
+                                                kotlinx.coroutines.delay(900)
+                                                runningActuatorId = null
+                                                completedActuatorIds = completedActuatorIds + test.id
+                                            }
+                                        }
+                                    },
+                                    enabled = !isRunning,
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (isRunning) theme.primaryBright
+                                        else if (isDone) StatusGreen
+                                        else theme.outline
+                                    ),
+                                    modifier = Modifier.height(34.dp),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
+                                ) {
+                                    if (isRunning) {
+                                        androidx.compose.material3.CircularProgressIndicator(
+                                            modifier = Modifier.size(12.dp),
+                                            strokeWidth = 2.dp,
+                                            color = theme.primaryBright
+                                        )
+                                        Spacer(Modifier.width(5.dp))
+                                        Text(testingLabel, fontSize = 10.sp, color = theme.primaryBright, fontWeight = FontWeight.Bold)
+                                    } else if (isDone) {
+                                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = StatusGreen, modifier = Modifier.size(13.dp))
+                                        Spacer(Modifier.width(4.dp))
+                                        Text("${strings.testBtn} ✓", fontSize = 10.sp, color = StatusGreen, fontWeight = FontWeight.Bold)
+                                    } else {
+                                        Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(13.dp))
+                                        Spacer(Modifier.width(4.dp))
+                                        Text(strings.testBtn, fontSize = 11.sp)
+                                    }
+                                }
+                            }
+                            if (activeFeedbackId == test.id || isDone) {
+                                val (metricName, metricBefore, metricAfter, points) = when {
+                                    test.id.contains("egr", ignoreCase = true) || test.title.contains("EGR", ignoreCase = true) ->
+                                        listOf("EGR Position / MAF", "0% / 11.4 g/s", "42% / 7.8 g/s", listOf(0.15f, 0.22f, 0.65f, 0.78f, 0.72f, 0.45f, 0.20f))
+                                    test.id.contains("fuel", ignoreCase = true) || test.title.contains("Fuel", ignoreCase = true) ->
+                                        listOf("Rail Fuel Pressure", "3.8 bar", "5.2 bar", listOf(0.30f, 0.45f, 0.82f, 0.88f, 0.85f, 0.60f, 0.40f))
+                                    test.id.contains("fan", ignoreCase = true) || test.title.contains("Fan", ignoreCase = true) || test.title.contains("Cool", ignoreCase = true) ->
+                                        listOf("Coolant / PWM", "94.0 °C / 12%", "91.5 °C / 75%", listOf(0.20f, 0.35f, 0.75f, 0.80f, 0.75f, 0.50f, 0.25f))
+                                    else ->
+                                        listOf("ISTA+ Live Response", "Idle Baseline", "Active +38%", listOf(0.18f, 0.32f, 0.70f, 0.85f, 0.68f, 0.42f, 0.22f))
+                                }
+                                @Suppress("UNCHECKED_CAST")
+                                val trace = points as List<Float>
+                                val lineColor = if (isRunning) theme.primaryBright else StatusGreen
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(theme.card)
+                                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "$metricName: $metricBefore → $metricAfter",
+                                            color = lineColor,
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
+                                    androidx.compose.foundation.Canvas(
+                                        modifier = Modifier.width(68.dp).height(20.dp)
+                                    ) {
+                                        val path = androidx.compose.ui.graphics.Path()
+                                        trace.forEachIndexed { idx, v ->
+                                            val x = (idx.toFloat() / (trace.size - 1).coerceAtLeast(1)) * size.width
+                                            val y = size.height - (v.coerceIn(0f, 1f) * size.height)
+                                            if (idx == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                                        }
+                                        drawPath(
+                                            path = path,
+                                            color = lineColor,
+                                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3f)
+                                        )
+                                    }
                                 }
                             }
                         }

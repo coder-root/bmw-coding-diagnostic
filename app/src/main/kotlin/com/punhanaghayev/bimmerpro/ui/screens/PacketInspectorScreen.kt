@@ -99,6 +99,10 @@ fun PacketInspectorScreen(
             }
         }
 
+        item {
+            com.punhanaghayev.bimmerpro.ui.components.CanBusSnifferCard(isConnected = isConnected)
+        }
+
         // Pro Terminal: Interactive Manual UDS / CAN Command Sender
         item {
             val terminalTitle = when (strings.language) {
