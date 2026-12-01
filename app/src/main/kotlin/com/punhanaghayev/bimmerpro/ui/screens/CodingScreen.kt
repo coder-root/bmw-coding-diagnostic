@@ -126,6 +126,18 @@ fun CodingScreen(
     var showAmbientStudio by remember { mutableStateOf(false) }
     var showAngelEyesStudio by remember { mutableStateOf(false) }
     var showVimWizard by remember { mutableStateOf(false) }
+    var showHexDiffDialog by remember { mutableStateOf(false) }
+    var showFavoritesOnly by remember { mutableStateOf(false) }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val favPrefs = remember { ctx.getSharedPreferences("bmw_coding_favorites", android.content.Context.MODE_PRIVATE) }
+    var favoriteIds by remember {
+        mutableStateOf(favPrefs.getStringSet("fav_ids", emptySet())?.toSet() ?: emptySet())
+    }
+    val toggleFavorite: (String) -> Unit = { id ->
+        val next = if (id in favoriteIds) favoriteIds - id else favoriteIds + id
+        favoriteIds = next
+        favPrefs.edit().putStringSet("fav_ids", next).apply()
+    }
     var searchQuery by remember { mutableStateOf("") }
     var easySearchQuery by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf<CodingCategory?>(null) }
@@ -234,6 +246,25 @@ fun CodingScreen(
                     0x3000,
                     byteArrayOf(0x01, 0xFF.toByte())
                 )
+            }
+        )
+    }
+
+    if (showHexDiffDialog) {
+        com.punhanaghayev.bimmerpro.ui.components.HexDiffTimeMachineDialog(
+            backups = session.backups,
+            onDismiss = { showHexDiffDialog = false },
+            onRestoreSnapshot = onRestoreBackup
+        )
+    }
+
+    if (showCustomBundleQr) {
+        com.punhanaghayev.bimmerpro.ui.components.CustomBundleShareDialog(
+            stagedPresets = stagedPresets,
+            onDismiss = { showCustomBundleQr = false },
+            onImportBundle = { imported ->
+                stagedPresets = imported
+                showPendingDetails = true
             }
         )
     }
@@ -810,6 +841,46 @@ fun CodingScreen(
                                 ) {
                                     Text("VIM Wizard", fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = StatusGreen)
                                 }
+                                OutlinedButton(
+                                    onClick = { showFavoritesOnly = !showFavoritesOnly },
+                                    modifier = Modifier.weight(0.95f),
+                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                                    border = BorderStroke(1.dp, if (showFavoritesOnly) StatusAmber else theme.outline)
+                                ) {
+                                    Text(
+                                        text = if (showFavoritesOnly) "★ Fav (${favoriteIds.size})" else "☆ Fav (${favoriteIds.size})",
+                                        fontSize = 11.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        color = if (showFavoritesOnly) StatusAmber else theme.textSecondary
+                                    )
+                                }
+                            }
+                        }
+                        if (showFavoritesOnly) {
+                            val favPresets = session.presets.filter { it.id in favoriteIds }
+                            if (favPresets.isEmpty()) {
+                                item {
+                                    Text(
+                                        text = "No favorite presets yet. Tap ★ on any coding option.",
+                                        color = theme.textSecondary,
+                                        fontSize = 12.sp
+                                    )
+                                }
+                            } else {
+                                items(favPresets, key = { "fav_${it.id}" }) { preset ->
+                                    PresetCodingCard(
+                                        preset = preset,
+                                        stagedIndex = stagedPresets[preset.id],
+                                        enabled = voltageSafe && !preset.isLockedBySecureCoding,
+                                        isFavorite = true,
+                                        onToggleFavorite = { toggleFavorite(preset.id) },
+                                        onSelectOption = { idx ->
+                                            stagedPresets = if (idx == preset.currentOptionIndex) stagedPresets - preset.id
+                                            else stagedPresets + (preset.id to idx)
+                                        }
+                                    )
+                                }
                             }
                         }
                         item {
@@ -1016,6 +1087,8 @@ fun CodingScreen(
                                 preset = preset,
                                 stagedIndex = stagedPresets[preset.id],
                                 enabled = voltageSafe,
+                                isFavorite = preset.id in favoriteIds,
+                                onToggleFavorite = { toggleFavorite(preset.id) },
                                 onSelectOption = { idx ->
                                     stagedPresets = if (idx == preset.currentOptionIndex) {
                                         stagedPresets - preset.id
@@ -1527,7 +1600,22 @@ fun CodingScreen(
                     }
 
                     item {
-                        Text("${strings.autoBackupsTitle} (${session.backups.size})", color = theme.textSecondary, fontWeight = FontWeight.SemiBold)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("${strings.autoBackupsTitle} (${session.backups.size})", color = theme.textSecondary, fontWeight = FontWeight.SemiBold)
+                            if (session.backups.isNotEmpty()) {
+                                OutlinedButton(
+                                    onClick = { showHexDiffDialog = true },
+                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                    border = BorderStroke(1.dp, theme.primaryBright)
+                                ) {
+                                    Text("Hex Diff & Time Machine", fontSize = 10.sp, color = theme.primaryBright)
+                                }
+                            }
+                        }
                     }
 
                     if (session.backups.isEmpty()) {
@@ -1694,6 +1782,8 @@ private fun PresetCodingCard(
     preset: CodingPreset,
     stagedIndex: Int?,
     enabled: Boolean,
+    isFavorite: Boolean = false,
+    onToggleFavorite: (() -> Unit)? = null,
     onSelectOption: (Int) -> Unit
 ) {
     val theme = LocalThemeStyle.current
@@ -1728,7 +1818,23 @@ private fun PresetCodingCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("${preset.targetEcu} • ${GlobalTextLocalizer.localize(preset.category.label, strings.language)}", color = theme.primaryBright, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (onToggleFavorite != null) {
+                        Text(
+                            text = if (isFavorite) "★" else "☆",
+                            color = if (isFavorite) StatusAmber else theme.textSecondary,
+                            fontSize = 16.sp,
+                            modifier = Modifier
+                                .clickable { onToggleFavorite() }
+                                .padding(horizontal = 2.dp)
+                        )
+                    }
+                    Text("${preset.targetEcu} • ${GlobalTextLocalizer.localize(preset.category.label, strings.language)}", color = theme.primaryBright, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
                 if (isStaged) {
                     Box(
                         modifier = Modifier

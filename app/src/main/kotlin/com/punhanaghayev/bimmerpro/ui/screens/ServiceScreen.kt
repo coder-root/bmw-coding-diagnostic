@@ -108,6 +108,7 @@ fun ServiceScreen(
     onWriteInjectorCode: (Int, String) -> Unit,
     onResetZfAdaptations: () -> Unit,
     onSendEcuReset: (Int, String, Int) -> Unit,
+    onSetVehicleMode: (String, Int, Boolean) -> Unit = { _, _, _ -> },
     onGoToGarage: () -> Unit
 ) {
     val profile = session.vehicleProfile
@@ -1729,6 +1730,60 @@ fun ServiceScreen(
                             modifier = Modifier.weight(1f).height(38.dp)
                         ) {
                             Text(strings.hardResetBtn, fontSize = 11.sp, maxLines = 1, softWrap = false)
+                        }
+                    }
+                }
+            }
+        }
+
+        // Transport Mode & Showroom Battery Protection Mode (UDS 0x31)
+        item {
+            var transportEnabled by remember { mutableStateOf(false) }
+            var showroomEnabled by remember { mutableStateOf(false) }
+            val modeTitle = when (strings.language) {
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Transport & Showroom Mode (UDS 0x31)"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Transport- & Showroom-Modus (UDS 0x31)"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Transport & Showroom Rejimi (UDS 0x31)"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Режим транспортировки и шоурума (UDS 0x31)"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Nakliye (Transport) & Showroom Modu (UDS 0x31)"
+            }
+            Card(
+                colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+                border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(modeTitle, fontWeight = FontWeight.Bold, color = theme.textPrimary, fontSize = 13.sp)
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = {
+                                transportEnabled = !transportEnabled
+                                onSetVehicleMode("Transport Mode", 0x0F10, transportEnabled)
+                            },
+                            modifier = Modifier.weight(1f).height(38.dp),
+                            border = BorderStroke(1.dp, if (transportEnabled) StatusAmber else theme.outline)
+                        ) {
+                            Text(
+                                text = if (transportEnabled) "Transport: ON" else "Transport: OFF",
+                                fontSize = 11.sp,
+                                color = if (transportEnabled) StatusAmber else theme.textPrimary,
+                                maxLines = 1
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                showroomEnabled = !showroomEnabled
+                                onSetVehicleMode("Showroom Mode", 0x0F11, showroomEnabled)
+                            },
+                            modifier = Modifier.weight(1f).height(38.dp),
+                            border = BorderStroke(1.dp, if (showroomEnabled) StatusGreen else theme.outline)
+                        ) {
+                            Text(
+                                text = if (showroomEnabled) "Showroom: ON" else "Showroom: OFF",
+                                fontSize = 11.sp,
+                                color = if (showroomEnabled) StatusGreen else theme.textPrimary,
+                                maxLines = 1
+                            )
                         }
                     }
                 }

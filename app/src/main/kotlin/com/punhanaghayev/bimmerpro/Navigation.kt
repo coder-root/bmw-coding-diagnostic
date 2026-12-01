@@ -845,6 +845,7 @@ fun MainNavigation(
                                 onWriteInjectorCode = viewModel::writeInjectorCode,
                                 onResetZfAdaptations = viewModel::resetZfAdaptations,
                                 onSendEcuReset = viewModel::sendEcuReset,
+                                onSetVehicleMode = viewModel::setVehicleOperationalMode,
                                 onGoToGarage = { activeTab = BimmerTab.GARAGE }
                             )
 

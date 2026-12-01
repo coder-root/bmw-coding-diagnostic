@@ -714,6 +714,14 @@ class BimmerViewModel(
         }
     }
 
+    fun setVehicleOperationalMode(modeName: String, routineId: Int, enable: Boolean) {
+        viewModelScope.launch {
+            repository.setVehicleOperationalMode(modeName, routineId, enable)
+                .onSuccess { msg -> _uiEvents.emit(UiEvent.Snackbar(msg)) }
+                .onFailure { err -> _uiEvents.emit(UiEvent.Snackbar(err.message ?: "Mode switch failed")) }
+        }
+    }
+
     override fun onCleared() {
         stopLiveTelemetry()
         keepAliveJob?.cancel()

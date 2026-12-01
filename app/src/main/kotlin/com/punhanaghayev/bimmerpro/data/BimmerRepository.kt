@@ -2806,6 +2806,33 @@ class BimmerRepository(
         }
     }
 
+    /**
+     * Toggles BMW Transport Mode (0x31 0x01 0x0F10) or Showroom Battery Protection Mode (0x31 0x01 0x0F11) on ZGW/BDC.
+     */
+    suspend fun setVehicleOperationalMode(modeName: String, routineId: Int, enable: Boolean): Result<String> {
+        val state = _session.value
+        val profile = state.vehicleProfile ?: return Result.failure(IllegalStateException("Araç bağlı değil"))
+        if (isPhysicalWriteBlocked()) {
+            return Result.failure(IllegalStateException(PHYSICAL_SAFE_MODE_MSG))
+        }
+        return runCatching {
+            val payload = byteArrayOf(
+                0x31, 0x01,
+                ((routineId shr 8) and 0xFF).toByte(),
+                (routineId and 0xFF).toByte(),
+                if (enable) 0x01 else 0x00
+            )
+            udsClient.sendUds(
+                EcuAddress.ZGW_BDC,
+                payload,
+                "UDS 0x31 $modeName (${if (enable) "ON" else "OFF"}) on ${profile.chassis.code}"
+            )
+            val msg = "$modeName ${if (enable) "enabled" else "disabled"} on ZGW/BDC (0x10)."
+            _session.update { it.copy(lastOperationMessage = msg) }
+            msg
+        }
+    }
+
     companion object {
         const val MIN_SAFE_CODING_VOLTAGE = 12.2
         const val PHYSICAL_SAFE_MODE_MSG =
