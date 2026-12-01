@@ -586,29 +586,19 @@ fun CodingScreen(
                         )
                     }
                     }
-                    Row(
+                    BmwPrimaryButton(
+                        text = strings.codeVehicleBatchBtn,
+                        enabled = voltageSafe && safetyConfirmed && totalStaged > 0,
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        BmwOutlinedButton(
-                            text = strings.cancelBtn,
-                            modifier = Modifier.weight(0.4f),
-                            onClick = { showSafetyDialog = false }
-                        )
-                        BmwPrimaryButton(
-                            text = strings.codeVehicleBatchBtn,
-                            enabled = voltageSafe && safetyConfirmed && totalStaged > 0,
-                            modifier = Modifier.weight(0.6f),
-                            onClick = {
-                                val pCopy = stagedPresets
-                                val cCopy = stagedCafds
-                                stagedPresets = emptyMap()
-                                stagedCafds = emptyMap()
-                                showSafetyDialog = false
-                                onApplyBatchCoding(pCopy, cCopy)
-                            }
-                        )
-                    }
+                        onClick = {
+                            val pCopy = stagedPresets
+                            val cCopy = stagedCafds
+                            stagedPresets = emptyMap()
+                            stagedCafds = emptyMap()
+                            showSafetyDialog = false
+                            onApplyBatchCoding(pCopy, cCopy)
+                        }
+                    )
                 }
             }
         }
@@ -1364,15 +1354,19 @@ fun CodingScreen(
                                                 text = "+ $chipLabel",
                                                 modifier = Modifier.weight(1f),
                                                 onClick = {
-                                                    newVoCode = code
-                                                    newVoDesc = com.punhanaghayev.bimmerpro.core.bmw.BmwFaOptionDictionary.lookup(code, strings.language) ?: fullDesc
-                                                    activeRetrofitCheck = com.punhanaghayev.bimmerpro.core.bmw.FaVoProEngine.evaluateRetrofitCompatibility(
-                                                        rawCode = code,
-                                                        profile = profile,
-                                                        ecus = session.ecus,
-                                                        fscCertificates = session.fscCertificates,
-                                                        language = strings.language
-                                                    )
+                                                    if (activeRetrofitCheck?.voCode.equals(code, ignoreCase = true)) {
+                                                        activeRetrofitCheck = null
+                                                    } else {
+                                                        newVoCode = code
+                                                        newVoDesc = com.punhanaghayev.bimmerpro.core.bmw.BmwFaOptionDictionary.lookup(code, strings.language) ?: fullDesc
+                                                        activeRetrofitCheck = com.punhanaghayev.bimmerpro.core.bmw.FaVoProEngine.evaluateRetrofitCompatibility(
+                                                            rawCode = code,
+                                                            profile = profile,
+                                                            ecus = session.ecus,
+                                                            fscCertificates = session.fscCertificates,
+                                                            language = strings.language
+                                                        )
+                                                    }
                                                 }
                                             )
                                         }
@@ -1561,11 +1555,19 @@ fun CodingScreen(
                                                 val xml = com.punhanaghayev.bimmerpro.core.bmw.FaVoProEngine.exportFaXml(profile)
                                                 val cm = screenContext.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                                                 cm.setPrimaryClip(android.content.ClipData.newPlainText("BMW FA.xml", xml))
-                                                val exportDir = (screenContext.getExternalFilesDir("exports") ?: java.io.File(screenContext.filesDir, "exports")).apply { mkdirs() }
                                                 val fileName = "FA_${profile.vin.takeLast(7)}_${System.currentTimeMillis() / 1000}.xml"
-                                                val outFile = java.io.File(exportDir, fileName)
-                                                runCatching { outFile.writeText(xml, Charsets.UTF_8) }
-                                                faXmlStatusMsg = "✓ Saved: ${outFile.absolutePath}\n(${profile.faOptions.size} FA options + copied)"
+                                                val savedPath = com.punhanaghayev.bimmerpro.core.backup.PublicExportStorage.saveTextFile(
+                                                    context = screenContext,
+                                                    fileName = fileName,
+                                                    mimeType = "application/xml",
+                                                    content = xml
+                                                ).getOrElse {
+                                                    val exportDir = (screenContext.getExternalFilesDir("exports") ?: java.io.File(screenContext.filesDir, "exports")).apply { mkdirs() }
+                                                    val outFile = java.io.File(exportDir, fileName)
+                                                    runCatching { outFile.writeText(xml, Charsets.UTF_8) }
+                                                    outFile.absolutePath
+                                                }
+                                                faXmlStatusMsg = "✓ Saved: $savedPath\n(${profile.faOptions.size} FA options + copied)"
                                             }
                                         )
                                         BmwOutlinedButton(
@@ -1631,11 +1633,19 @@ fun CodingScreen(
                                             }
                                             val cm = screenContext.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                                             cm.setPrimaryClip(android.content.ClipData.newPlainText("BMW FSC Backup", dump))
-                                            val exportDir = (screenContext.getExternalFilesDir("exports") ?: java.io.File(screenContext.filesDir, "exports")).apply { mkdirs() }
                                             val fileName = "FSC_Backup_${profile.vin.takeLast(7)}_${System.currentTimeMillis() / 1000}.txt"
-                                            val outFile = java.io.File(exportDir, fileName)
-                                            runCatching { outFile.writeText(dump, Charsets.UTF_8) }
-                                            fscBackupStatusMsg = "✓ Saved: ${outFile.absolutePath}\n(${session.fscCertificates.size} FSC certs + copied)"
+                                            val savedPath = com.punhanaghayev.bimmerpro.core.backup.PublicExportStorage.saveTextFile(
+                                                context = screenContext,
+                                                fileName = fileName,
+                                                mimeType = "text/plain",
+                                                content = dump
+                                            ).getOrElse {
+                                                val exportDir = (screenContext.getExternalFilesDir("exports") ?: java.io.File(screenContext.filesDir, "exports")).apply { mkdirs() }
+                                                val outFile = java.io.File(exportDir, fileName)
+                                                runCatching { outFile.writeText(dump, Charsets.UTF_8) }
+                                                outFile.absolutePath
+                                            }
+                                            fscBackupStatusMsg = "✓ Saved: $savedPath\n(${session.fscCertificates.size} FSC certs + copied)"
                                         }
                                     )
                                 }
@@ -1706,12 +1716,20 @@ fun CodingScreen(
                                 icon = Icons.Default.Security,
                                 onClick = {
                                     onCreateFullNcdSnapshot()
-                                    val exportDir = (screenContext.getExternalFilesDir("exports") ?: java.io.File(screenContext.filesDir, "exports")).apply { mkdirs() }
                                     val fileName = "NCD_Snapshot_${profile.vin.takeLast(7)}_${System.currentTimeMillis() / 1000}.json"
-                                    val outFile = java.io.File(exportDir, fileName)
                                     val payload = "{\"vin\":\"${profile.vin}\",\"chassis\":\"${profile.chassis.code}\",\"ecuCount\":${session.ecus.size},\"timestamp\":${System.currentTimeMillis()}}"
-                                    runCatching { outFile.writeText(payload, Charsets.UTF_8) }
-                                    ncdSnapshotStatusMsg = "✓ Saved: ${outFile.absolutePath}"
+                                    val savedPath = com.punhanaghayev.bimmerpro.core.backup.PublicExportStorage.saveTextFile(
+                                        context = screenContext,
+                                        fileName = fileName,
+                                        mimeType = "application/json",
+                                        content = payload
+                                    ).getOrElse {
+                                        val exportDir = (screenContext.getExternalFilesDir("exports") ?: java.io.File(screenContext.filesDir, "exports")).apply { mkdirs() }
+                                        val outFile = java.io.File(exportDir, fileName)
+                                        runCatching { outFile.writeText(payload, Charsets.UTF_8) }
+                                        outFile.absolutePath
+                                    }
+                                    ncdSnapshotStatusMsg = "✓ Saved: $savedPath"
                                 },
                                 modifier = Modifier.fillMaxWidth()
                             )

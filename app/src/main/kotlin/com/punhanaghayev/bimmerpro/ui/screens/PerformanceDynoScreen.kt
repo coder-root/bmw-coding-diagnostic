@@ -300,11 +300,12 @@ fun PerformanceDynoScreen(
                 AppLanguage.TR -> "xDrive VTG Dağılımı"
             }
             Card(
+                modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
                 border = BorderStroke(1.dp, if (needsCooldown) StatusAmber else theme.outline),
                 shape = RoundedCornerShape(14.dp)
             ) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                         Text(trackTitleMain, fontWeight = FontWeight.Bold, color = theme.textPrimary, fontSize = 13.sp)
                         Text(trackTitleSub, fontWeight = FontWeight.SemiBold, color = theme.primaryBright, fontSize = 11.sp)

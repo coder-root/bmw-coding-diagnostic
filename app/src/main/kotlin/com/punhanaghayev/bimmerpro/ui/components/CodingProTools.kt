@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -234,16 +235,36 @@ fun CustomBundleShareDialog(
         AppLanguage.TR -> "Kişisel Kodlama Paketi QR / JSON Paylaş & İçe Aktar"
     }
 
-    AlertDialog(
+    androidx.compose.ui.window.Dialog(
         onDismissRequest = onDismiss,
-        containerColor = theme.card,
-        title = { Text(title, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp) },
-        text = {
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        androidx.compose.material3.Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = theme.surface
+        ) {
             Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(title, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                    TextButton(onClick = onDismiss) { Text("✕", color = theme.textSecondary, fontSize = 16.sp) }
+                }
+                HorizontalDivider(color = theme.outline)
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
                 OutlinedTextField(
                     value = bundleName,
                     onValueChange = { bundleName = it },
@@ -319,34 +340,29 @@ fun CustomBundleShareDialog(
                     maxLines = 3,
                     modifier = Modifier.fillMaxWidth()
                 )
-            }
-        },
-        confirmButton = {
-            Button(
-                enabled = importInput.isNotBlank(),
-                onClick = {
-                    val body = importInput.substringAfter("|").ifBlank { importInput }
-                    val parsed = body.split(";", ",")
-                        .mapNotNull { entry ->
-                            val parts = entry.replace("{", "").replace("}", "").replace("\"", "").split("=", ":")
-                            if (parts.size == 2) {
-                                val k = parts[0].trim()
-                                val v = parts[1].trim().toIntOrNull()
-                                if (k.isNotBlank() && v != null) k to v else null
-                            } else null
-                        }.toMap()
-                    if (parsed.isNotEmpty()) {
-                        onImportBundle(parsed)
-                        onDismiss()
+                }
+                BmwPrimaryButton(
+                    text = "Import Bundle",
+                    enabled = importInput.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        val body = importInput.substringAfter("|").ifBlank { importInput }
+                        val parsed = body.split(";", ",")
+                            .mapNotNull { entry ->
+                                val parts = entry.replace("{", "").replace("}", "").replace("\"", "").split("=", ":")
+                                if (parts.size == 2) {
+                                    val k = parts[0].trim()
+                                    val v = parts[1].trim().toIntOrNull()
+                                    if (k.isNotBlank() && v != null) k to v else null
+                                } else null
+                            }.toMap()
+                        if (parsed.isNotEmpty()) {
+                            onImportBundle(parsed)
+                            onDismiss()
+                        }
                     }
-                },
-                colors = ButtonDefaults.buttonColors(containerColor = theme.primaryBright)
-            ) {
-                Text("Import Bundle", fontSize = 11.sp)
+                )
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Close", color = theme.textSecondary) }
         }
-    )
+    }
 }
