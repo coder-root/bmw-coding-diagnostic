@@ -291,12 +291,19 @@ fun GarageScreen(
                             com.punhanaghayev.bimmerpro.core.bmw.VinBuildSheetDecoder.decode(profile, strings.language)
                         }
                         var showBuildSheet by remember { mutableStateOf(false) }
-                        val buildSheetTitle = when (strings.language) {
-                            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Fabrika Üretim Kartı & Yağ/Akü Reçetesi"
-                            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Zavod İstehsal Kartı & Yağ/Akü Resepti"
-                            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Werks-Build-Sheet & Fluid-/Batterierezept"
-                            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Заводская карта & Спецификация масел/АКБ"
-                            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Factory Build Sheet & Fluid/Battery Recipe"
+                        val buildSheetMain = when (strings.language) {
+                            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Fabrika Üretim Kartı"
+                            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Zavod İstehsal Kartı"
+                            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Werks-Build-Sheet"
+                            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Заводская карта"
+                            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Factory Build Sheet"
+                        }
+                        val buildSheetSub = when (strings.language) {
+                            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Yağ / Akü Reçetesi"
+                            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Yağ / Akü Resepti"
+                            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Fluid- / Batterierezept"
+                            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Спецификация масел и АКБ"
+                            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Fluid/Battery Recipe"
                         }
                         Column(
                             modifier = Modifier
@@ -312,14 +319,23 @@ fun GarageScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    text = buildSheetTitle,
-                                    color = theme.primaryBright,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 12.sp,
+                                Column(
                                     modifier = Modifier.weight(1f),
-                                    maxLines = 2
-                                )
+                                    verticalArrangement = Arrangement.spacedBy(1.dp)
+                                ) {
+                                    Text(
+                                        text = buildSheetMain,
+                                        color = theme.textPrimary,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 12.sp
+                                    )
+                                    Text(
+                                        text = buildSheetSub,
+                                        color = theme.primaryBright,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 11.sp
+                                    )
+                                }
                                 Spacer(Modifier.width(8.dp))
                                 Text(
                                     text = if (showBuildSheet) strings.hideBtn else strings.showBtn,
