@@ -835,12 +835,13 @@ private fun ActualVsExpectedCard(
     }
 
     Card(
+        modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
         border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
         shape = RoundedCornerShape(14.dp)
     ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(title, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             rows.forEach { row ->
                 val denom = kotlin.math.abs(row.expected).coerceAtLeast(1.0)
                 val deltaPct = if (row.expected == 0.0) kotlin.math.abs(row.actual) else (kotlin.math.abs(row.actual - row.expected) / denom) * 100.0
@@ -852,27 +853,28 @@ private fun ActualVsExpectedCard(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(RoundedCornerShape(10.dp))
                         .background(theme.cardElevated)
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(row.label, color = theme.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        Text(row.label, color = theme.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        Spacer(Modifier.width(8.dp))
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(deltaColor.copy(alpha = 0.16f))
-                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                                .background(deltaColor.copy(alpha = 0.18f))
+                                .padding(horizontal = 8.dp, vertical = 3.dp)
                         ) {
                             Text(
                                 text = "Δ %.1f%%".format(deltaPct),
                                 color = deltaColor,
-                                fontSize = 10.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -886,16 +888,25 @@ private fun ActualVsExpectedCard(
                             color = theme.primaryBright,
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp
+                            fontSize = 12.sp
                         )
                         Text(
                             text = "$colExpected: %.2f %s".format(row.expected, row.unit),
                             color = theme.textSecondary,
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Medium,
-                            fontSize = 11.sp
+                            fontSize = 12.sp
                         )
                     }
+                    val ratio = if (kotlin.math.abs(row.expected) > 0.01) {
+                        (row.actual / row.expected).toFloat().coerceIn(0f, 1.5f) / 1.5f
+                    } else 0.5f
+                    LinearProgressIndicator(
+                        progress = { ratio.coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth().height(5.dp),
+                        color = deltaColor,
+                        trackColor = theme.outline.copy(alpha = 0.3f)
+                    )
                 }
             }
         }
