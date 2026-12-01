@@ -119,6 +119,7 @@ fun DiagnosticsScreen(
     var selectedMemoryTab by remember { mutableStateOf<DtcMemoryType?>(null) }
     var showClearDialog by remember { mutableStateOf(false) }
     var activeTestPlanDtc by remember { mutableStateOf<DtcFault?>(null) }
+    var focusedSensorId by remember { mutableStateOf<String?>(null) }
 
     activeTestPlanDtc?.let { dtcForPlan ->
         com.punhanaghayev.bimmerpro.ui.components.GuidedTestPlanDialog(
@@ -724,6 +725,15 @@ fun DiagnosticsScreen(
         }
 
         item {
+            com.punhanaghayev.bimmerpro.ui.components.SensorLocatorCard(
+                profile = profile,
+                liveChannels = session.liveChannels,
+                focusedSensorId = focusedSensorId,
+                onSelectSensorId = { focusedSensorId = it }
+            )
+        }
+
+        item {
             val mv = profile.mileageVerification
             val isTampered = mv.status == TamperStatus.SUSPICIOUS_MISMATCH
             val badgeColor = if (isTampered) StatusRed else StatusGreen
@@ -943,7 +953,8 @@ fun DiagnosticsScreen(
                     dtc = dtc,
                     onExpand = { onFetchFreezeFrame(dtc) },
                     onJumpToLive = { pids -> onJumpToLiveSensors(pids) },
-                    onStartTestPlan = { activeTestPlanDtc = dtc }
+                    onStartTestPlan = { activeTestPlanDtc = dtc },
+                    onShowSensorOnMap = { sensorId -> focusedSensorId = sensorId }
                 )
             }
         }
@@ -1259,7 +1270,8 @@ private fun ExpandableDtcCard(
     dtc: DtcFault,
     onExpand: () -> Unit,
     onJumpToLive: (List<String>) -> Unit = {},
-    onStartTestPlan: () -> Unit = {}
+    onStartTestPlan: () -> Unit = {},
+    onShowSensorOnMap: (String) -> Unit = {}
 ) {
     var expanded by remember { mutableStateOf(false) }
     val theme = LocalThemeStyle.current
@@ -1381,6 +1393,23 @@ private fun ExpandableDtcCard(
                         onClick = { onJumpToLive(mapDtcToLivePids(dtc)) },
                         modifier = Modifier.fillMaxWidth()
                     )
+
+                    val matchedSensor = remember(dtc.id, profile.engineCode) {
+                        com.punhanaghayev.bimmerpro.core.bmw.BmwSensorCatalog.matchSensorForDtc(dtc, profile)
+                    }
+                    if (matchedSensor != null) {
+                        com.punhanaghayev.bimmerpro.ui.components.BmwOutlinedButton(
+                            text = when (strings.language) {
+                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Sensörü Haritada Göster (${matchedSensor.oemPartNumber})"
+                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Sensoru Xəritədə Göstər (${matchedSensor.oemPartNumber})"
+                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Sensor auf Karte zeigen (${matchedSensor.oemPartNumber})"
+                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Показать датчик на карте (${matchedSensor.oemPartNumber})"
+                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Show Sensor on Map (${matchedSensor.oemPartNumber})"
+                            },
+                            onClick = { onShowSensorOnMap(matchedSensor.id) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
 
                     val dtcContext = androidx.compose.ui.platform.LocalContext.current
                     val showAiButtons = com.punhanaghayev.bimmerpro.core.ai.GeminiDiagnosticAssistant.isAiEnabled(dtcContext)
