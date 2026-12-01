@@ -277,50 +277,86 @@ fun CodingScreen(
     }
 
     session.pendingVoCodingPlan?.let { voPlan ->
-        AlertDialog(
+        androidx.compose.ui.window.Dialog(
             onDismissRequest = onDismissVoPlan,
-            title = { Text(strings.voDiffDialogTitle, fontWeight = FontWeight.Bold, fontSize = 15.sp) },
-            text = {
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            androidx.compose.material3.Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = theme.surface
+            ) {
                 Column(
-                    modifier = Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text("+S${voPlan.voCode} • ${voPlan.description}", color = theme.primaryBright, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                    voPlan.diffs.forEach { d ->
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(theme.cardElevated)
-                                .padding(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            Text("${d.ecuName} (0x%02X) • ${d.cafdId}".format(d.ecuAddress), color = theme.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 11.sp)
-                            Text(
-                                text = "Offset 0x%02X & 0x%02X: ${d.beforeByteHex} → ${d.afterByteHex} (${d.targetOptionLabel})".format(d.byteOffset, d.bitMask),
-                                color = StatusGreen,
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 11.sp
-                            )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(strings.voDiffDialogTitle, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = theme.textPrimary)
+                            Text("+S${voPlan.voCode} • ${voPlan.description}", color = theme.primaryBright, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        }
+                        TextButton(onClick = onDismissVoPlan) {
+                            Text("✕", color = theme.textSecondary, fontSize = 18.sp)
                         }
                     }
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = { onApplyVoPlan(voPlan) },
-                    enabled = profile.batteryVoltage >= BimmerRepository.MIN_SAFE_CODING_VOLTAGE,
-                    colors = ButtonDefaults.buttonColors(containerColor = theme.primary)
-                ) {
-                    Text(strings.voApplyAllBtn, fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = onDismissVoPlan) {
-                    Text(strings.cancelBtn)
+                    androidx.compose.material3.HorizontalDivider(color = theme.outline)
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        voPlan.diffs.forEach { d ->
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(theme.cardElevated)
+                                    .border(1.dp, theme.outline, RoundedCornerShape(10.dp))
+                                    .padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text("${d.ecuName} (0x%02X) • ${d.cafdId}".format(d.ecuAddress), color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                Text(
+                                    text = "Offset 0x%02X & 0x%02X: ${d.beforeByteHex} → ${d.afterByteHex}".format(d.byteOffset, d.bitMask),
+                                    color = StatusGreen,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp
+                                )
+                                Text(
+                                    text = d.targetOptionLabel,
+                                    color = theme.textSecondary,
+                                    fontSize = 11.sp
+                                )
+                            }
+                        }
+                    }
+                    androidx.compose.material3.HorizontalDivider(color = theme.outline)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        BmwOutlinedButton(
+                            text = strings.cancelBtn,
+                            modifier = Modifier.weight(1f),
+                            onClick = onDismissVoPlan
+                        )
+                        BmwPrimaryButton(
+                            text = strings.voApplyAllBtn,
+                            modifier = Modifier.weight(1f),
+                            enabled = profile.batteryVoltage >= BimmerRepository.MIN_SAFE_CODING_VOLTAGE,
+                            onClick = { onApplyVoPlan(voPlan) }
+                        )
+                    }
                 }
             }
-        )
+        }
     }
 
     pendingPresetDiff?.let { (preset, targetIdx) ->
@@ -1601,18 +1637,38 @@ fun CodingScreen(
                             shape = RoundedCornerShape(14.dp)
                         ) {
                             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(
-                                    text = "E-Sys TAL / SVT I-Level Auditor & VO Code All",
-                                    color = theme.primaryBright,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp
-                                )
-                                Text(
-                                    text = "I-Level: ${profile.iLevel}  •  FP Hash: 0x$fpChecksum  •  SVT ECUs: ${svtEcus.size}",
-                                    color = theme.textSecondary,
-                                    fontSize = 11.sp,
-                                    fontFamily = FontFamily.Monospace
-                                )
+                                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                    Text(
+                                        text = "E-Sys TAL / SVT I-Level Auditor",
+                                        color = theme.primaryBright,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 13.sp,
+                                        lineHeight = 15.sp
+                                    )
+                                    Text(
+                                        text = "VO Code All",
+                                        color = theme.textPrimary,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 11.sp,
+                                        lineHeight = 13.sp
+                                    )
+                                }
+                                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                    Text(
+                                        text = "I-Level: ${profile.iLevel}",
+                                        color = theme.textSecondary,
+                                        fontSize = 11.sp,
+                                        fontFamily = FontFamily.Monospace,
+                                        lineHeight = 14.sp
+                                    )
+                                    Text(
+                                        text = "FP Hash: 0x$fpChecksum  •  SVT ECUs: ${svtEcus.size}",
+                                        color = theme.textSecondary,
+                                        fontSize = 11.sp,
+                                        fontFamily = FontFamily.Monospace,
+                                        lineHeight = 14.sp
+                                    )
+                                }
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     BmwOutlinedButton(
                                         text = "Calculate FP & TAL",
