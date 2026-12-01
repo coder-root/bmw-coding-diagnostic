@@ -107,18 +107,20 @@ fun LiveOscilloscopeCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Top
             ) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.dp)) {
                     Text(
                         text = mainTitle,
                         fontWeight = FontWeight.Bold,
                         color = theme.textPrimary,
-                        fontSize = 13.sp
+                        fontSize = 13.sp,
+                        lineHeight = 15.sp
                     )
                     Text(
                         text = "$subOverlayLabel • $maxSamples pts",
                         fontWeight = FontWeight.SemiBold,
                         color = theme.primaryBright,
-                        fontSize = 11.sp
+                        fontSize = 11.sp,
+                        lineHeight = 13.sp
                     )
                 }
                 Spacer(Modifier.width(6.dp))

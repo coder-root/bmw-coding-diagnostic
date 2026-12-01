@@ -384,33 +384,57 @@ fun ServiceScreen(
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> listOf("Maintenance", "Powertrain", "Energy & Tests")
     }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = com.punhanaghayev.bimmerpro.ui.theme.adaptiveListPadding(),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        item {
+    Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                tabLabels.forEachIndexed { idx, label ->
+                listOf(0, 1).forEach { idx ->
                     androidx.compose.material3.FilterChip(
                         selected = selectedServiceTab == idx,
                         onClick = { selectedServiceTab = idx },
                         label = {
                             Text(
-                                text = label,
+                                text = tabLabels[idx],
                                 fontSize = 11.sp,
                                 maxLines = 1,
-                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                modifier = Modifier.fillMaxWidth(),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
                             )
                         },
                         modifier = Modifier.weight(1f)
                     )
                 }
             }
+            androidx.compose.material3.FilterChip(
+                selected = selectedServiceTab == 2,
+                onClick = { selectedServiceTab = 2 },
+                label = {
+                    Text(
+                        text = tabLabels[2],
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
         }
+
+        LazyColumn(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = com.punhanaghayev.bimmerpro.ui.theme.adaptiveListPadding(),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
 
         // IBS Battery Health Overview
         if (selectedServiceTab == 2) item {
@@ -1916,6 +1940,7 @@ fun ServiceScreen(
                     }
                 }
             }
+        }
         }
     }
 }

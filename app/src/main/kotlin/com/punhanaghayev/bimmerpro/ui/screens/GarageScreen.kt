@@ -321,19 +321,21 @@ fun GarageScreen(
                             ) {
                                 Column(
                                     modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(1.dp)
+                                    verticalArrangement = Arrangement.spacedBy(0.dp)
                                 ) {
                                     Text(
                                         text = buildSheetMain,
                                         color = theme.textPrimary,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 12.sp
+                                        fontSize = 12.sp,
+                                        lineHeight = 14.sp
                                     )
                                     Text(
                                         text = buildSheetSub,
                                         color = theme.primaryBright,
                                         fontWeight = FontWeight.SemiBold,
-                                        fontSize = 11.sp
+                                        fontSize = 11.sp,
+                                        lineHeight = 12.sp
                                     )
                                 }
                                 Spacer(Modifier.width(8.dp))
