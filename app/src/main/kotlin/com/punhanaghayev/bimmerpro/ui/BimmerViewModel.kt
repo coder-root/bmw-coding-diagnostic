@@ -286,6 +286,12 @@ class BimmerViewModel(
     fun executeServiceRoutine(routine: ServiceRoutine, optionByte: Byte = 0x01) {
         viewModelScope.launch {
             repository.executeServiceRoutine(routine, optionByte)
+            val svcRes = repository.session.value.lastServiceResult
+            val msg = when {
+                svcRes != null -> "${svcRes.title}: ${svcRes.message}"
+                else -> repository.session.value.lastOperationMessage ?: "${routine.targetEcu} routine executed."
+            }
+            _uiEvents.emit(UiEvent.Snackbar(msg))
         }
     }
 

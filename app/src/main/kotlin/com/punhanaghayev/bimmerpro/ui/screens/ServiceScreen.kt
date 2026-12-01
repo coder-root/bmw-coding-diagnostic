@@ -439,6 +439,46 @@ fun ServiceScreen(
                     }
                     com.punhanaghayev.bimmerpro.ui.components.BmwSmoothExpandable(visible = showIbsDetails) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            // IBS 5-Day SoC History Mini Bar Chart (moved directly under IBS Battery Health header)
+                            val socHistory = ibs?.last5DaysSoc ?: listOf(86, 84, 79, 81, soc)
+                            if (socHistory.isNotEmpty()) {
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(strings.ibs5DayHistoryLabel, color = theme.textSecondary, fontSize = 10.sp, fontWeight = FontWeight.Medium)
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(theme.cardElevated)
+                                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalAlignment = Alignment.Bottom
+                                    ) {
+                                        socHistory.forEachIndexed { idx, daySoc ->
+                                            val barColor = if (daySoc >= 75) StatusGreen else if (daySoc >= 60) StatusAmber else StatusRed
+                                            val barHeight = (12 + (daySoc / 100f) * 24).dp
+                                            Column(
+                                                modifier = Modifier.weight(1f),
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                                            ) {
+                                                Text("$daySoc%", color = barColor, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                                Box(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth(0.55f)
+                                                        .height(barHeight)
+                                                        .clip(RoundedCornerShape(3.dp))
+                                                        .background(barColor.copy(alpha = 0.85f))
+                                                )
+                                                Text(
+                                                    text = if (idx == socHistory.lastIndex) "D0" else "D-${socHistory.lastIndex - idx}",
+                                                    color = theme.textSecondary,
+                                                    fontSize = 8.sp
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(6.dp))
@@ -484,47 +524,6 @@ fun ServiceScreen(
                                 ) {
                                     Text(strings.terminalVoltageLabel, color = theme.textSecondary, fontSize = 12.sp)
                                     Text("%.1f V".format(profile.batteryVoltage), color = theme.textPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
-                                }
-                            }
-
-                            // IBS 5-Day SoC History Mini Bar Chart
-                            val socHistory = ibs?.last5DaysSoc ?: listOf(86, 84, 79, 81, soc)
-                            if (socHistory.isNotEmpty()) {
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(strings.ibs5DayHistoryLabel, color = theme.textSecondary, fontSize = 10.sp, fontWeight = FontWeight.Medium)
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(theme.cardElevated)
-                                            .padding(horizontal = 8.dp, vertical = 6.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        verticalAlignment = Alignment.Bottom
-                                    ) {
-                                        socHistory.forEachIndexed { idx, daySoc ->
-                                            val barColor = if (daySoc >= 75) StatusGreen else if (daySoc >= 60) StatusAmber else StatusRed
-                                            val barHeight = (12 + (daySoc / 100f) * 24).dp
-                                            Column(
-                                                modifier = Modifier.weight(1f),
-                                                horizontalAlignment = Alignment.CenterHorizontally,
-                                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                                            ) {
-                                                Text("$daySoc%", color = barColor, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                                                Box(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth(0.55f)
-                                                        .height(barHeight)
-                                                        .clip(RoundedCornerShape(3.dp))
-                                                        .background(barColor.copy(alpha = 0.85f))
-                                                )
-                                                Text(
-                                                    text = if (idx == socHistory.lastIndex) "D0" else "D-${socHistory.lastIndex - idx}",
-                                                    color = theme.textSecondary,
-                                                    fontSize = 8.sp
-                                                )
-                                            }
-                                        }
-                                    }
                                 }
                             }
 
@@ -826,6 +825,24 @@ fun ServiceScreen(
                             }
                         }
                     )
+                    val svcRes = session.lastServiceResult
+                    if (svcRes != null && svcRes.title == routine.title) {
+                        val resColor = if (svcRes.success) StatusGreen else StatusRed
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(resColor.copy(alpha = 0.14f))
+                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                        ) {
+                            Text(
+                                text = "${svcRes.timestamp} • ${GlobalTextLocalizer.localize(svcRes.message, strings.language)}",
+                                color = resColor,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -1228,27 +1245,10 @@ fun ServiceScreen(
                             )
                         }
                         Spacer(Modifier.width(6.dp))
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        Column(
+                            horizontalAlignment = Alignment.End,
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .width(68.dp)
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(scoreColor.copy(alpha = 0.18f))
-                                    .padding(horizontal = 6.dp, vertical = 4.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "$overallScore%",
-                                    color = scoreColor,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    softWrap = false,
-                                    maxLines = 1
-                                )
-                            }
                             Row(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(8.dp))
@@ -1270,14 +1270,35 @@ fun ServiceScreen(
                                     modifier = Modifier.size(16.dp)
                                 )
                             }
+                            Box(
+                                modifier = Modifier
+                                    .width(68.dp)
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(scoreColor.copy(alpha = 0.18f))
+                                    .padding(horizontal = 6.dp, vertical = 4.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "$overallScore%",
+                                    color = scoreColor,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    softWrap = false,
+                                    maxLines = 1
+                                )
+                            }
                         }
                     }
 
                     com.punhanaghayev.bimmerpro.ui.components.BmwSmoothExpandable(visible = showZfDetails) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
 
-                    // Oil Temp & Degradation
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    // Oil Temp & Degradation + Reset pushed cleanly below 96% badge
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.Bottom
+                    ) {
                         Column {
                             Text(strings.zfOilTempLabel, color = theme.textSecondary, fontSize = 10.sp)
                             Text("${zf?.oilTemperatureC ?: 84}°C", color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
@@ -1286,14 +1307,19 @@ fun ServiceScreen(
                             Text(strings.zfOilConditionLabel, color = theme.textSecondary, fontSize = 10.sp)
                             Text("${zf?.oilDegradationScorePercent ?: 91}%", color = StatusGreen, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         }
-                        OutlinedButton(
-                            onClick = { showZfResetConfirm = true },
-                            modifier = Modifier.height(30.dp),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                        Column(
+                            modifier = Modifier.padding(top = 6.dp),
+                            horizontalAlignment = Alignment.End
                         ) {
-                            Icon(Icons.Default.RestartAlt, contentDescription = null, modifier = Modifier.size(12.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(strings.resetBtn, fontSize = 11.sp)
+                            OutlinedButton(
+                                onClick = { showZfResetConfirm = true },
+                                modifier = Modifier.width(68.dp).height(30.dp),
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
+                            ) {
+                                Icon(Icons.Default.RestartAlt, contentDescription = null, modifier = Modifier.size(12.dp))
+                                Spacer(Modifier.width(3.dp))
+                                Text(strings.resetBtn, fontSize = 10.sp, maxLines = 1)
+                            }
                         }
                     }
 

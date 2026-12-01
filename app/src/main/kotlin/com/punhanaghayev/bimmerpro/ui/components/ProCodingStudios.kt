@@ -272,7 +272,7 @@ fun AngelEyesBrightnessStudioDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "DRL Daytime (MAPPING_TAGFAHRL_V_PWM): $d% (0x%02X)".format(d),
+                    "DRL Daytime (MAPPING_TAGFAHRL_V_PWM): $d% (0x${"%02X".format(d)})",
                     color = theme.primaryBright,
                     fontSize = 12.sp,
                     fontFamily = FontFamily.Monospace
@@ -280,7 +280,7 @@ fun AngelEyesBrightnessStudioDialog(
                 Slider(value = drlPct, onValueChange = { drlPct = it }, valueRange = 0f..100f)
 
                 Text(
-                    "Low Beam On (MAPPING_STANDL_V_PWM): $l% (0x%02X)".format(l),
+                    "Low Beam On (MAPPING_STANDL_V_PWM): $l% (0x${"%02X".format(l)})",
                     color = StatusGreen,
                     fontSize = 12.sp,
                     fontFamily = FontFamily.Monospace
@@ -288,7 +288,7 @@ fun AngelEyesBrightnessStudioDialog(
                 Slider(value = lowBeamPct, onValueChange = { lowBeamPct = it }, valueRange = 0f..100f)
 
                 Text(
-                    "Parking Light (MAPPING_PARKL_V_PWM): $p% (0x%02X)".format(p),
+                    "Parking Light (MAPPING_PARKL_V_PWM): $p% (0x${"%02X".format(p)})",
                     color = StatusAmber,
                     fontSize = 12.sp,
                     fontFamily = FontFamily.Monospace

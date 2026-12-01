@@ -78,33 +78,38 @@ fun MCockpitHudScreen(
         verticalArrangement = Arrangement.SpaceBetween
     ) {
         // Top Control Bar (never mirrored so user can always exit/toggle)
-        Row(
+        Column(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = Color(0xFF38BDF8))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = Color(0xFF38BDF8))
+                }
+                Text(
+                    text = "M-COCKPIT TRACK HUD",
+                    color = Color.White,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 15.sp,
+                    letterSpacing = 1.5.sp
+                )
             }
-            Text(
-                text = "M-COCKPIT TRACK HUD",
-                color = Color.White,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 14.sp,
-                letterSpacing = 1.5.sp
-            )
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
                     .background(if (mirrorHud) Color(0xFF0066B1) else Color(0xFF131D2E))
-                    .border(1.dp, Color(0xFF38BDF8), RoundedCornerShape(8.dp))
+                    .border(1.dp, Color(0xFF38BDF8), RoundedCornerShape(10.dp))
                     .clickable { mirrorHud = !mirrorHud }
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                    .padding(horizontal = 14.dp, vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
             ) {
-                Icon(Icons.Default.Flip, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
-                Text(hudLabel, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Icon(Icons.Default.Flip, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                Text(hudLabel, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         }
 

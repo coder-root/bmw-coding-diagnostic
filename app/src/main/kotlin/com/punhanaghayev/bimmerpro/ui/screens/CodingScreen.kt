@@ -812,47 +812,39 @@ fun CodingScreen(
                     if (showModuleList) {
                         val easyModules = session.presets.groupBy { it.targetEcu }
                         item {
-                            // Pro Coding Studios Quick-Launch Strip (RGB Ambient, Angel Eyes PWM, VIM Wizard)
-                            Row(
+                            // Pro Coding Studios Quick-Launch 2x2 Template Grid
+                            Column(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                OutlinedButton(
-                                    onClick = { showAmbientStudio = true },
-                                    modifier = Modifier.weight(1f),
-                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 8.dp),
-                                    border = BorderStroke(1.dp, theme.primaryBright.copy(alpha = 0.6f))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Text("RGB Ambient", fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = theme.primaryBright)
+                                    BmwOutlinedButton(
+                                        text = "RGB Ambient",
+                                        modifier = Modifier.weight(1f),
+                                        onClick = { showAmbientStudio = true }
+                                    )
+                                    BmwOutlinedButton(
+                                        text = "Angel Eyes %",
+                                        modifier = Modifier.weight(1f),
+                                        onClick = { showAngelEyesStudio = true }
+                                    )
                                 }
-                                OutlinedButton(
-                                    onClick = { showAngelEyesStudio = true },
-                                    modifier = Modifier.weight(1f),
-                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 8.dp),
-                                    border = BorderStroke(1.dp, StatusAmber.copy(alpha = 0.7f))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Text("Angel Eyes %", fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = StatusAmber)
-                                }
-                                OutlinedButton(
-                                    onClick = { showVimWizard = true },
-                                    modifier = Modifier.weight(1f),
-                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 8.dp),
-                                    border = BorderStroke(1.dp, StatusGreen.copy(alpha = 0.7f))
-                                ) {
-                                    Text("VIM Wizard", fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = StatusGreen)
-                                }
-                                OutlinedButton(
-                                    onClick = { showFavoritesOnly = !showFavoritesOnly },
-                                    modifier = Modifier.weight(0.95f),
-                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 8.dp),
-                                    border = BorderStroke(1.dp, if (showFavoritesOnly) StatusAmber else theme.outline)
-                                ) {
-                                    Text(
+                                    BmwOutlinedButton(
+                                        text = "VIM Wizard",
+                                        modifier = Modifier.weight(1f),
+                                        onClick = { showVimWizard = true }
+                                    )
+                                    BmwOutlinedButton(
                                         text = if (showFavoritesOnly) "★ Fav (${favoriteIds.size})" else "☆ Fav (${favoriteIds.size})",
-                                        fontSize = 11.sp,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        color = if (showFavoritesOnly) StatusAmber else theme.textSecondary
+                                        modifier = Modifier.weight(1f),
+                                        onClick = { showFavoritesOnly = !showFavoritesOnly }
                                     )
                                 }
                             }
@@ -1267,27 +1259,30 @@ fun CodingScreen(
                         com.punhanaghayev.bimmerpro.ui.components.BmwSectionSurface {
                             Text(retrofitTitle, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                             Text(retrofitHint, color = theme.textSecondary, fontSize = 10.sp)
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                retrofits.forEach { (code, chipLabel, fullDesc) ->
-                                    OutlinedButton(
-                                        onClick = {
-                                            newVoCode = code
-                                            newVoDesc = com.punhanaghayev.bimmerpro.core.bmw.BmwFaOptionDictionary.lookup(code, strings.language) ?: fullDesc
-                                            activeRetrofitCheck = com.punhanaghayev.bimmerpro.core.bmw.FaVoProEngine.evaluateRetrofitCompatibility(
-                                                rawCode = code,
-                                                profile = profile,
-                                                ecus = session.ecus,
-                                                fscCertificates = session.fscCertificates,
-                                                language = strings.language
-                                            )
-                                        },
-                                        modifier = Modifier.height(32.dp),
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                retrofits.chunked(2).forEach { pair ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        Text("+ $chipLabel", color = theme.primaryBright, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                        pair.forEach { (code, chipLabel, fullDesc) ->
+                                            BmwOutlinedButton(
+                                                text = "+ $chipLabel",
+                                                modifier = Modifier.weight(1f),
+                                                onClick = {
+                                                    newVoCode = code
+                                                    newVoDesc = com.punhanaghayev.bimmerpro.core.bmw.BmwFaOptionDictionary.lookup(code, strings.language) ?: fullDesc
+                                                    activeRetrofitCheck = com.punhanaghayev.bimmerpro.core.bmw.FaVoProEngine.evaluateRetrofitCompatibility(
+                                                        rawCode = code,
+                                                        profile = profile,
+                                                        ecus = session.ecus,
+                                                        fscCertificates = session.fscCertificates,
+                                                        language = strings.language
+                                                    )
+                                                }
+                                            )
+                                        }
+                                        if (pair.size == 1) Spacer(Modifier.weight(1f))
                                     }
                                 }
                             }
@@ -1485,7 +1480,7 @@ fun CodingScreen(
                                             AppLanguage.TR -> ".FSC/.DER Yükle"
                                         },
                                         icon = Icons.Default.Upload,
-                                        modifier = Modifier.weight(1f),
+                                        modifier = Modifier.weight(1.18f),
                                         onClick = { oemFscImportLauncher.launch(arrayOf("*/*")) }
                                     )
                                     BmwOutlinedButton(
@@ -1496,7 +1491,7 @@ fun CodingScreen(
                                             AppLanguage.TR -> "FSC Yedekle"
                                         },
                                         icon = Icons.Default.Download,
-                                        modifier = Modifier.weight(1f),
+                                        modifier = Modifier.weight(0.82f),
                                         onClick = {
                                             val dump = buildString {
                                                 appendLine("# BMW Expert PRO OEM FSC Backup — VIN: ${profile.vin}")
@@ -1600,20 +1595,18 @@ fun CodingScreen(
                     }
 
                     item {
-                        Row(
+                        Column(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text("${strings.autoBackupsTitle} (${session.backups.size})", color = theme.textSecondary, fontWeight = FontWeight.SemiBold)
                             if (session.backups.isNotEmpty()) {
-                                OutlinedButton(
-                                    onClick = { showHexDiffDialog = true },
-                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                    border = BorderStroke(1.dp, theme.primaryBright)
-                                ) {
-                                    Text("Hex Diff & Time Machine", fontSize = 10.sp, color = theme.primaryBright)
-                                }
+                                BmwOutlinedButton(
+                                    text = "Hex Diff & Time Machine",
+                                    icon = Icons.Default.History,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    onClick = { showHexDiffDialog = true }
+                                )
                             }
                         }
                     }
