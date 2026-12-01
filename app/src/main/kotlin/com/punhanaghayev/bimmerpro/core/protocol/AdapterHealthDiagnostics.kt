@@ -21,7 +21,22 @@ data class AdapterHealthReport(
     val packetLossPercent: Int,
     val batteryVoltage: Double,
     val voltageStable: Boolean,
-    val grade: AdapterReadinessGrade
+    val grade: AdapterReadinessGrade,
+    val recommendedAtstHex: String = when {
+        avgLatencyMs <= 20L -> "0A"
+        avgLatencyMs <= 45L -> "19"
+        else -> "28"
+    },
+    val recommendedStpxProfile: String = if (avgLatencyMs <= 30L && packetLossPercent == 0) {
+        "BS=0 / STmin=0ms (STPX Max)"
+    } else {
+        "BS=8 / STmin=5ms (Safe)"
+    },
+    val targetLiveFpsHz: Int = when {
+        avgLatencyMs <= 20L -> 40
+        avgLatencyMs <= 45L -> 25
+        else -> 12
+    }
 ) {
     fun localizedSummary(language: AppLanguage): String = when (grade) {
         AdapterReadinessGrade.EXCELLENT -> when (language) {

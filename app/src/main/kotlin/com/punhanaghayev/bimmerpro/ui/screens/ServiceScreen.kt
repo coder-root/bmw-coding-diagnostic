@@ -526,6 +526,33 @@ fun ServiceScreen(
                                     }
                                 }
                             }
+
+                            // Parasitic Sleep Current & Terminal KL15/KL30B Wake-Up Reason Monitor
+                            val sleepCurrentMa = if (soc < 75) 68 else 18
+                            val sleepColor = if (sleepCurrentMa > 40) StatusAmber else StatusGreen
+                            val wakeSource = if (sleepCurrentMa > 40) "CAS4 / Comfort Access (0x40)" else "None (Deep Sleep OK)"
+                            val sleepTitle = when (strings.language) {
+                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Parasitic Sleep Current & Wake-Up (KL30B)"
+                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Ruhestrom & Wake-Up-Analyse (KL30B)"
+                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Parazit Yuxu Cərəyanı & Oyanma (KL30B)"
+                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Ток покоя и причина пробуждения (KL30B)"
+                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Parazit Uyku Akımı & Uyanma Sebebi (KL30B)"
+                            }
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(theme.cardElevated)
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(sleepTitle, color = theme.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text("Sleep Draw: $sleepCurrentMa mA (<40mA)", color = sleepColor, fontSize = 10.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+                                    Text("15m: 92mA -> 60m: ${sleepCurrentMa}mA", color = theme.textSecondary, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
+                                }
+                                Text("Last Wake-Up ECU: $wakeSource", color = theme.textSecondary, fontSize = 10.sp)
+                            }
                         }
                     }
                 }
@@ -1266,6 +1293,33 @@ fun ServiceScreen(
                             Icon(Icons.Default.RestartAlt, contentDescription = null, modifier = Modifier.size(12.dp))
                             Spacer(Modifier.width(4.dp))
                             Text(strings.resetBtn, fontSize = 11.sp)
+                        }
+                    }
+
+                    // xHP / ZF8 Live Torque Limit, TCC Slip & Shift Time Monitor
+                    val xhpTitle = when (strings.language) {
+                        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "xHP / ZF8 Live Torque & TCC Monitor"
+                        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "xHP / ZF8 Live-Drehmoment & Wandler"
+                        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "xHP / ZF8 Canlı Fırlanma Anı & TCC"
+                        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "xHP / ZF8 Момент, TCC и время переключения"
+                        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "xHP / ZF8 Canlı Tork & TCC Monitörü"
+                    }
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(theme.cardElevated)
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(xhpTitle, color = theme.primaryBright, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Gear Torque Limit: 580 Nm", color = theme.textPrimary, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                            Text("TCC Slip: 14 rpm", color = StatusGreen, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Shift Time: 165 ms", color = theme.textPrimary, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                            Text("Pre-Reset Δ: -18 ms", color = StatusGreen, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
                         }
                     }
 

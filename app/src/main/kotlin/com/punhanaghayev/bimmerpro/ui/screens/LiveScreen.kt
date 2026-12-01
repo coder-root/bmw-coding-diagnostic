@@ -432,6 +432,18 @@ fun LiveScreen(
                 )
             }
             item {
+                com.punhanaghayev.bimmerpro.ui.components.BoostLeakAnalyzerCard(
+                    profile = profile,
+                    channels = session.liveChannels
+                )
+            }
+            item {
+                com.punhanaghayev.bimmerpro.ui.components.MisfireKnockMapCard(
+                    profile = profile,
+                    channels = session.liveChannels
+                )
+            }
+            item {
                 com.punhanaghayev.bimmerpro.ui.components.LiveOscilloscopeCard(
                     channels = session.liveChannels
                 )
