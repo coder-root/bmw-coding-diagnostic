@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,7 +37,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -43,6 +47,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.punhanaghayev.bimmerpro.core.bmw.DtcFault
 import com.punhanaghayev.bimmerpro.core.bmw.DtcSeverity
+import com.punhanaghayev.bimmerpro.core.bmw.VehicleProfile
+import kotlinx.coroutines.launch
 import com.punhanaghayev.bimmerpro.core.bmw.EcuAddress
 import com.punhanaghayev.bimmerpro.core.bmw.EcuModule
 import com.punhanaghayev.bimmerpro.core.i18n.AppLanguage
@@ -81,6 +87,7 @@ fun EcuTopologyMapCard(
     ecus: List<EcuModule>,
     dtcs: List<DtcFault>,
     chassisCode: String,
+    profile: VehicleProfile? = null,
     modifier: Modifier = Modifier
 ) {
     val theme = LocalThemeStyle.current
@@ -89,7 +96,7 @@ fun EcuTopologyMapCard(
     var expanded by remember(defaultExpanded) { mutableStateOf(defaultExpanded) }
     var selectedAddress by remember { mutableStateOf<Int?>(null) }
     var viewMode by remember { mutableStateOf(TopologyViewMode.MAP_2D) }
-    var yawDeg by remember { mutableStateOf(-22f) }
+    var yawDeg by remember { mutableStateOf(-26f) }
 
     val mapModeLabel = when (strings.language) {
         AppLanguage.EN, AppLanguage.DE -> "2D Map"
@@ -98,11 +105,11 @@ fun EcuTopologyMapCard(
         AppLanguage.TR -> "2D Harita"
     }
     val map3dModeLabel = when (strings.language) {
-        AppLanguage.EN -> "3D BMW"
-        AppLanguage.DE -> "3D-Modell"
-        AppLanguage.AZ -> "3D Avto"
-        AppLanguage.RU -> "3D Авто"
-        AppLanguage.TR -> "3D Araç"
+        AppLanguage.EN -> "3D Map"
+        AppLanguage.DE -> "3D Karte"
+        AppLanguage.AZ -> "3D Xəritə"
+        AppLanguage.RU -> "3D Карта"
+        AppLanguage.TR -> "3D Harita"
     }
     val listModeLabel = when (strings.language) {
         AppLanguage.EN, AppLanguage.DE -> "List & Info"
@@ -112,10 +119,10 @@ fun EcuTopologyMapCard(
     }
 
     val title = when (strings.language) {
-        AppLanguage.EN, AppLanguage.DE -> "2D Chassis ECU Topology Map"
-        AppLanguage.AZ -> "2D Şassi ECU Topologiya Xəritəsi"
-        AppLanguage.RU -> "2D Карта топологии ЭБУ шасси"
-        AppLanguage.TR -> "2D Şasi ECU Topoloji Haritası"
+        AppLanguage.EN, AppLanguage.DE -> "2D/3D Chassis ECU Topology Map"
+        AppLanguage.AZ -> "2D/3D Şassi ECU Topologiya Xəritəsi"
+        AppLanguage.RU -> "2D/3D Карта топологии ЭБУ шасси"
+        AppLanguage.TR -> "2D/3D Şasi ECU Topoloji Haritası"
     }
     val subtitle = when (strings.language) {
         AppLanguage.EN, AppLanguage.DE -> "$chassisCode • Tap any module node for details"
@@ -348,13 +355,16 @@ fun EcuTopologyMapCard(
                                     }
                                 }
                                 if (nodeDtcs.isNotEmpty()) {
+                                    val listCtx = androidx.compose.ui.platform.LocalContext.current
+                                    val listScope = androidx.compose.runtime.rememberCoroutineScope()
+                                    val showAiButtons = com.punhanaghayev.bimmerpro.core.ai.GeminiDiagnosticAssistant.isAiEnabled(listCtx)
                                     Column(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .clip(RoundedCornerShape(6.dp))
                                             .background(theme.surface)
                                             .padding(horizontal = 8.dp, vertical = 6.dp),
-                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
                                         nodeDtcs.forEach { d ->
                                             val dColor = when (d.severity) {
@@ -363,27 +373,93 @@ fun EcuTopologyMapCard(
                                                 DtcSeverity.INFO -> theme.primaryBright
                                                 DtcSeverity.SHADOW -> theme.textSecondary
                                             }
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                                verticalAlignment = Alignment.Top
-                                            ) {
-                                                Text(
-                                                    text = d.code,
-                                                    color = dColor,
-                                                    fontSize = 10.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    fontFamily = FontFamily.Monospace
-                                                )
-                                                Text(
-                                                    text = com.punhanaghayev.bimmerpro.core.i18n.GlobalTextLocalizer.localize(
-                                                        d.localizedTitle(strings),
-                                                        strings.language
-                                                    ),
-                                                    color = theme.textPrimary,
-                                                    fontSize = 10.sp,
-                                                    modifier = Modifier.weight(1f)
-                                                )
+                                            var aiBusy by remember(d.id) { mutableStateOf(false) }
+                                            var aiText by remember(d.id) { mutableStateOf<String?>(null) }
+                                            var aiErr by remember(d.id) { mutableStateOf<String?>(null) }
+                                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                    verticalAlignment = Alignment.Top
+                                                ) {
+                                                    Text(
+                                                        text = d.code,
+                                                        color = dColor,
+                                                        fontSize = 10.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        fontFamily = FontFamily.Monospace
+                                                    )
+                                                    Text(
+                                                        text = com.punhanaghayev.bimmerpro.core.i18n.GlobalTextLocalizer.localize(
+                                                            d.localizedTitle(strings),
+                                                            strings.language
+                                                        ),
+                                                        color = theme.textPrimary,
+                                                        fontSize = 10.sp,
+                                                        modifier = Modifier.weight(1f)
+                                                    )
+                                                }
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                ) {
+                                                    OutlinedButton(
+                                                        onClick = {
+                                                            val q = android.net.Uri.encode("BMW $chassisCode ${profile?.engineCode.orEmpty()} ${d.code} ${d.title}")
+                                                            val intent = android.content.Intent(
+                                                                android.content.Intent.ACTION_VIEW,
+                                                                android.net.Uri.parse("https://www.google.com/search?q=$q")
+                                                            )
+                                                            runCatching { listCtx.startActivity(intent) }
+                                                        },
+                                                        modifier = Modifier.weight(1f).height(26.dp),
+                                                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
+                                                    ) {
+                                                        Text("Google", fontSize = 10.sp, maxLines = 1)
+                                                    }
+                                                    if (showAiButtons && profile != null) {
+                                                        OutlinedButton(
+                                                            onClick = {
+                                                                aiBusy = true
+                                                                aiErr = null
+                                                                listScope.launch {
+                                                                    val res = com.punhanaghayev.bimmerpro.core.ai.GeminiDiagnosticAssistant.analyzeDtc(
+                                                                        context = listCtx,
+                                                                        profile = profile,
+                                                                        dtc = d,
+                                                                        language = strings.language
+                                                                    )
+                                                                    aiBusy = false
+                                                                    res.fold(
+                                                                        onSuccess = { aiText = it },
+                                                                        onFailure = { aiErr = it.message ?: "AI error" }
+                                                                    )
+                                                                }
+                                                            },
+                                                            enabled = !aiBusy,
+                                                            modifier = Modifier.weight(1f).height(26.dp),
+                                                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
+                                                        ) {
+                                                            Text(if (aiBusy) "..." else "AI (Gemini)", fontSize = 10.sp, maxLines = 1)
+                                                        }
+                                                    }
+                                                }
+                                                aiErr?.let { err ->
+                                                    Text(err, color = StatusAmber, fontSize = 10.sp)
+                                                }
+                                                aiText?.let { ans ->
+                                                    Text(
+                                                        text = ans,
+                                                        color = theme.textPrimary,
+                                                        fontSize = 10.sp,
+                                                        lineHeight = 14.sp,
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .clip(RoundedCornerShape(6.dp))
+                                                            .background(theme.cardElevated)
+                                                            .padding(6.dp)
+                                                    )
+                                                }
                                             }
                                         }
                                     }
@@ -441,68 +517,122 @@ fun EcuTopologyMapCard(
                                         )
                                     }
 
-                                    // 3D BMW Sedan Wireframe: Lower Chassis Sill (z=0.10), Beltline (z=0.38), Roofline (z=0.72)
-                                    val lowerPts = listOf(
-                                        project3D(0.24f, 0.08f, 0.10f, w, h),
-                                        project3D(0.76f, 0.08f, 0.10f, w, h),
-                                        project3D(0.78f, 0.92f, 0.10f, w, h),
-                                        project3D(0.22f, 0.92f, 0.10f, w, h)
+                                    // Soft ground ambient shadow & radial glow
+                                    val shadowPath = Path().apply {
+                                        val s0 = project3D(0.18f, 0.04f, 0f, w, h)
+                                        val s1 = project3D(0.82f, 0.04f, 0f, w, h)
+                                        val s2 = project3D(0.84f, 0.96f, 0f, w, h)
+                                        val s3 = project3D(0.16f, 0.96f, 0f, w, h)
+                                        moveTo(s0.x, s0.y); lineTo(s1.x, s1.y); lineTo(s2.x, s2.y); lineTo(s3.x, s3.y); close()
+                                    }
+                                    drawPath(
+                                        shadowPath,
+                                        Brush.radialGradient(
+                                            colors = listOf(Color(0xFF0EA5E9).copy(alpha = 0.22f), Color(0xFF020617).copy(alpha = 0.92f)),
+                                            center = project3D(0.50f, 0.50f, 0f, w, h),
+                                            radius = w * 0.45f
+                                        )
                                     )
-                                    val beltPts = listOf(
-                                        project3D(0.26f, 0.09f, 0.36f, w, h),
-                                        project3D(0.74f, 0.09f, 0.36f, w, h),
-                                        project3D(0.75f, 0.90f, 0.36f, w, h),
-                                        project3D(0.25f, 0.90f, 0.36f, w, h)
+
+                                    // Curved 3D BMW Fastback/Sedan Lower Body Shell (gradient shaded)
+                                    val bodyPts = listOf(
+                                        project3D(0.28f, 0.05f, 0.14f, w, h),
+                                        project3D(0.50f, 0.03f, 0.16f, w, h),
+                                        project3D(0.72f, 0.05f, 0.14f, w, h),
+                                        project3D(0.78f, 0.22f, 0.28f, w, h),
+                                        project3D(0.77f, 0.80f, 0.30f, w, h),
+                                        project3D(0.72f, 0.94f, 0.22f, w, h),
+                                        project3D(0.50f, 0.96f, 0.22f, w, h),
+                                        project3D(0.28f, 0.94f, 0.22f, w, h),
+                                        project3D(0.23f, 0.80f, 0.30f, w, h),
+                                        project3D(0.22f, 0.22f, 0.28f, w, h)
+                                    )
+                                    val bodyPath = Path().apply {
+                                        moveTo(bodyPts[0].x, bodyPts[0].y)
+                                        for (i in 1 until bodyPts.size) lineTo(bodyPts[i].x, bodyPts[i].y)
+                                        close()
+                                    }
+                                    drawPath(
+                                        bodyPath,
+                                        Brush.linearGradient(
+                                            colors = listOf(Color(0xFF1E3A5F).copy(alpha = 0.82f), Color(0xFF0F172A).copy(alpha = 0.92f))
+                                        )
+                                    )
+                                    drawPath(bodyPath, Color(0xFF38BDF8).copy(alpha = 0.72f), style = Stroke(width = 2.2f))
+
+                                    // Sculpted Hood Powerdome Creases
+                                    drawLine(
+                                        Color(0xFF7DD3FC).copy(alpha = 0.45f),
+                                        project3D(0.37f, 0.07f, 0.26f, w, h),
+                                        project3D(0.34f, 0.32f, 0.42f, w, h),
+                                        strokeWidth = 1.6f
+                                    )
+                                    drawLine(
+                                        Color(0xFF7DD3FC).copy(alpha = 0.45f),
+                                        project3D(0.63f, 0.07f, 0.26f, w, h),
+                                        project3D(0.66f, 0.32f, 0.42f, w, h),
+                                        strokeWidth = 1.6f
+                                    )
+
+                                    // Aerodynamic Tinted Greenhouse / Cabin Roofline
+                                    val glassPts = listOf(
+                                        project3D(0.30f, 0.30f, 0.42f, w, h),
+                                        project3D(0.70f, 0.30f, 0.42f, w, h),
+                                        project3D(0.67f, 0.78f, 0.44f, w, h),
+                                        project3D(0.33f, 0.78f, 0.44f, w, h)
                                     )
                                     val roofPts = listOf(
-                                        project3D(0.32f, 0.32f, 0.72f, w, h),
-                                        project3D(0.68f, 0.32f, 0.72f, w, h),
-                                        project3D(0.68f, 0.70f, 0.72f, w, h),
-                                        project3D(0.32f, 0.70f, 0.72f, w, h)
+                                        project3D(0.34f, 0.38f, 0.72f, w, h),
+                                        project3D(0.66f, 0.38f, 0.72f, w, h),
+                                        project3D(0.64f, 0.68f, 0.72f, w, h),
+                                        project3D(0.36f, 0.68f, 0.72f, w, h)
                                     )
-
-                                    fun drawLoop(pts: List<Offset>, color: Color, stroke: Float) {
-                                        for (i in pts.indices) {
-                                            drawLine(color, pts[i], pts[(i + 1) % pts.size], strokeWidth = stroke)
-                                        }
+                                    val cabinPath = Path().apply {
+                                        moveTo(glassPts[0].x, glassPts[0].y)
+                                        glassPts.drop(1).forEach { lineTo(it.x, it.y) }
+                                        close()
                                     }
-
-                                    // Shadow floor
-                                    val floorPath = androidx.compose.ui.graphics.Path().apply {
-                                        val f0 = project3D(0.22f, 0.06f, 0f, w, h)
-                                        val f1 = project3D(0.78f, 0.06f, 0f, w, h)
-                                        val f2 = project3D(0.80f, 0.94f, 0f, w, h)
-                                        val f3 = project3D(0.20f, 0.94f, 0f, w, h)
-                                        moveTo(f0.x, f0.y); lineTo(f1.x, f1.y); lineTo(f2.x, f2.y); lineTo(f3.x, f3.y); close()
+                                    drawPath(cabinPath, Color(0xFF0284C7).copy(alpha = 0.22f))
+                                    val roofPath = Path().apply {
+                                        moveTo(roofPts[0].x, roofPts[0].y)
+                                        roofPts.drop(1).forEach { lineTo(it.x, it.y) }
+                                        close()
                                     }
-                                    drawPath(floorPath, Color(0xFF0F172A).copy(alpha = 0.85f))
-
-                                    drawLoop(lowerPts, Color(0xFF1D4ED8).copy(alpha = 0.65f), 2f)
-                                    drawLoop(beltPts, Color(0xFF38BDF8).copy(alpha = 0.75f), 2f)
-                                    drawLoop(roofPts, Color(0xFF7DD3FC).copy(alpha = 0.85f), 2.2f)
-
-                                    // Vertical pillars (lower -> belt, belt -> roof)
+                                    drawPath(
+                                        roofPath,
+                                        Brush.linearGradient(
+                                            colors = listOf(Color(0xFF38BDF8).copy(alpha = 0.30f), Color(0xFF1E293B).copy(alpha = 0.65f))
+                                        )
+                                    )
+                                    drawPath(roofPath, Color(0xFF7DD3FC).copy(alpha = 0.85f), style = Stroke(width = 2f))
                                     for (i in 0..3) {
-                                        drawLine(Color(0xFF38BDF8).copy(alpha = 0.45f), lowerPts[i], beltPts[i], strokeWidth = 1.5f)
-                                        drawLine(Color(0xFF7DD3FC).copy(alpha = 0.6f), beltPts[i], roofPts[i], strokeWidth = 1.8f)
+                                        drawLine(Color(0xFF7DD3FC).copy(alpha = 0.68f), glassPts[i], roofPts[i], strokeWidth = 1.8f)
                                     }
 
-                                    // 4 Wheels in 3D
+                                    // 4 Alloy Wheels with Brake Calipers in 3D
                                     listOf(
                                         0.20f to 0.22f, 0.80f to 0.22f,
                                         0.20f to 0.78f, 0.80f to 0.78f
                                     ).forEach { (wx, wy) ->
                                         val wc = project3D(wx, wy, 0.08f, w, h)
-                                        drawCircle(Color(0xFF334155), radius = 10f, center = wc)
-                                        drawCircle(Color(0xFF64748B), radius = 10f, center = wc, style = Stroke(width = 2f))
+                                        drawCircle(Color(0xFF1E293B), radius = 12f, center = wc)
+                                        drawCircle(Color(0xFF94A3B8), radius = 11f, center = wc, style = Stroke(width = 2.5f))
+                                        drawCircle(Color(0xFF38BDF8), radius = 5f, center = wc)
                                     }
 
-                                    // BMW Kidney Grille / Headlights
-                                    drawCircle(Color(0xFF38BDF8), radius = 4f, center = project3D(0.32f, 0.09f, 0.26f, w, h))
-                                    drawCircle(Color(0xFF38BDF8), radius = 4f, center = project3D(0.68f, 0.09f, 0.26f, w, h))
-                                    // Taillights
-                                    drawCircle(Color(0xFFEF4444), radius = 4f, center = project3D(0.32f, 0.91f, 0.28f, w, h))
-                                    drawCircle(Color(0xFFEF4444), radius = 4f, center = project3D(0.68f, 0.91f, 0.28f, w, h))
+                                    // Iconic BMW Double-Kidney Grille + Angel-Eye DRLs
+                                    val kL0 = project3D(0.41f, 0.04f, 0.22f, w, h)
+                                    val kL1 = project3D(0.48f, 0.04f, 0.22f, w, h)
+                                    val kR0 = project3D(0.52f, 0.04f, 0.22f, w, h)
+                                    val kR1 = project3D(0.59f, 0.04f, 0.22f, w, h)
+                                    drawLine(Color(0xFF38BDF8), kL0, kL1, strokeWidth = 4f)
+                                    drawLine(Color(0xFF38BDF8), kR0, kR1, strokeWidth = 4f)
+                                    drawLine(Color(0xFFE0F2FE), project3D(0.28f, 0.06f, 0.25f, w, h), project3D(0.37f, 0.05f, 0.25f, w, h), strokeWidth = 3f)
+                                    drawLine(Color(0xFFE0F2FE), project3D(0.63f, 0.05f, 0.25f, w, h), project3D(0.72f, 0.06f, 0.25f, w, h), strokeWidth = 3f)
+
+                                    // L-Shaped Red LED Taillights
+                                    drawLine(Color(0xFFEF4444), project3D(0.28f, 0.94f, 0.28f, w, h), project3D(0.40f, 0.95f, 0.28f, w, h), strokeWidth = 3.5f)
+                                    drawLine(Color(0xFFEF4444), project3D(0.60f, 0.95f, 0.28f, w, h), project3D(0.72f, 0.94f, 0.28f, w, h), strokeWidth = 3.5f)
 
                                     // Central CAN/FlexRay backbone in 3D
                                     val gw3d = project3D(0.24f, 0.54f, 0.30f, w, h)

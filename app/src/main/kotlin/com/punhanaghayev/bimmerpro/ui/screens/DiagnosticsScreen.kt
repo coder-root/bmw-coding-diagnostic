@@ -718,7 +718,8 @@ fun DiagnosticsScreen(
             com.punhanaghayev.bimmerpro.ui.components.EcuTopologyMapCard(
                 ecus = session.ecus,
                 dtcs = session.dtcs,
-                chassisCode = profile.chassis.code
+                chassisCode = profile.chassis.code,
+                profile = profile
             )
         }
 
