@@ -422,6 +422,34 @@ fun DeveloperScreen(
                             }
                         )
                     }
+                    val sensorPrefs = remember { ctx.getSharedPreferences("bimmer_pro_settings", android.content.Context.MODE_PRIVATE) }
+                    var autoScrollSensor by remember { mutableStateOf(sensorPrefs.getBoolean("auto_scroll_sensor", true)) }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = when (strings.language) {
+                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Sensör Seçiminde Yukarı Kaydır"
+                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Sensor Seçimində Yuxarı Sürüşdür"
+                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Bei Sensor-Auswahl hochscrollen"
+                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Авто-прокрутка к датчику"
+                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Auto-Scroll to Sensor Details"
+                            },
+                            color = theme.textPrimary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.weight(1f)
+                        )
+                        androidx.compose.material3.Switch(
+                            checked = autoScrollSensor,
+                            onCheckedChange = {
+                                autoScrollSensor = it
+                                sensorPrefs.edit().putBoolean("auto_scroll_sensor", it).apply()
+                            }
+                        )
+                    }
                     Text(aiHint, color = theme.textSecondary, fontSize = 11.sp)
                     com.punhanaghayev.bimmerpro.ui.components.BmwCompactTextField(
                         value = apiKeyDraft,

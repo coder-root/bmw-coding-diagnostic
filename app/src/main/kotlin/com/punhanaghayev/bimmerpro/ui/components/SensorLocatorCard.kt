@@ -13,6 +13,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -41,13 +43,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -99,6 +104,12 @@ fun SensorLocatorCard(
     }
     var searchQuery by remember { mutableStateOf("") }
     var liveTestActive by remember { mutableStateOf(false) }
+    val detailBringRequester = remember { BringIntoViewRequester() }
+    val scrollScope = rememberCoroutineScope()
+    val autoScrollOnTap = remember(expanded) {
+        context.getSharedPreferences("bimmer_pro_settings", Context.MODE_PRIVATE)
+            .getBoolean("auto_scroll_sensor", true)
+    }
 
     val filteredSensors = remember(sensors, searchQuery, lang) {
         if (searchQuery.isBlank()) sensors
@@ -184,9 +195,10 @@ fun SensorLocatorCard(
                     BoxWithConstraints(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(220.dp)
+                            .height(230.dp)
+                            .bringIntoViewRequester(detailBringRequester)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xFF070D19))
+                            .background(Color(0xFF040914))
                             .border(1.dp, theme.outline, RoundedCornerShape(12.dp))
                     ) {
                         val bw = maxWidth
@@ -194,123 +206,129 @@ fun SensorLocatorCard(
                         Canvas(modifier = Modifier.fillMaxSize()) {
                             val w = size.width
                             val h = size.height
-                            val wireGlow = Color(0xFF38BDF8)
-                            val bodyStroke = Color(0xFF94A3B8)
 
-                            // Subtle technical blueprint grid
-                            val gridStep = 28f
-                            var gx = gridStep
-                            while (gx < w) {
-                                drawLine(Color(0xFF1E293B).copy(alpha = 0.25f), Offset(gx, 0f), Offset(gx, h), strokeWidth = 1f)
-                                gx += gridStep
-                            }
-                            var gy = gridStep
-                            while (gy < h) {
-                                drawLine(Color(0xFF1E293B).copy(alpha = 0.25f), Offset(0f, gy), Offset(w, gy), strokeWidth = 1f)
-                                gy += gridStep
-                            }
+                            // 3D Studio Backdrop & Floor Glow
+                            drawRect(
+                                brush = Brush.verticalGradient(
+                                    colors = listOf(Color(0xFF071124), Color(0xFF040812), Color(0xFF091529))
+                                )
+                            )
+                            drawOval(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(Color(0xFF0EA5E9).copy(alpha = 0.28f), Color.Transparent),
+                                    center = Offset(w * 0.50f, h * 0.78f),
+                                    radius = w * 0.44f
+                                ),
+                                topLeft = Offset(w * 0.08f, h * 0.65f),
+                                size = Size(w * 0.84f, h * 0.26f)
+                            )
 
-                            // Isometric BMW Touring / Sedan X-Ray Silhouette (Nose bottom-left -> Rear top-right)
-                            val bodyPath = Path().apply {
-                                moveTo(w * 0.11f, h * 0.64f) // Front bumper lower
-                                lineTo(w * 0.14f, h * 0.50f) // Front grille top
-                                lineTo(w * 0.34f, h * 0.36f) // Hood / A-pillar base
-                                lineTo(w * 0.48f, h * 0.17f) // Roof front
-                                lineTo(w * 0.78f, h * 0.15f) // Roof rear
-                                lineTo(w * 0.90f, h * 0.35f) // Tailgate / trunk
-                                lineTo(w * 0.89f, h * 0.52f) // Rear bumper
-                                lineTo(w * 0.72f, h * 0.64f) // Rear sill
-                                lineTo(w * 0.36f, h * 0.80f) // Side skirt
-                                lineTo(w * 0.16f, h * 0.76f) // Front overhang
+                            // 3D Perspective BMW G-Series Sedan/Coupe Body (3/4 Front-Left Studio Angle)
+                            val bodyShell = Path().apply {
+                                moveTo(w * 0.08f, h * 0.65f) // Front splitter left
+                                lineTo(w * 0.11f, h * 0.50f) // Front bumper nose
+                                lineTo(w * 0.30f, h * 0.37f) // Hood power-dome
+                                lineTo(w * 0.46f, h * 0.19f) // Windshield top
+                                lineTo(w * 0.74f, h * 0.18f) // Roofline Hofmeister kink
+                                lineTo(w * 0.89f, h * 0.36f) // Rear decklid
+                                lineTo(w * 0.91f, h * 0.53f) // Rear bumper
+                                lineTo(w * 0.74f, h * 0.63f) // Rear diffuser
+                                lineTo(w * 0.38f, h * 0.78f) // M-Sport side skirt
+                                lineTo(w * 0.14f, h * 0.74f) // Front wheel arch lip
                                 close()
                             }
-                            drawPath(bodyPath, Color(0xFF0F172A).copy(alpha = 0.78f))
-                            drawPath(bodyPath, bodyStroke.copy(alpha = 0.65f), style = Stroke(width = 2.4f, join = StrokeJoin.Round))
+                            drawPath(
+                                path = bodyShell,
+                                brush = Brush.linearGradient(
+                                    colors = listOf(Color(0xFF283548), Color(0xFF152033), Color(0xFF0B1220)),
+                                    start = Offset(w * 0.15f, h * 0.2f),
+                                    end = Offset(w * 0.85f, h * 0.8f)
+                                )
+                            )
+                            drawPath(bodyShell, Color(0xFF64748B).copy(alpha = 0.75f), style = Stroke(width = 2.2f, join = StrokeJoin.Round))
 
-                            // Roof & Cabin Greenhouse X-Ray lines
-                            val cabinPath = Path().apply {
-                                moveTo(w * 0.34f, h * 0.36f)
-                                lineTo(w * 0.52f, h * 0.40f)
-                                lineTo(w * 0.64f, h * 0.20f)
-                                moveTo(w * 0.52f, h * 0.40f)
-                                lineTo(w * 0.86f, h * 0.35f)
+                            // 3D Glass Greenhouse with Sky Reflection
+                            val glassPath = Path().apply {
+                                moveTo(w * 0.33f, h * 0.36f)
+                                lineTo(w * 0.47f, h * 0.21f)
+                                lineTo(w * 0.72f, h * 0.20f)
+                                lineTo(w * 0.83f, h * 0.34f)
+                                lineTo(w * 0.54f, h * 0.39f)
+                                close()
                             }
-                            drawPath(cabinPath, bodyStroke.copy(alpha = 0.45f), style = Stroke(width = 1.6f))
+                            drawPath(
+                                path = glassPath,
+                                brush = Brush.linearGradient(
+                                    colors = listOf(Color(0xFF38BDF8).copy(alpha = 0.26f), Color(0xFF0F172A).copy(alpha = 0.85f)),
+                                    start = Offset(w * 0.35f, h * 0.20f),
+                                    end = Offset(w * 0.75f, h * 0.40f)
+                                )
+                            )
+                            drawPath(glassPath, Color(0xFF94A3B8).copy(alpha = 0.5f), style = Stroke(1.4f))
 
-                            // BMW Twin Kidney Grilles + Angel-Eye Headlights
-                            drawRoundRect(wireGlow.copy(alpha = 0.8f), Offset(w * 0.14f, h * 0.55f), Size(w * 0.045f, h * 0.06f), CornerRadius(5f, 5f), style = Stroke(1.8f))
-                            drawRoundRect(wireGlow.copy(alpha = 0.8f), Offset(w * 0.195f, h * 0.57f), Size(w * 0.045f, h * 0.06f), CornerRadius(5f, 5f), style = Stroke(1.8f))
-                            drawCircle(Color(0xFF60A5FA), radius = 6f, center = Offset(w * 0.27f, h * 0.57f), style = Stroke(2f))
-                            drawCircle(Color(0xFF60A5FA), radius = 6f, center = Offset(w * 0.125f, h * 0.54f), style = Stroke(2f))
+                            // 3D Illuminated BMW Twin Kidney Grilles + Dual L-Shape Angel-Eye DRLs
+                            drawRoundRect(
+                                brush = Brush.verticalGradient(listOf(Color(0xFF38BDF8), Color(0xFF0284C7))),
+                                topLeft = Offset(w * 0.125f, h * 0.56f),
+                                size = Size(w * 0.045f, h * 0.065f),
+                                cornerRadius = CornerRadius(6f, 6f),
+                                style = Stroke(2.2f)
+                            )
+                            drawRoundRect(
+                                brush = Brush.verticalGradient(listOf(Color(0xFF38BDF8), Color(0xFF0284C7))),
+                                topLeft = Offset(w * 0.18f, h * 0.575f),
+                                size = Size(w * 0.045f, h * 0.065f),
+                                cornerRadius = CornerRadius(6f, 6f),
+                                style = Stroke(2.2f)
+                            )
+                            // Angel Eye Laser Headlights
+                            drawCircle(Color(0xFF7DD3FC), radius = 5.5f, center = Offset(w * 0.255f, h * 0.575f), style = Stroke(2.2f))
+                            drawCircle(Color(0xFF7DD3FC), radius = 5.0f, center = Offset(w * 0.115f, h * 0.545f), style = Stroke(2.0f))
 
-                            // Front & Rear Alloy Wheels
-                            drawCircle(Color(0xFF0B1220), radius = h * 0.145f, center = Offset(w * 0.37f, h * 0.77f))
-                            drawCircle(bodyStroke.copy(alpha = 0.8f), radius = h * 0.145f, center = Offset(w * 0.37f, h * 0.77f), style = Stroke(2.4f))
-                            drawCircle(wireGlow.copy(alpha = 0.45f), radius = h * 0.08f, center = Offset(w * 0.37f, h * 0.77f), style = Stroke(1.6f))
-
-                            drawCircle(Color(0xFF0B1220), radius = h * 0.135f, center = Offset(w * 0.78f, h * 0.54f))
-                            drawCircle(bodyStroke.copy(alpha = 0.8f), radius = h * 0.135f, center = Offset(w * 0.78f, h * 0.54f), style = Stroke(2.4f))
-                            drawCircle(wireGlow.copy(alpha = 0.45f), radius = h * 0.07f, center = Offset(w * 0.78f, h * 0.54f), style = Stroke(1.6f))
-
-                            // Engine Block & Intake / Chargepipe X-Ray Module
-                            val engineBox = Path().apply {
-                                moveTo(w * 0.22f, h * 0.44f)
-                                lineTo(w * 0.36f, h * 0.37f)
+                            // 3D Translucent Engine Bay & Powertrain Cutaway
+                            val engineCore = Path().apply {
+                                moveTo(w * 0.21f, h * 0.45f)
+                                lineTo(w * 0.35f, h * 0.37f)
                                 lineTo(w * 0.43f, h * 0.45f)
                                 lineTo(w * 0.29f, h * 0.53f)
                                 close()
                             }
-                            drawPath(engineBox, Color(0xFF10B981).copy(alpha = 0.18f))
-                            drawPath(engineBox, Color(0xFF34D399).copy(alpha = 0.75f), style = Stroke(1.8f))
+                            drawPath(
+                                path = engineCore,
+                                brush = Brush.radialGradient(
+                                    colors = listOf(Color(0xFF10B981).copy(alpha = 0.38f), Color(0xFF064E3B).copy(alpha = 0.15f)),
+                                    center = Offset(w * 0.32f, h * 0.45f),
+                                    radius = w * 0.14f
+                                )
+                            )
+                            drawPath(engineCore, Color(0xFF34D399).copy(alpha = 0.85f), style = Stroke(1.8f))
+                            // Exhaust / Driveshaft Spine to Rear
+                            drawLine(Color(0xFF38BDF8).copy(alpha = 0.55f), Offset(w * 0.36f, h * 0.48f), Offset(w * 0.78f, h * 0.43f), strokeWidth = 3f, cap = StrokeCap.Round)
 
-                            // Color-Coded BMW ISTA+ Wiring Harnesses
-                            // 1. Green Engine/DME Harness
-                            val greenHarness = Path().apply {
-                                moveTo(w * 0.18f, h * 0.49f)
-                                lineTo(w * 0.29f, h * 0.43f)
-                                lineTo(w * 0.41f, h * 0.48f)
-                                lineTo(w * 0.33f, h * 0.56f)
+                            // 3D M-Sport Alloy Wheels + Blue Brake Calipers
+                            listOf(Triple(w * 0.37f, h * 0.75f, h * 0.145f), Triple(w * 0.77f, h * 0.53f, h * 0.135f)).forEach { (cx, cy, r) ->
+                                drawCircle(Color(0xFF020617), radius = r, center = Offset(cx, cy))
+                                drawCircle(Color(0xFF94A3B8), radius = r, center = Offset(cx, cy), style = Stroke(2.6f))
+                                drawCircle(Color(0xFF1E293B), radius = r * 0.68f, center = Offset(cx, cy))
+                                drawCircle(Color(0xFF0284C7), radius = r * 0.42f, center = Offset(cx - r * 0.15f, cy), style = Stroke(4f))
+                                drawCircle(Color(0xFFCBD5E1), radius = r * 0.22f, center = Offset(cx, cy))
                             }
-                            drawPath(greenHarness, Color(0xFF22C55E), style = Stroke(width = 3.2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
 
-                            // 2. Red Front Chassis / ABS / DSC Harness
-                            val redHarness = Path().apply {
-                                moveTo(w * 0.17f, h * 0.62f)
-                                lineTo(w * 0.35f, h * 0.68f)
-                                lineTo(w * 0.44f, h * 0.55f)
-                            }
-                            drawPath(redHarness, Color(0xFFEF4444), style = Stroke(width = 3.0f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-
-                            // 3. Cyan/Blue Center Tunnel -> Exhaust / Rear / IBS Battery Harness
-                            val blueHarness = Path().apply {
-                                moveTo(w * 0.38f, h * 0.46f)
-                                lineTo(w * 0.56f, h * 0.39f)
-                                lineTo(w * 0.68f, h * 0.28f)
-                                lineTo(w * 0.84f, h * 0.36f)
-                            }
-                            drawPath(blueHarness, Color(0xFF38BDF8), style = Stroke(width = 3.2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-
-                            // 4. Purple Body / FEM / Comfort Harness
-                            val purpleHarness = Path().apply {
-                                moveTo(w * 0.42f, h * 0.56f)
-                                lineTo(w * 0.54f, h * 0.63f)
-                                lineTo(w * 0.67f, h * 0.48f)
-                            }
-                            drawPath(purpleHarness, Color(0xFFA855F7), style = Stroke(width = 2.4f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-
-                            // Forward Direction Arrow Badge (Bottom-Right like ISTA+)
-                            drawRoundRect(Color(0xFF1E293B), Offset(w * 0.84f, h * 0.77f), Size(w * 0.12f, h * 0.16f), CornerRadius(6f, 6f), style = Stroke(1.5f))
-                            drawLine(Color.White, Offset(w * 0.93f, h * 0.83f), Offset(w * 0.86f, h * 0.88f), strokeWidth = 2.6f, cap = StrokeCap.Round)
-                            drawLine(Color.White, Offset(w * 0.86f, h * 0.88f), Offset(w * 0.89f, h * 0.82f), strokeWidth = 2.2f, cap = StrokeCap.Round)
-                            drawLine(Color.White, Offset(w * 0.86f, h * 0.88f), Offset(w * 0.91f, h * 0.90f), strokeWidth = 2.2f, cap = StrokeCap.Round)
-
-                            // Leader line for selected sensor
+                            // 3D Glowing Sensor Target Halo
                             selectedSensor?.let { sel ->
                                 val isoX = 0.22f + sel.mapY * 0.56f
                                 val isoY = 0.56f - (sel.mapY * 0.24f) + ((sel.mapX - 0.5f) * 0.22f)
                                 val sx = w * isoX.coerceIn(0.14f, 0.86f)
                                 val sy = h * isoY.coerceIn(0.18f, 0.84f)
-                                drawCircle(StatusAmber.copy(alpha = 0.28f), radius = 18f, center = Offset(sx, sy))
+                                drawCircle(
+                                    brush = Brush.radialGradient(
+                                        colors = listOf(StatusAmber.copy(alpha = 0.55f), Color.Transparent),
+                                        center = Offset(sx, sy),
+                                        radius = 28f
+                                    ),
+                                    radius = 28f,
+                                    center = Offset(sx, sy)
+                                )
                                 drawLine(
                                     color = StatusAmber,
                                     start = Offset(sx, sy),
@@ -558,6 +576,11 @@ fun SensorLocatorCard(
                                         onClick = {
                                             onSelectSensorId(s.id)
                                             liveTestActive = false
+                                            val autoScroll = context.getSharedPreferences("bimmer_pro_settings", Context.MODE_PRIVATE)
+                                                .getBoolean("auto_scroll_sensor", true)
+                                            if (autoScroll) {
+                                                scrollScope.launch { detailBringRequester.bringIntoView() }
+                                            }
                                         },
                                         onLongClick = { copyOem(s.oemPartNumber) }
                                     )

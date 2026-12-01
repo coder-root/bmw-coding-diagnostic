@@ -350,11 +350,63 @@ fun LiveScreen(
         )
     }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = com.punhanaghayev.bimmerpro.ui.theme.adaptiveListPadding(),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
+    var selectedLiveTab by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val liveTabs = when (strings.language) {
+        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> listOf("Canlı PID & Gövde", "Osiloskop & Loglar", "Motor & CAN-Bus")
+        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> listOf("Canlı PID & Gövdə", "Osiloskop & Loqlar", "Mühərrik & CAN-Bus")
+        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> listOf("Live-PIDs & Karosserie", "Oszilloskop & Logs", "Motor & CAN-Bus")
+        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> listOf("Live PID и Кузов", "Осциллограф и Логи", "ДВС и CAN-Bus")
+        com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> listOf("Live PIDs & Body", "Scope & Logs", "Engine & CAN")
+    }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(0, 1).forEach { idx ->
+                    FilterChip(
+                        selected = selectedLiveTab == idx,
+                        onClick = { selectedLiveTab = idx },
+                        label = {
+                            Text(
+                                text = liveTabs[idx],
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.fillMaxWidth(),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            )
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+            FilterChip(
+                selected = selectedLiveTab == 2,
+                onClick = { selectedLiveTab = 2 },
+                label = {
+                    Text(
+                        text = liveTabs[2],
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        LazyColumn(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = com.punhanaghayev.bimmerpro.ui.theme.adaptiveListPadding(),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
         // Telemetry Stream Header + Start & CSV Buttons below UDS 0x22 DID
         item {
             Card(
@@ -413,70 +465,81 @@ fun LiveScreen(
             }
         }
 
-        // Multi-Channel Live Oscilloscope (Sprint C)
+        // Multi-Channel Live Oscilloscope & Telemetry Cards grouped by Sub-Tab
         if (session.liveChannels.isNotEmpty()) {
-            item {
-                com.punhanaghayev.bimmerpro.ui.components.LiveThresholdAlertsCard(
-                    channels = session.liveChannels
-                )
+            if (selectedLiveTab == 0) {
+                item {
+                    com.punhanaghayev.bimmerpro.ui.components.LiveThresholdAlertsCard(
+                        channels = session.liveChannels
+                    )
+                }
+                item {
+                    com.punhanaghayev.bimmerpro.ui.components.SmoothRunningBalanceCard(
+                        profile = profile,
+                        channels = session.liveChannels
+                    )
+                }
+                item {
+                    com.punhanaghayev.bimmerpro.ui.components.LiveVehicleChassisRadarCard(
+                        profile = profile,
+                        channels = session.liveChannels,
+                        isSimulator = session.selectedAdapter.isSimulator
+                    )
+                }
             }
-            item {
-                com.punhanaghayev.bimmerpro.ui.components.BlackBoxRecorderCard(
-                    channels = session.liveChannels,
-                    isLiveRunning = isLiveStreamRunning
-                )
+            if (selectedLiveTab == 1) {
+                item {
+                    com.punhanaghayev.bimmerpro.ui.components.BlackBoxRecorderCard(
+                        channels = session.liveChannels,
+                        isLiveRunning = isLiveStreamRunning
+                    )
+                }
+                item {
+                    com.punhanaghayev.bimmerpro.ui.components.BoostLeakAnalyzerCard(
+                        profile = profile,
+                        channels = session.liveChannels
+                    )
+                }
+                item {
+                    com.punhanaghayev.bimmerpro.ui.components.MisfireKnockMapCard(
+                        profile = profile,
+                        channels = session.liveChannels
+                    )
+                }
+                item {
+                    com.punhanaghayev.bimmerpro.ui.components.MhdLogAnalyzerCard(
+                        profile = profile,
+                        channels = session.liveChannels
+                    )
+                }
+                item {
+                    com.punhanaghayev.bimmerpro.ui.components.LiveOscilloscopeCard(
+                        channels = session.liveChannels
+                    )
+                }
+                item {
+                    com.punhanaghayev.bimmerpro.ui.components.DatalogReplayCard(
+                        liveChannels = session.liveChannels
+                    )
+                }
             }
-            item {
-                com.punhanaghayev.bimmerpro.ui.components.SmoothRunningBalanceCard(
-                    profile = profile,
-                    channels = session.liveChannels
-                )
-            }
-            item {
-                com.punhanaghayev.bimmerpro.ui.components.BoostLeakAnalyzerCard(
-                    profile = profile,
-                    channels = session.liveChannels
-                )
-            }
-            item {
-                com.punhanaghayev.bimmerpro.ui.components.MisfireKnockMapCard(
-                    profile = profile,
-                    channels = session.liveChannels
-                )
-            }
-            item {
-                com.punhanaghayev.bimmerpro.ui.components.LiveVehicleChassisRadarCard(
-                    profile = profile,
-                    channels = session.liveChannels,
-                    isSimulator = session.selectedAdapter.isSimulator
-                )
-            }
-            item {
-                com.punhanaghayev.bimmerpro.ui.components.MhdLogAnalyzerCard(
-                    profile = profile,
-                    channels = session.liveChannels
-                )
-            }
-            item {
-                com.punhanaghayev.bimmerpro.ui.components.EngineHealthSuiteCard(
-                    profile = profile,
-                    channels = session.liveChannels
-                )
-            }
-            item {
-                com.punhanaghayev.bimmerpro.ui.components.LiveOscilloscopeCard(
-                    channels = session.liveChannels
-                )
-            }
-            item {
-                com.punhanaghayev.bimmerpro.ui.components.DatalogReplayCard(
-                    liveChannels = session.liveChannels
-                )
+            if (selectedLiveTab == 2) {
+                item {
+                    com.punhanaghayev.bimmerpro.ui.components.EngineHealthSuiteCard(
+                        profile = profile,
+                        channels = session.liveChannels
+                    )
+                }
+                item {
+                    com.punhanaghayev.bimmerpro.ui.components.CanBusSnifferCard(
+                        isConnected = session.connectionState is com.punhanaghayev.bimmerpro.core.protocol.ConnectionState.Connected
+                    )
+                }
             }
         }
 
         // Quick navigation shortcut to dedicated Performance & Dyno screen
-        item {
+        if (selectedLiveTab == 1) item {
             val perfTitle = when (strings.language) {
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Performance & Dyno (0-100 / Virtual Dyno)"
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Performans və Dyno (0-100 / Virtual Dyno)"
@@ -492,6 +555,7 @@ fun LiveScreen(
         }
 
         // Live Sensors Toolbar (Android Auto & Customize Modules below title with equal width + template Reorder button)
+        if (selectedLiveTab == 0) {
         item {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -733,6 +797,8 @@ fun LiveScreen(
                 }
             }
         }
+        }
+    }
     }
 }
 

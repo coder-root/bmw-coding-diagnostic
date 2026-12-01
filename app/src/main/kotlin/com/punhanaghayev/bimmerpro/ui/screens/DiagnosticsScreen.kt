@@ -120,6 +120,7 @@ fun DiagnosticsScreen(
     var showClearDialog by remember { mutableStateOf(false) }
     var activeTestPlanDtc by remember { mutableStateOf<DtcFault?>(null) }
     var focusedSensorId by remember { mutableStateOf<String?>(null) }
+    var selectedDiagTab by remember { androidx.compose.runtime.mutableIntStateOf(0) }
 
     activeTestPlanDtc?.let { dtcForPlan ->
         com.punhanaghayev.bimmerpro.ui.components.GuidedTestPlanDialog(
@@ -419,6 +420,55 @@ fun DiagnosticsScreen(
             }
         }
 
+        val diagTabs = when (strings.language) {
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> listOf("Tarama & DTC", "2D/3D Harita & Sensör", "Raporlar & Ekspertiz")
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> listOf("Skan & DTC", "2D/3D Xəritə & Sensor", "Hesabat & Ekspertiza")
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> listOf("Scan & DTC", "2D/3D Karte & Sensor", "Berichte & Audit")
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> listOf("Скан и DTC", "2D/3D Карта и Датчики", "Отчёты и Аудит")
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> listOf("Scan & DTC", "Map & Sensors", "Reports & Audit")
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(0, 1).forEach { idx ->
+                    FilterChip(
+                        selected = selectedDiagTab == idx,
+                        onClick = { selectedDiagTab = idx },
+                        label = {
+                            Text(
+                                text = diagTabs[idx],
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                modifier = Modifier.fillMaxWidth(),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            )
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+            FilterChip(
+                selected = selectedDiagTab == 2,
+                onClick = { selectedDiagTab = 2 },
+                label = {
+                    Text(
+                        text = diagTabs[2],
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
         LazyColumn(
             modifier = Modifier.fillMaxWidth().weight(1f),
             contentPadding = com.punhanaghayev.bimmerpro.ui.theme.adaptiveListPadding(),
@@ -477,7 +527,7 @@ fun DiagnosticsScreen(
         }
 
         val healthReport = session.offlineReport
-        if (healthReport != null) {
+        if (selectedDiagTab == 2 && healthReport != null) {
             item {
                 val overallColor = when {
                     healthReport.overallScore >= 85 -> StatusGreen
@@ -707,7 +757,7 @@ fun DiagnosticsScreen(
             }
         }
 
-        item {
+        if (selectedDiagTab == 2) item {
             val pdfContext = androidx.compose.ui.platform.LocalContext.current
             var pdfStatus by remember { mutableStateOf<String?>(null) }
             var pdfShareUri by remember { mutableStateOf<android.net.Uri?>(null) }
@@ -762,7 +812,7 @@ fun DiagnosticsScreen(
             }
         }
 
-        item {
+        if (selectedDiagTab == 2) item {
             com.punhanaghayev.bimmerpro.ui.components.PrePurchaseWizardCard(
                 session = session,
                 onRunFullScan = { onRunScan(null) },
@@ -770,7 +820,7 @@ fun DiagnosticsScreen(
             )
         }
 
-        item {
+        if (selectedDiagTab == 1) item {
             com.punhanaghayev.bimmerpro.ui.components.EcuTopologyMapCard(
                 ecus = session.ecus,
                 dtcs = session.dtcs,
@@ -779,7 +829,7 @@ fun DiagnosticsScreen(
             )
         }
 
-        item {
+        if (selectedDiagTab == 1) item {
             com.punhanaghayev.bimmerpro.ui.components.SensorLocatorCard(
                 profile = profile,
                 liveChannels = session.liveChannels,
@@ -788,7 +838,7 @@ fun DiagnosticsScreen(
             )
         }
 
-        item {
+        if (selectedDiagTab == 2) item {
             val mv = profile.mileageVerification
             val isTampered = mv.status == TamperStatus.SUSPICIOUS_MISMATCH
             val badgeColor = if (isTampered) StatusRed else StatusGreen
@@ -873,7 +923,7 @@ fun DiagnosticsScreen(
             }
         }
 
-        item {
+        if (selectedDiagTab == 0) item {
             val errCount = session.dtcs.count { it.memoryType == DtcMemoryType.ERROR_MEMORY }
             val infoCount = session.dtcs.count { it.memoryType == DtcMemoryType.INFO_MEMORY }
             val permCount = session.dtcs.count { it.memoryType == DtcMemoryType.PERMANENT_MEMORY }
@@ -932,7 +982,7 @@ fun DiagnosticsScreen(
             }
         }
 
-        item {
+        if (selectedDiagTab == 0) item {
             var filterDropdownExpanded by remember { mutableStateOf(false) }
             val currentFilterLabel = when (filterMode) {
                 DtcFilterMode.ALL -> strings.filterAll
@@ -987,53 +1037,58 @@ fun DiagnosticsScreen(
             }
         }
 
-        if (filteredDtcs.isEmpty()) {
-            item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
-                    border = BorderStroke(1.dp, StatusGreen.copy(alpha = 0.4f))
-                ) {
-                    Text(
-                        text = strings.noDtcInFilter,
-                        modifier = Modifier.padding(18.dp),
-                        color = StatusGreen,
-                        fontWeight = FontWeight.Medium
+        if (selectedDiagTab == 0) {
+            if (filteredDtcs.isEmpty()) {
+                item {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+                        border = BorderStroke(1.dp, StatusGreen.copy(alpha = 0.4f))
+                    ) {
+                        Text(
+                            text = strings.noDtcInFilter,
+                            modifier = Modifier.padding(18.dp),
+                            color = StatusGreen,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+            } else {
+                items(filteredDtcs, key = { it.id }) { dtc ->
+                    ExpandableDtcCard(
+                        profile = profile,
+                        dtc = dtc,
+                        onExpand = { onFetchFreezeFrame(dtc) },
+                        onJumpToLive = { pids -> onJumpToLiveSensors(pids) },
+                        onStartTestPlan = { activeTestPlanDtc = dtc },
+                        onShowSensorOnMap = { sensorId ->
+                            focusedSensorId = sensorId
+                            selectedDiagTab = 1
+                        }
                     )
                 }
             }
-        } else {
-            items(filteredDtcs, key = { it.id }) { dtc ->
-                ExpandableDtcCard(
-                    profile = profile,
-                    dtc = dtc,
-                    onExpand = { onFetchFreezeFrame(dtc) },
-                    onJumpToLive = { pids -> onJumpToLiveSensors(pids) },
-                    onStartTestPlan = { activeTestPlanDtc = dtc },
-                    onShowSensorOnMap = { sensorId -> focusedSensorId = sensorId }
+
+            item {
+                Text(
+                    text = "${strings.scannedEcusTitle} (${session.ecus.size})",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = theme.textSecondary,
+                    fontWeight = FontWeight.SemiBold
                 )
             }
-        }
 
-        item {
-            Text(
-                text = "${strings.scannedEcusTitle} (${session.ecus.size})",
-                style = MaterialTheme.typography.titleSmall,
-                color = theme.textSecondary,
-                fontWeight = FontWeight.SemiBold
-            )
-        }
-
-        items(session.ecus, key = { it.address }) { ecu ->
-            val ecuDtcs = remember(session.dtcs, ecu.address) {
-                session.dtcs.filter { it.ecuAddress == ecu.address }
+            items(session.ecus, key = { it.address }) { ecu ->
+                val ecuDtcs = remember(session.dtcs, ecu.address) {
+                    session.dtcs.filter { it.ecuAddress == ecu.address }
+                }
+                ExpandableEcuCard(
+                    profile = profile,
+                    ecu = ecu,
+                    ecuDtcs = ecuDtcs,
+                    onClearDtc = { onClearEcuDtcs(ecu.address, ecu.shortName) },
+                    onResetEcu = { onSendEcuReset(ecu.address, ecu.shortName, 0x01) }
+                )
             }
-            ExpandableEcuCard(
-                profile = profile,
-                ecu = ecu,
-                ecuDtcs = ecuDtcs,
-                onClearDtc = { onClearEcuDtcs(ecu.address, ecu.shortName) },
-                onResetEcu = { onSendEcuReset(ecu.address, ecu.shortName, 0x01) }
-            )
         }
 
         // Action Buttons (Inspection PDF & Clear All)

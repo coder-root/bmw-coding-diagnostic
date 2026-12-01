@@ -338,22 +338,12 @@ fun CodingScreen(
                         }
                     }
                     androidx.compose.material3.HorizontalDivider(color = theme.outline)
-                    Row(
+                    BmwPrimaryButton(
+                        text = strings.voApplyAllBtn,
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        BmwOutlinedButton(
-                            text = strings.cancelBtn,
-                            modifier = Modifier.weight(1f),
-                            onClick = onDismissVoPlan
-                        )
-                        BmwPrimaryButton(
-                            text = strings.voApplyAllBtn,
-                            modifier = Modifier.weight(1f),
-                            enabled = profile.batteryVoltage >= BimmerRepository.MIN_SAFE_CODING_VOLTAGE,
-                            onClick = { onApplyVoPlan(voPlan) }
-                        )
-                    }
+                        enabled = profile.batteryVoltage >= BimmerRepository.MIN_SAFE_CODING_VOLTAGE,
+                        onClick = { onApplyVoPlan(voPlan) }
+                    )
                 }
             }
         }
