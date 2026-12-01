@@ -74,6 +74,8 @@ private data class TopologyNodeSpec(
  * Interactive 2D top-down BMW chassis ECU topology map showing physical module locations
  * color-coded by live diagnostic health (Green = OK, Amber = Warning/Shadow, Red = Critical).
  */
+private enum class TopologyViewMode { MAP_2D, MAP_3D, LIST }
+
 @Composable
 fun EcuTopologyMapCard(
     ecus: List<EcuModule>,
@@ -86,13 +88,21 @@ fun EcuTopologyMapCard(
     val defaultExpanded = com.punhanaghayev.bimmerpro.ui.theme.LocalDefaultPanelsExpanded.current
     var expanded by remember(defaultExpanded) { mutableStateOf(defaultExpanded) }
     var selectedAddress by remember { mutableStateOf<Int?>(null) }
-    var isListView by remember { mutableStateOf(false) }
+    var viewMode by remember { mutableStateOf(TopologyViewMode.MAP_2D) }
+    var yawDeg by remember { mutableStateOf(-22f) }
 
     val mapModeLabel = when (strings.language) {
         AppLanguage.EN, AppLanguage.DE -> "2D Map"
         AppLanguage.AZ -> "2D Xəritə"
         AppLanguage.RU -> "2D Карта"
         AppLanguage.TR -> "2D Harita"
+    }
+    val map3dModeLabel = when (strings.language) {
+        AppLanguage.EN -> "3D BMW"
+        AppLanguage.DE -> "3D-Modell"
+        AppLanguage.AZ -> "3D Avto"
+        AppLanguage.RU -> "3D Авто"
+        AppLanguage.TR -> "3D Araç"
     }
     val listModeLabel = when (strings.language) {
         AppLanguage.EN, AppLanguage.DE -> "List & Info"
@@ -190,7 +200,7 @@ fun EcuTopologyMapCard(
 
         BmwSmoothExpandable(visible = expanded) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                // View Mode Toggle: 2D Map | List & Info
+                // View Mode Toggle: 2D Map | 3D BMW | List & Info
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -199,14 +209,18 @@ fun EcuTopologyMapCard(
                         .padding(3.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    listOf(false to mapModeLabel, true to listModeLabel).forEach { (listMode, modeLabel) ->
-                        val active = isListView == listMode
+                    listOf(
+                        TopologyViewMode.MAP_2D to mapModeLabel,
+                        TopologyViewMode.MAP_3D to map3dModeLabel,
+                        TopologyViewMode.LIST to listModeLabel
+                    ).forEach { (mode, modeLabel) ->
+                        val active = viewMode == mode
                         Box(
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(if (active) theme.primary else Color.Transparent)
-                                .clickable { isListView = listMode }
+                                .clickable { viewMode = mode }
                                 .padding(vertical = 6.dp),
                             contentAlignment = Alignment.Center
                         ) {
@@ -253,8 +267,9 @@ fun EcuTopologyMapCard(
                     })
                 }
 
-                if (isListView) {
-                    // Compact List View with Module Descriptions & Health Status
+                when (viewMode) {
+                    TopologyViewMode.LIST -> {
+                    // Compact List View with Module Descriptions, Health Status & Individual DTC Codes
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         nodes.forEach { node ->
                             val ecu = ecuByAddr[node.address]
@@ -265,72 +280,321 @@ fun EcuTopologyMapCard(
                                 ecu != null -> StatusGreen
                                 else -> Color(0xFF64748B)
                             }
-                            Row(
+                            Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(9.dp))
                                     .background(theme.cardElevated)
                                     .border(1.dp, nodeColor.copy(alpha = 0.45f), RoundedCornerShape(9.dp))
                                     .padding(horizontal = 10.dp, vertical = 8.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Row(
-                                    modifier = Modifier.weight(1f),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(8.dp)
-                                            .clip(CircleShape)
-                                            .background(nodeColor)
-                                    )
-                                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                        Text(
-                                            text = "${ecu?.shortName ?: node.label} (0x%02X)".format(node.address),
-                                            color = theme.textPrimary,
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            fontFamily = FontFamily.Monospace
+                                    Row(
+                                        modifier = Modifier.weight(1f),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(8.dp)
+                                                .clip(CircleShape)
+                                                .background(nodeColor)
                                         )
-                                        Text(
-                                            text = node.localizedDesc(strings.language),
-                                            color = theme.textSecondary,
-                                            fontSize = 11.sp
-                                        )
-                                        if (ecu != null && ecu.softwareVersion.isNotBlank()) {
+                                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                             Text(
-                                                text = "SW: ${ecu.softwareVersion}",
-                                                color = theme.primaryBright.copy(alpha = 0.85f),
-                                                fontSize = 10.sp,
+                                                text = "${ecu?.shortName ?: node.label} (0x%02X)".format(node.address),
+                                                color = theme.textPrimary,
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Bold,
                                                 fontFamily = FontFamily.Monospace
                                             )
+                                            Text(
+                                                text = node.localizedDesc(strings.language),
+                                                color = theme.textSecondary,
+                                                fontSize = 11.sp
+                                            )
+                                            if (ecu != null && ecu.softwareVersion.isNotBlank()) {
+                                                Text(
+                                                    text = "SW: ${ecu.softwareVersion}",
+                                                    color = theme.primaryBright.copy(alpha = 0.85f),
+                                                    fontSize = 10.sp,
+                                                    fontFamily = FontFamily.Monospace
+                                                )
+                                            }
                                         }
                                     }
+                                    Spacer(Modifier.width(8.dp))
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(nodeColor.copy(alpha = 0.18f))
+                                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                                    ) {
+                                        Text(
+                                            text = when {
+                                                nodeDtcs.isNotEmpty() -> "${nodeDtcs.size} DTC"
+                                                ecu != null -> "OK"
+                                                else -> "-"
+                                            },
+                                            color = nodeColor,
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
                                 }
-                                Spacer(Modifier.width(8.dp))
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(nodeColor.copy(alpha = 0.18f))
-                                        .padding(horizontal = 8.dp, vertical = 3.dp)
-                                ) {
-                                    Text(
-                                        text = when {
-                                            nodeDtcs.isNotEmpty() -> "${nodeDtcs.size} DTC"
-                                            ecu != null -> "OK"
-                                            else -> "-"
-                                        },
-                                        color = nodeColor,
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
+                                if (nodeDtcs.isNotEmpty()) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(theme.surface)
+                                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        nodeDtcs.forEach { d ->
+                                            val dColor = when (d.severity) {
+                                                DtcSeverity.CRITICAL -> StatusRed
+                                                DtcSeverity.WARNING -> StatusAmber
+                                                DtcSeverity.INFO -> theme.primaryBright
+                                                DtcSeverity.SHADOW -> theme.textSecondary
+                                            }
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                verticalAlignment = Alignment.Top
+                                            ) {
+                                                Text(
+                                                    text = d.code,
+                                                    color = dColor,
+                                                    fontSize = 10.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontFamily = FontFamily.Monospace
+                                                )
+                                                Text(
+                                                    text = com.punhanaghayev.bimmerpro.core.i18n.GlobalTextLocalizer.localize(
+                                                        d.localizedTitle(strings),
+                                                        strings.language
+                                                    ),
+                                                    color = theme.textPrimary,
+                                                    fontSize = 10.sp,
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
-                } else {
+                    }
+                    TopologyViewMode.MAP_3D -> {
+                        // Interactive 3D Isometric BMW Chassis & ECU Placement View
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            BoxWithConstraints(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(280.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(Color(0xFF070C16))
+                                    .border(1.dp, theme.outline, RoundedCornerShape(12.dp))
+                            ) {
+                                val boxW = maxWidth
+                                val boxH = maxHeight
+                                val rad = Math.toRadians(yawDeg.toDouble())
+                                val cosY = kotlin.math.cos(rad).toFloat()
+                                val sinY = kotlin.math.sin(rad).toFloat()
+
+                                fun project3D(nx: Float, ny: Float, nz: Float, w: Float, h: Float): Offset {
+                                    // Centered normalized coordinates: x in [-0.5..0.5], y (length) in [-0.5..0.5], z (height) in [0..1]
+                                    val cx = nx - 0.5f
+                                    val cy = ny - 0.5f
+                                    val rx = cx * cosY - cy * sinY
+                                    val ry = cx * sinY + cy * cosY
+                                    val px = w * (0.5f + rx * 0.72f)
+                                    val py = h * (0.56f + ry * 0.54f - nz * 0.24f)
+                                    return Offset(px, py)
+                                }
+
+                                Canvas(modifier = Modifier.fillMaxSize()) {
+                                    val w = size.width
+                                    val h = size.height
+
+                                    // Subtle 3D floor grid
+                                    for (g in 0..4) {
+                                        val t = g / 4f
+                                        drawLine(
+                                            Color(0xFF1E293B).copy(alpha = 0.45f),
+                                            project3D(0.05f, t, 0f, w, h),
+                                            project3D(0.95f, t, 0f, w, h),
+                                            strokeWidth = 1f
+                                        )
+                                        drawLine(
+                                            Color(0xFF1E293B).copy(alpha = 0.45f),
+                                            project3D(t, 0.05f, 0f, w, h),
+                                            project3D(t, 0.95f, 0f, w, h),
+                                            strokeWidth = 1f
+                                        )
+                                    }
+
+                                    // 3D BMW Sedan Wireframe: Lower Chassis Sill (z=0.10), Beltline (z=0.38), Roofline (z=0.72)
+                                    val lowerPts = listOf(
+                                        project3D(0.24f, 0.08f, 0.10f, w, h),
+                                        project3D(0.76f, 0.08f, 0.10f, w, h),
+                                        project3D(0.78f, 0.92f, 0.10f, w, h),
+                                        project3D(0.22f, 0.92f, 0.10f, w, h)
+                                    )
+                                    val beltPts = listOf(
+                                        project3D(0.26f, 0.09f, 0.36f, w, h),
+                                        project3D(0.74f, 0.09f, 0.36f, w, h),
+                                        project3D(0.75f, 0.90f, 0.36f, w, h),
+                                        project3D(0.25f, 0.90f, 0.36f, w, h)
+                                    )
+                                    val roofPts = listOf(
+                                        project3D(0.32f, 0.32f, 0.72f, w, h),
+                                        project3D(0.68f, 0.32f, 0.72f, w, h),
+                                        project3D(0.68f, 0.70f, 0.72f, w, h),
+                                        project3D(0.32f, 0.70f, 0.72f, w, h)
+                                    )
+
+                                    fun drawLoop(pts: List<Offset>, color: Color, stroke: Float) {
+                                        for (i in pts.indices) {
+                                            drawLine(color, pts[i], pts[(i + 1) % pts.size], strokeWidth = stroke)
+                                        }
+                                    }
+
+                                    // Shadow floor
+                                    val floorPath = androidx.compose.ui.graphics.Path().apply {
+                                        val f0 = project3D(0.22f, 0.06f, 0f, w, h)
+                                        val f1 = project3D(0.78f, 0.06f, 0f, w, h)
+                                        val f2 = project3D(0.80f, 0.94f, 0f, w, h)
+                                        val f3 = project3D(0.20f, 0.94f, 0f, w, h)
+                                        moveTo(f0.x, f0.y); lineTo(f1.x, f1.y); lineTo(f2.x, f2.y); lineTo(f3.x, f3.y); close()
+                                    }
+                                    drawPath(floorPath, Color(0xFF0F172A).copy(alpha = 0.85f))
+
+                                    drawLoop(lowerPts, Color(0xFF1D4ED8).copy(alpha = 0.65f), 2f)
+                                    drawLoop(beltPts, Color(0xFF38BDF8).copy(alpha = 0.75f), 2f)
+                                    drawLoop(roofPts, Color(0xFF7DD3FC).copy(alpha = 0.85f), 2.2f)
+
+                                    // Vertical pillars (lower -> belt, belt -> roof)
+                                    for (i in 0..3) {
+                                        drawLine(Color(0xFF38BDF8).copy(alpha = 0.45f), lowerPts[i], beltPts[i], strokeWidth = 1.5f)
+                                        drawLine(Color(0xFF7DD3FC).copy(alpha = 0.6f), beltPts[i], roofPts[i], strokeWidth = 1.8f)
+                                    }
+
+                                    // 4 Wheels in 3D
+                                    listOf(
+                                        0.20f to 0.22f, 0.80f to 0.22f,
+                                        0.20f to 0.78f, 0.80f to 0.78f
+                                    ).forEach { (wx, wy) ->
+                                        val wc = project3D(wx, wy, 0.08f, w, h)
+                                        drawCircle(Color(0xFF334155), radius = 10f, center = wc)
+                                        drawCircle(Color(0xFF64748B), radius = 10f, center = wc, style = Stroke(width = 2f))
+                                    }
+
+                                    // BMW Kidney Grille / Headlights
+                                    drawCircle(Color(0xFF38BDF8), radius = 4f, center = project3D(0.32f, 0.09f, 0.26f, w, h))
+                                    drawCircle(Color(0xFF38BDF8), radius = 4f, center = project3D(0.68f, 0.09f, 0.26f, w, h))
+                                    // Taillights
+                                    drawCircle(Color(0xFFEF4444), radius = 4f, center = project3D(0.32f, 0.91f, 0.28f, w, h))
+                                    drawCircle(Color(0xFFEF4444), radius = 4f, center = project3D(0.68f, 0.91f, 0.28f, w, h))
+
+                                    // Central CAN/FlexRay backbone in 3D
+                                    val gw3d = project3D(0.24f, 0.54f, 0.30f, w, h)
+                                    nodes.forEach { node ->
+                                        val nz = when {
+                                            node.yFraction < 0.25f -> 0.30f
+                                            node.yFraction < 0.60f -> 0.42f
+                                            else -> 0.32f
+                                        }
+                                        val np = project3D(node.xFraction, node.yFraction, nz, w, h)
+                                        val ecu = ecuByAddr[node.address]
+                                        val nodeDtcs = dtcsByAddr[node.address].orEmpty()
+                                        val lineColor = when {
+                                            nodeDtcs.any { it.severity == DtcSeverity.CRITICAL } -> StatusRed
+                                            nodeDtcs.isNotEmpty() -> StatusAmber
+                                            ecu != null -> Color(0xFF1E3A8A).copy(alpha = 0.75f)
+                                            else -> Color(0xFF1E293B).copy(alpha = 0.5f)
+                                        }
+                                        drawLine(lineColor, gw3d, np, strokeWidth = 1.6f)
+                                    }
+                                }
+
+                                // 3D Projected Interactive ECU Badges
+                                nodes.forEach { node ->
+                                    val ecu = ecuByAddr[node.address]
+                                    val nodeDtcs = dtcsByAddr[node.address].orEmpty()
+                                    val nodeColor = when {
+                                        nodeDtcs.any { it.severity == DtcSeverity.CRITICAL } -> StatusRed
+                                        nodeDtcs.isNotEmpty() || (ecu?.activeDtcCount ?: 0) > 0 -> StatusAmber
+                                        ecu != null -> StatusGreen
+                                        else -> Color(0xFF475569)
+                                    }
+                                    val isSelected = selectedAddress == node.address
+                                    val nz = when {
+                                        node.yFraction < 0.25f -> 0.30f
+                                        node.yFraction < 0.60f -> 0.42f
+                                        else -> 0.32f
+                                    }
+                                    val cx = node.xFraction - 0.5f
+                                    val cy = node.yFraction - 0.5f
+                                    val rx = cx * cosY - cy * sinY
+                                    val ry = cx * sinY + cy * cosY
+                                    val pxFrac = (0.5f + rx * 0.72f).coerceIn(0.08f, 0.92f)
+                                    val pyFrac = (0.56f + ry * 0.54f - nz * 0.24f).coerceIn(0.08f, 0.90f)
+
+                                    Box(
+                                        modifier = Modifier
+                                            .offset(
+                                                x = (boxW * pxFrac) - 24.dp,
+                                                y = (boxH * pyFrac) - 11.dp
+                                            )
+                                            .width(48.dp)
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(nodeColor.copy(alpha = if (ecu != null) 0.90f else 0.42f))
+                                            .border(
+                                                width = if (isSelected) 2.dp else 1.dp,
+                                                color = if (isSelected) Color.White else nodeColor,
+                                                shape = RoundedCornerShape(6.dp)
+                                            )
+                                            .clickable { selectedAddress = if (isSelected) null else node.address }
+                                            .padding(vertical = 2.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = ecu?.shortName?.take(6) ?: node.label,
+                                            color = Color.White,
+                                            fontSize = 8.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontFamily = FontFamily.Monospace,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                            }
+
+                            // 3D Rotation Slider
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text("3D Yaw: ${yawDeg.toInt()}°", color = theme.textSecondary, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                                androidx.compose.material3.Slider(
+                                    value = yawDeg,
+                                    onValueChange = { yawDeg = it },
+                                    valueRange = -45f..45f,
+                                    modifier = Modifier.weight(1f).height(24.dp)
+                                )
+                            }
+                        }
+                    }
+                    TopologyViewMode.MAP_2D -> {
                 // 2D Car Chassis Canvas + Interactive ECU Nodes
                 BoxWithConstraints(
                     modifier = Modifier
@@ -439,56 +703,72 @@ fun EcuTopologyMapCard(
                         }
                     }
                 }
+                }
+                } // end when(viewMode)
 
-                // Selected ECU Detail Strip
+                // Selected ECU Detail Strip (shared by 2D Map & 3D View)
                 val selAddr = selectedAddress
-                if (selAddr != null) {
+                if (selAddr != null && viewMode != TopologyViewMode.LIST) {
                     val ecu = ecuByAddr[selAddr]
                     val nodeDtcs = dtcsByAddr[selAddr].orEmpty()
-                    Row(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(8.dp))
                             .background(theme.cardElevated)
                             .padding(horizontal = 10.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = "${ecu?.shortName ?: "ECU"} (0x%02X) — ${ecu?.fullName ?: "Not scanned"}".format(selAddr),
-                                color = theme.textPrimary,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = "SW: ${ecu?.softwareVersion?.ifBlank { "-" } ?: "-"} • DTC: ${nodeDtcs.size}",
-                                color = theme.textSecondary,
-                                fontSize = 10.sp,
-                                fontFamily = FontFamily.Monospace
-                            )
-                        }
-                        val stColor = when {
-                            nodeDtcs.any { it.severity == DtcSeverity.CRITICAL } -> StatusRed
-                            nodeDtcs.isNotEmpty() -> StatusAmber
-                            ecu != null -> StatusGreen
-                            else -> theme.textSecondary
-                        }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(stColor.copy(alpha = 0.18f))
-                                .padding(horizontal = 8.dp, vertical = 3.dp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = if (nodeDtcs.isEmpty()) "OK" else "${nodeDtcs.size} DTC",
-                                color = stColor,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold
-                            )
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = "${ecu?.shortName ?: "ECU"} (0x%02X) — ${ecu?.fullName ?: "Not scanned"}".format(selAddr),
+                                    color = theme.textPrimary,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "SW: ${ecu?.softwareVersion?.ifBlank { "-" } ?: "-"} • DTC: ${nodeDtcs.size}",
+                                    color = theme.textSecondary,
+                                    fontSize = 10.sp,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                            }
+                            val stColor = when {
+                                nodeDtcs.any { it.severity == DtcSeverity.CRITICAL } -> StatusRed
+                                nodeDtcs.isNotEmpty() -> StatusAmber
+                                ecu != null -> StatusGreen
+                                else -> theme.textSecondary
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(stColor.copy(alpha = 0.18f))
+                                    .padding(horizontal = 8.dp, vertical = 3.dp)
+                            ) {
+                                Text(
+                                    text = if (nodeDtcs.isEmpty()) "OK" else "${nodeDtcs.size} DTC",
+                                    color = stColor,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                        if (nodeDtcs.isNotEmpty()) {
+                            nodeDtcs.forEach { d ->
+                                Text(
+                                    text = "${d.code} • ${com.punhanaghayev.bimmerpro.core.i18n.GlobalTextLocalizer.localize(d.localizedTitle(strings), strings.language)}",
+                                    color = StatusAmber,
+                                    fontSize = 10.sp,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                            }
                         }
                     }
-                }
                 }
             }
         }
