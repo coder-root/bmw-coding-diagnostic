@@ -286,6 +286,91 @@ fun GarageScreen(
                             }
                         }
 
+                        // Offline VIN -> Factory Build Sheet & Fluid/Battery Recipe
+                        val buildSheet = remember(profile.vin, strings.language) {
+                            com.punhanaghayev.bimmerpro.core.bmw.VinBuildSheetDecoder.decode(profile, strings.language)
+                        }
+                        var showBuildSheet by remember { mutableStateOf(false) }
+                        val buildSheetTitle = when (strings.language) {
+                            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Fabrika Üretim Kartı & Yağ/Akü Reçetesi"
+                            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Zavod İstehsal Kartı & Yağ/Akü Resepti"
+                            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Werks-Build-Sheet & Fluid-/Batterierezept"
+                            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Заводская карта & Спецификация масел/АКБ"
+                            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Factory Build Sheet & Fluid/Battery Recipe"
+                        }
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(theme.cardElevated)
+                                .clickable { showBuildSheet = !showBuildSheet }
+                                .padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = buildSheetTitle,
+                                    color = theme.primaryBright,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp,
+                                    modifier = Modifier.weight(1f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = if (showBuildSheet) strings.hideBtn else strings.showBtn,
+                                    color = theme.textSecondary,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1
+                                )
+                            }
+                            if (showBuildSheet) {
+                                val recipeRows = listOf(
+                                    "Plant" to buildSheet.plantName,
+                                    "Gearbox" to buildSheet.gearboxSpec,
+                                    "Engine Oil" to buildSheet.engineOilSpec,
+                                    "Trans / xDrive" to buildSheet.transFluidSpec,
+                                    "Battery" to buildSheet.batterySpec
+                                )
+                                recipeRows.forEach { (k, v) ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(theme.card)
+                                            .padding(horizontal = 8.dp, vertical = 5.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(k, color = theme.textSecondary, fontSize = 10.sp)
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(
+                                            text = v,
+                                            color = theme.textPrimary,
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                                buildSheet.commonSibs.forEach { sib ->
+                                    Text(
+                                        text = "• $sib",
+                                        color = com.punhanaghayev.bimmerpro.ui.theme.StatusAmber,
+                                        fontSize = 10.sp,
+                                        lineHeight = 14.sp
+                                    )
+                                }
+                            }
+                        }
+
                         // BimmerCode-style Vehicle Equipment (FA/VO) Overview
                         var showEquipment by remember { mutableStateOf(false) }
                         Column(

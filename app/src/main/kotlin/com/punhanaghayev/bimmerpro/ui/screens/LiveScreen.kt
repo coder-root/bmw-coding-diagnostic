@@ -445,6 +445,18 @@ fun LiveScreen(
                 )
             }
             item {
+                com.punhanaghayev.bimmerpro.ui.components.LiveVehicleChassisRadarCard(
+                    profile = profile,
+                    channels = session.liveChannels
+                )
+            }
+            item {
+                com.punhanaghayev.bimmerpro.ui.components.MhdLogAnalyzerCard(
+                    profile = profile,
+                    channels = session.liveChannels
+                )
+            }
+            item {
                 com.punhanaghayev.bimmerpro.ui.components.LiveOscilloscopeCard(
                     channels = session.liveChannels
                 )
