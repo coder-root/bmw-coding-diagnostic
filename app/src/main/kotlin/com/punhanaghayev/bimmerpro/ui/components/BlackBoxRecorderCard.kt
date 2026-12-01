@@ -99,7 +99,9 @@ fun BlackBoxRecorderCard(
                     timestamp = ts,
                     triggerReason = trigger,
                     frameCount = ringBuffer.size,
-                    summaryLine = top4.joinToString(" | ") { "${it.id.uppercase()}: %.1f${it.unit}".format(it.currentValue) },
+                    summaryLine = top4.chunked(2).joinToString("\n") { pair ->
+                        pair.joinToString(" | ") { "${it.id.uppercase()}: %.1f${it.unit}".format(it.currentValue) }
+                    },
                     csvPayload = "$header\n" + ringBuffer.joinToString("\n")
                 )
             )
@@ -210,7 +212,9 @@ fun BlackBoxRecorderCard(
                                 timestamp = ts,
                                 triggerReason = "Manual Lock",
                                 frameCount = ringBuffer.size.coerceAtLeast(1),
-                                summaryLine = top4.joinToString(" | ") { "${it.id.uppercase()}: %.1f${it.unit}".format(it.currentValue) },
+                                summaryLine = top4.chunked(2).joinToString("\n") { pair ->
+                        pair.joinToString(" | ") { "${it.id.uppercase()}: %.1f${it.unit}".format(it.currentValue) }
+                    },
                                 csvPayload = "$header\n" + ringBuffer.joinToString("\n")
                             )
                         )

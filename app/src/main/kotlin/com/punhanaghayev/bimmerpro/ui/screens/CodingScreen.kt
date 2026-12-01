@@ -1234,12 +1234,13 @@ fun CodingScreen(
                 2 -> {
                     // 1-Click BMW FA/VO Retrofit Wizard (CarPlay, Android Auto, 2TB, 6NS, 6WB, B&W DSP)
                     item {
-                        val retrofitTitle = when (strings.language) {
-                            AppLanguage.EN, AppLanguage.DE -> "1-Click FA/VO Retrofits (CarPlay / Android Auto / 2TB)"
-                            AppLanguage.AZ -> "1-Klik FA/VO Aktivasiya (CarPlay / Android Auto / 2TB)"
-                            AppLanguage.RU -> "Активация FA/VO в 1-Клик (CarPlay / Android Auto / 2TB)"
-                            AppLanguage.TR -> "1-Tık FA/VO Retrofit (CarPlay / Android Auto / 2TB)"
+                        val retrofitMain = when (strings.language) {
+                            AppLanguage.EN, AppLanguage.DE -> "1-Click FA/VO Retrofits"
+                            AppLanguage.AZ -> "1-Klik FA/VO Aktivasiya"
+                            AppLanguage.RU -> "Активация FA/VO в 1-Клик"
+                            AppLanguage.TR -> "1-Tık FA/VO Retrofit"
                         }
+                        val retrofitSub = "(CarPlay / Android Auto / 2TB)"
                         val retrofitHint = when (strings.language) {
                             AppLanguage.EN, AppLanguage.DE -> "Tap to preview VO Hex Diff & affected ECUs. CarPlay/AA require NBT EVO (ID5/6) or MGU + valid FSC."
                             AppLanguage.AZ -> "VO Hex fərqini və təsir edilən ECU-ları görmək üçün toxunun. CarPlay/AA üçün NBT EVO və ya MGU + FSC lazımdır."
@@ -1257,7 +1258,8 @@ fun CodingScreen(
                             Triple("6F1", "B&W Sound DSP", "Bowers & Wilkins Diamond Sound Profile")
                         )
                         com.punhanaghayev.bimmerpro.ui.components.BmwSectionSurface {
-                            Text(retrofitTitle, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Text(retrofitMain, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Text(retrofitSub, color = theme.primaryBright, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                             Text(retrofitHint, color = theme.textSecondary, fontSize = 10.sp)
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 retrofits.chunked(2).forEach { pair ->
@@ -1315,27 +1317,54 @@ fun CodingScreen(
                     }
 
                     item {
+                        val defaultFaExpanded = com.punhanaghayev.bimmerpro.ui.theme.LocalDefaultPanelsExpanded.current
+                        var showFaOptions by remember(defaultFaExpanded) { mutableStateOf(defaultFaExpanded) }
+                        val showLbl = when (strings.language) {
+                            AppLanguage.EN -> "Show"; AppLanguage.DE -> "Anzeigen"; AppLanguage.AZ -> "Göstər"; AppLanguage.RU -> "Показать"; AppLanguage.TR -> "Göster"
+                        }
+                        val hideLbl = when (strings.language) {
+                            AppLanguage.EN -> "Hide"; AppLanguage.DE -> "Ausblenden"; AppLanguage.AZ -> "Gizlət"; AppLanguage.RU -> "Скрыть"; AppLanguage.TR -> "Gizle"
+                        }
                         Card(
                             colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
                             border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
                             shape = RoundedCornerShape(14.dp)
                         ) {
                             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text(strings.faVoTitle, fontWeight = FontWeight.Bold, color = theme.textPrimary)
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { showFaOptions = !showFaOptions },
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    profile.faOptions.forEach { opt ->
-                                        Box(
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(8.dp))
-                                                .background(theme.cardElevated)
-                                                .padding(horizontal = 10.dp, vertical = 6.dp)
-                                        ) {
-                                            val localizedOptDesc = com.punhanaghayev.bimmerpro.core.bmw.BmwFaOptionDictionary.lookup(opt.code, strings.language)
-                                                ?: com.punhanaghayev.bimmerpro.core.i18n.GlobalTextLocalizer.localize(opt.description, strings.language)
-                                            Text("${opt.code} • $localizedOptDesc", color = theme.textPrimary, fontSize = 11.sp)
+                                    Text(strings.faVoTitle, fontWeight = FontWeight.Bold, color = theme.textPrimary, modifier = Modifier.weight(1f))
+                                    Row(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(theme.surface)
+                                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(if (showFaOptions) hideLbl else showLbl, color = theme.primaryBright, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+                                com.punhanaghayev.bimmerpro.ui.components.BmwSmoothExpandable(visible = showFaOptions) {
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        profile.faOptions.forEach { opt ->
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(8.dp))
+                                                    .background(theme.cardElevated)
+                                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                                            ) {
+                                                val localizedOptDesc = com.punhanaghayev.bimmerpro.core.bmw.BmwFaOptionDictionary.lookup(opt.code, strings.language)
+                                                    ?: com.punhanaghayev.bimmerpro.core.i18n.GlobalTextLocalizer.localize(opt.description, strings.language)
+                                                Text("${opt.code} • $localizedOptDesc", color = theme.textPrimary, fontSize = 11.sp)
+                                            }
                                         }
                                     }
                                 }
@@ -1465,13 +1494,18 @@ fun CodingScreen(
                             shape = RoundedCornerShape(14.dp)
                         ) {
                             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(strings.fscTitle, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                val fscMain = strings.fscTitle.substringBefore(" (").trim()
+                                val fscSub = strings.fscTitle.substringAfter(" (", "").let { if (it.isNotEmpty()) "($it" else "" }
+                                Text(fscMain, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                if (fscSub.isNotEmpty()) {
+                                    Text(fscSub, color = theme.primaryBright, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                }
                                 BmwOutlinedButton(
                                     text = strings.fscRefreshBtn,
                                     onClick = onReadFsc,
                                     modifier = Modifier.fillMaxWidth()
                                 )
-                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     BmwOutlinedButton(
                                         text = when (strings.language) {
                                             AppLanguage.EN, AppLanguage.DE -> "Import .FSC/.DER"
@@ -1480,7 +1514,7 @@ fun CodingScreen(
                                             AppLanguage.TR -> ".FSC/.DER Yükle"
                                         },
                                         icon = Icons.Default.Upload,
-                                        modifier = Modifier.weight(1.18f),
+                                        modifier = Modifier.fillMaxWidth(),
                                         onClick = { oemFscImportLauncher.launch(arrayOf("*/*")) }
                                     )
                                     BmwOutlinedButton(
@@ -1491,7 +1525,7 @@ fun CodingScreen(
                                             AppLanguage.TR -> "FSC Yedekle"
                                         },
                                         icon = Icons.Default.Download,
-                                        modifier = Modifier.weight(0.82f),
+                                        modifier = Modifier.fillMaxWidth(),
                                         onClick = {
                                             val dump = buildString {
                                                 appendLine("# BMW Expert PRO OEM FSC Backup — VIN: ${profile.vin}")
@@ -1670,7 +1704,7 @@ fun CodingScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
                                 text = strings.stagedChangesTitle.format(totalStaged),
                                 fontWeight = FontWeight.Bold,
@@ -1697,16 +1731,6 @@ fun CodingScreen(
                                     }
                                 )
                             }
-                        }
-                        Button(
-                            onClick = { showSafetyDialog = true },
-                            enabled = voltageSafe,
-                            colors = ButtonDefaults.buttonColors(containerColor = theme.primary),
-                            modifier = Modifier.height(40.dp)
-                        ) {
-                            Icon(Icons.Default.Memory, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(strings.codeVehicleBatchBtn, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, softWrap = false)
                         }
                     }
 
@@ -1762,6 +1786,36 @@ fun CodingScreen(
                                 }
                             }
                         }
+                    }
+
+                    val closeBtnLabel = when (strings.language) {
+                        AppLanguage.EN -> "Close"
+                        AppLanguage.DE -> "Schließen"
+                        AppLanguage.AZ -> "Bağla"
+                        AppLanguage.RU -> "Закрыть"
+                        AppLanguage.TR -> "Kapat"
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        BmwPrimaryButton(
+                            text = strings.codeVehicleBatchBtn,
+                            icon = Icons.Default.Memory,
+                            enabled = voltageSafe,
+                            modifier = Modifier.weight(1f),
+                            onClick = { showSafetyDialog = true }
+                        )
+                        BmwOutlinedButton(
+                            text = closeBtnLabel,
+                            modifier = Modifier.weight(0.65f),
+                            onClick = {
+                                stagedPresets = emptyMap()
+                                stagedCafds = emptyMap()
+                                activeBundleKey = null
+                                showPendingDetails = false
+                            }
+                        )
                     }
                 }
             }

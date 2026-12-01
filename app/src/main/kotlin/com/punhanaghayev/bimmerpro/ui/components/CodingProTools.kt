@@ -76,99 +76,146 @@ fun HexDiffTimeMachineDialog(
         AppLanguage.TR -> "Görsel CAFD / NCD Hex Diff & Zaman Makinesi"
     }
 
-    AlertDialog(
+    val noSnapMsg = when (lang) {
+        AppLanguage.EN -> "No snapshots available."
+        AppLanguage.DE -> "Keine Snapshots verfügbar."
+        AppLanguage.AZ -> "Heç bir ehtiyat nüsxə yoxdur."
+        AppLanguage.RU -> "Снимки отсутствуют."
+        AppLanguage.TR -> "Henüz yedek snapshot bulunmuyor."
+    }
+    val restoreBtnLbl = when (lang) {
+        AppLanguage.EN -> "Restore #${idxA + 1}"
+        AppLanguage.DE -> "#${idxA + 1} Wiederherstellen"
+        AppLanguage.AZ -> "#${idxA + 1} Bərpa Et"
+        AppLanguage.RU -> "Восстановить #${idxA + 1}"
+        AppLanguage.TR -> "#${idxA + 1} Geri Yükle"
+    }
+    val closeBtnLbl = when (lang) {
+        AppLanguage.EN -> "Close"
+        AppLanguage.DE -> "Schließen"
+        AppLanguage.AZ -> "Bağla"
+        AppLanguage.RU -> "Закрыть"
+        AppLanguage.TR -> "Kapat"
+    }
+
+    androidx.compose.ui.window.Dialog(
         onDismissRequest = onDismiss,
-        containerColor = theme.card,
-        title = { Text(title, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp) },
-        text = {
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        androidx.compose.material3.Surface(
+            modifier = Modifier.fillMaxWidth().padding(0.dp),
+            color = theme.surface
+        ) {
             Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                if (snapA == null) {
-                    Text("No snapshots available.", color = theme.textSecondary, fontSize = 12.sp)
-                } else {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        OutlinedButton(
-                            onClick = { idxA = (idxA + 1) % backups.size },
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("A: #${idxA + 1} (${snapA.timestamp})", fontSize = 10.sp, maxLines = 1)
-                        }
-                        OutlinedButton(
-                            onClick = { idxB = (idxB + 1) % backups.size },
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("B: #${idxB + 1} (${snapB?.timestamp ?: "-"})", fontSize = 10.sp, maxLines = 1)
-                        }
-                    }
-
-                    Text(
-                        "A: ${snapA.ecuName} • ${snapA.summary}",
-                        color = theme.primaryBright,
-                        fontSize = 10.sp
-                    )
-                    if (snapB != null && idxB != idxA) {
-                        Text(
-                            "B: ${snapB.ecuName} • ${snapB.summary}",
-                            color = StatusAmber,
-                            fontSize = 10.sp
-                        )
-                    }
-
-                    HorizontalDivider(color = theme.outline)
-
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(theme.surface)
-                            .border(1.dp, theme.outline, RoundedCornerShape(8.dp))
-                            .padding(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        val diffs = (0 until maxBytes).mapNotNull { i ->
-                            val bA = hexA.getOrNull(i) ?: "00"
-                            val bB = hexB.getOrNull(i) ?: "00"
-                            if (bA != bB || i < 8) Triple(i, bA, bB) else null
-                        }
-                        diffs.take(12).forEach { (offset, bA, bB) ->
-                            val changed = bA != bB
-                            val rowBg = if (changed) StatusAmber.copy(alpha = 0.16f) else Color.Transparent
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(rowBg, RoundedCornerShape(4.dp))
-                                    .padding(horizontal = 4.dp, vertical = 2.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(title, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                    TextButton(onClick = onDismiss) { Text("✕", color = theme.textSecondary, fontSize = 16.sp) }
+                }
+                HorizontalDivider(color = theme.outline)
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (snapA == null) {
+                        Text(noSnapMsg, color = theme.textSecondary, fontSize = 12.sp)
+                    } else {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            OutlinedButton(
+                                onClick = { idxA = (idxA + 1) % backups.size },
+                                modifier = Modifier.weight(1f)
                             ) {
-                                Text("0x%02X".format(offset), color = theme.textSecondary, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
-                                Text(bA, color = if (changed) StatusRed else theme.textPrimary, fontSize = 10.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
-                                Text("->", color = theme.textSecondary, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
-                                Text(bB, color = if (changed) StatusGreen else theme.textPrimary, fontSize = 10.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+                                Text("A: #${idxA + 1} (${snapA.timestamp})", fontSize = 10.sp, maxLines = 1)
+                            }
+                            OutlinedButton(
+                                onClick = { idxB = (idxB + 1) % backups.size },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("B: #${idxB + 1} (${snapB?.timestamp ?: "-"})", fontSize = 10.sp, maxLines = 1)
+                            }
+                        }
+
+                        Text(
+                            "A: ${snapA.ecuName} • ${com.punhanaghayev.bimmerpro.core.i18n.GlobalTextLocalizer.localize(snapA.summary, lang)}",
+                            color = theme.primaryBright,
+                            fontSize = 11.sp
+                        )
+                        if (snapB != null && idxB != idxA) {
+                            Text(
+                                "B: ${snapB.ecuName} • ${com.punhanaghayev.bimmerpro.core.i18n.GlobalTextLocalizer.localize(snapB.summary, lang)}",
+                                color = StatusAmber,
+                                fontSize = 11.sp
+                            )
+                        }
+
+                        HorizontalDivider(color = theme.outline)
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(theme.card)
+                                .border(1.dp, theme.outline, RoundedCornerShape(8.dp))
+                                .padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            val diffs = (0 until maxBytes).mapNotNull { i ->
+                                val bA = hexA.getOrNull(i) ?: "00"
+                                val bB = hexB.getOrNull(i) ?: "00"
+                                if (bA != bB || i < 12) Triple(i, bA, bB) else null
+                            }
+                            diffs.take(24).forEach { (offset, bA, bB) ->
+                                val changed = bA != bB
+                                val rowBg = if (changed) StatusAmber.copy(alpha = 0.16f) else Color.Transparent
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .background(rowBg, RoundedCornerShape(4.dp))
+                                        .padding(horizontal = 6.dp, vertical = 3.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text("0x%02X".format(offset), color = theme.textSecondary, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+                                    Text(bA, color = if (changed) StatusRed else theme.textPrimary, fontSize = 11.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+                                    Text("->", color = theme.textSecondary, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+                                    Text(bB, color = if (changed) StatusGreen else theme.textPrimary, fontSize = 11.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+                                }
                             }
                         }
                     }
                 }
-            }
-        },
-        confirmButton = {
-            if (snapA != null) {
-                Button(
-                    onClick = {
-                        onRestoreSnapshot(snapA.id)
-                        onDismiss()
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = theme.primaryBright)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text("Restore #${idxA + 1}", fontSize = 11.sp)
+                    OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(0.45f)) {
+                        Text(closeBtnLbl, color = theme.textSecondary, fontSize = 12.sp)
+                    }
+                    if (snapA != null) {
+                        Button(
+                            onClick = {
+                                onRestoreSnapshot(snapA.id)
+                                onDismiss()
+                            },
+                            modifier = Modifier.weight(0.55f),
+                            colors = ButtonDefaults.buttonColors(containerColor = theme.primaryBright)
+                        ) {
+                            Text(restoreBtnLbl, fontSize = 12.sp)
+                        }
+                    }
                 }
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Close", color = theme.textSecondary) }
         }
-    )
+    }
 }
 
 /**

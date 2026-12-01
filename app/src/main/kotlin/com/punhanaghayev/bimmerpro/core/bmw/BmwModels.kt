@@ -205,7 +205,7 @@ data class MileageModuleReading(
         moduleName.contains("FEM", ignoreCase = true) -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "FEM (Front Electronic / Key)"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "FEM (Ön Elektron / Açar)"
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "FEM (ÐŸÐµÑ€ÐµÐ´Ð½Ð¸Ð¹ ÑÐ»ÐµÐºÑ‚Ñ€Ð¾Ð½Ð½Ñ‹Ð¹ Ð¼Ð¾Ð´ÑƒÐ»ÑŒ)"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "FEM (Передний электронный модуль)"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> moduleName
         }
         moduleName.contains("BDC", ignoreCase = true) -> when (strings.language) {
@@ -228,19 +228,19 @@ data class MileageVerificationResult(
         TamperStatus.VERIFIED -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "All ${readings.size} primary control units consistent (±$maxDifferenceKm km)"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Bütün ${readings.size} əsas idarəetmə bloku uyğundur (±$maxDifferenceKm km)"
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Ð’ÑÐµ ${readings.size} Ð±Ð»Ð¾ÐºÐ° ÑƒÐ¿Ñ€Ð°Ð²Ð»ÐµÐ½Ð¸Ñ ÑÐ¾Ð³Ð»Ð°ÑÐ¾Ð²Ð°Ð½Ñ‹ (Â±$maxDifferenceKm ÐºÐ¼)"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Все ${readings.size} блока управления согласованы (±$maxDifferenceKm км)"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> summary
         }
         TamperStatus.SUSPICIOUS_MISMATCH -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Odometer mismatch detected across ECUs (Δ $maxDifferenceKm km)!"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "ECU-lar arasında yürüş uyğunsuzluğu aşkarlandı (Δ $maxDifferenceKm km)!"
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "ÐžÐ±Ð½Ð°Ñ€ÑƒÐ¶ÐµÐ½Ð¾ Ñ€Ð°ÑÑ…Ð¾Ð¶Ð´ÐµÐ½Ð¸Ðµ Ð¿Ñ€Ð¾Ð±ÐµÐ³Ð° Ð¼ÐµÐ¶Ð´Ñƒ Ð­Ð‘Ð£ (Î” $maxDifferenceKm ÐºÐ¼)!"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Обнаружено расхождение пробега между ЭБУ (Δ $maxDifferenceKm км)!"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> summary
         }
         TamperStatus.MINOR_DRIFT -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Minor odometer drift across ECUs (±$maxDifferenceKm km, within normal tolerance)."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "ECU-lar arasında kiçik yürüş fərqi (±$maxDifferenceKm km, normal hədd daxilində)."
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "ÐÐµÐ·Ð½Ð°Ñ‡Ð¸Ñ‚ÐµÐ»ÑŒÐ½Ð¾Ðµ Ñ€Ð°ÑÑ…Ð¾Ð¶Ð´ÐµÐ½Ð¸Ðµ Ð¿Ñ€Ð¾Ð±ÐµÐ³Ð° Ð¼ÐµÐ¶Ð´Ñƒ Ð­Ð‘Ð£ (Â±$maxDifferenceKm ÐºÐ¼, Ð² Ð¿Ñ€ÐµÐ´ÐµÐ»Ð°Ñ… Ð½Ð¾Ñ€Ð¼Ñ‹)."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Незначительное расхождение пробега между ЭБУ (±$maxDifferenceKm км, в пределах нормы)."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> summary
         }
     }
@@ -355,7 +355,7 @@ data class DtcFault(
             "CD9304" -> "LIN Bus: Aktiv Radiator Jalüzü Rabitə Xətası"
             "E1C447" -> "MOST Ring Müvəqqəti Sinxronizasiya İtkisi"
             "D35A53" -> "DSC: Çatışmayan Mühərrik Fırlanma Anı Siqnalı"
-            "480A11" -> "ÆylÉ™c BÉ™ndi AÅŸÄ±nma Sensoru (Ã–n Ox) HÉ™ddÉ™dir"
+            "480A11" -> "Əyləc Bəndi Aşınma Sensoru (Ön Ox) Həddədir"
             "420311" -> "EGS ZF8: Yağ Resursu / Adaptasiya Xəbərdarlığı"
             "30FF" -> "Turbo Təzyiqi Hədəfdən Aşağıdır (Underboost)"
             "B7F8C3" -> "RAM / TCB Təcili Zəng Antenasında Yüksək Müqavimət"
@@ -366,27 +366,27 @@ data class DtcFault(
             else -> title
         }
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> when (code) {
-            "120308" -> "Ð ÐµÐ³ÑƒÐ»Ð¸Ñ€Ð¾Ð²ÐºÐ° Ð´Ð°Ð²Ð»ÐµÐ½Ð¸Ñ Ð½Ð°Ð´Ð´ÑƒÐ²Ð°: Ð´Ð°Ð²Ð»ÐµÐ½Ð¸Ðµ ÑÐ»Ð¸ÑˆÐºÐ¾Ð¼ Ð½Ð¸Ð·ÐºÐ¾Ðµ"
-            "101F01" -> "Ð£Ð³Ð¾Ð» Ð´Ñ€Ð¾ÑÑÐµÐ»ÑŒÐ½Ð¾Ð¹ Ð·Ð°ÑÐ»Ð¾Ð½ÐºÐ¸ â€” Ð½ÐµÐ´Ð¾ÑÑ‚Ð¾Ð²ÐµÑ€Ð½Ð¾ÑÑ‚ÑŒ Ð´Ð°Ð²Ð»ÐµÐ½Ð¸Ñ Ð²Ð¾ Ð²Ð¿ÑƒÑÐºÐ½Ð¾Ð¼ ÐºÐ¾Ð»Ð»ÐµÐºÑ‚Ð¾Ñ€Ðµ"
-            "B7F805" -> "USB-Ñ€Ð°Ð·ÑŠÐµÐ¼ 1: Ð¾ÑˆÐ¸Ð±ÐºÐ° ÑÐ²ÑÐ·Ð¸"
-            "245700" -> "Ð¡Ð°Ð¶ÐµÐ²Ñ‹Ð¹ Ñ„Ð¸Ð»ÑŒÑ‚Ñ€ DPF: Ð¿Ñ€ÐµÐ´ÐµÐ»ÑŒÐ½Ð°Ñ Ð¼Ð°ÑÑÐ° ÑÐ°Ð¶Ð¸"
-            "244800" -> "Ð¡Ð°Ð¶ÐµÐ²Ñ‹Ð¹ Ñ„Ð¸Ð»ÑŒÑ‚Ñ€ DPF: Ð¸ÑÑ‡ÐµÑ€Ð¿Ð°Ð½ Ñ€ÐµÑÑƒÑ€Ñ Ñ„Ð¸Ð»ÑŒÑ‚Ñ€Ð°"
-            "290900" -> "Ð¡Ð¸ÑÑ‚ÐµÐ¼Ð° Ð¿Ð¾Ð´Ð°Ñ‡Ð¸ Ð²Ð¾Ð·Ð´ÑƒÑ…Ð°: ÑÐ»Ð¸ÑˆÐºÐ¾Ð¼ Ð±Ð¾Ð»ÑŒÑˆÐ¾Ð¹ Ñ€Ð°ÑÑ…Ð¾Ð´ Ð²Ð¾Ð·Ð´ÑƒÑ…Ð° (EGR)"
-            "255000" -> "Ð ÐµÐ³ÑƒÐ»Ð¸Ñ€Ð¾Ð²ÐºÐ° Ð´Ð°Ð²Ð»ÐµÐ½Ð¸Ñ Ð² Rail: ÑÐ»Ð¸ÑˆÐºÐ¾Ð¼ Ð±Ð¾Ð»ÑŒÑˆÐ¾Ðµ Ð¾Ñ‚ÐºÐ»Ð¾Ð½ÐµÐ½Ð¸Ðµ"
-            "26CF00" -> "Ð¡Ð²ÐµÑ‡Ð° Ð½Ð°ÐºÐ°Ð»Ð¸Ð²Ð°Ð½Ð¸Ñ Ñ†Ð¸Ð»Ð¸Ð½Ð´Ñ€Ð¾Ð² 1-4: Ð¾ÑˆÐ¸Ð±ÐºÐ° Ð°ÐºÑ‚Ð¸Ð²Ð°Ñ†Ð¸Ð¸"
-            "8040B9" -> "Ð¢Ð¾Ðº Ð¿Ð¾ÐºÐ¾Ñ: Ð¾Ð±Ð½Ð°Ñ€ÑƒÐ¶ÐµÐ½ Ð¿Ð°Ñ€Ð°Ð·Ð¸Ñ‚Ð½Ñ‹Ð¹ Ñ€Ð°Ð·Ñ€ÑÐ´ ÐÐšÐ‘"
-            "8041A8" -> "Ð—Ð°Ñ‰Ð¸Ñ‚Ð° Ð¾Ñ‚ ÐºÐ¾Ñ€Ð¾Ñ‚ÐºÐ¾Ð³Ð¾ Ð·Ð°Ð¼Ñ‹ÐºÐ°Ð½Ð¸Ñ Ñ†ÐµÐ¿Ð¸ Ð¾ÑÐ²ÐµÑ‰ÐµÐ½Ð¸Ñ ÑÐ°Ð»Ð¾Ð½Ð°"
-            "CD9304" -> "Ð¨Ð¸Ð½Ð° LIN: Ð·Ð°Ð´ÐµÑ€Ð¶ÐºÐ° ÑÐ²ÑÐ·Ð¸ Ñ Ð°ÐºÑ‚Ð¸Ð²Ð½Ñ‹Ð¼Ð¸ Ð¶Ð°Ð»ÑŽÐ·Ð¸ Ñ€Ð°Ð´Ð¸Ð°Ñ‚Ð¾Ñ€Ð°"
-            "E1C447" -> "Ð¨Ð¸Ð½Ð° MOST: ÐºÑ€Ð°Ñ‚ÐºÐ¾Ð²Ñ€ÐµÐ¼ÐµÐ½Ð½Ð°Ñ Ð¿Ð¾Ñ‚ÐµÑ€Ñ ÑÐ¸Ð½Ñ…Ñ€Ð¾Ð½Ð¸Ð·Ð°Ñ†Ð¸Ð¸"
-            "D35A53" -> "DSC: Ð¾Ñ‚ÑÑƒÑ‚ÑÑ‚Ð²ÑƒÐµÑ‚ ÑÐ¸Ð³Ð½Ð°Ð» ÐºÑ€ÑƒÑ‚ÑÑ‰ÐµÐ³Ð¾ Ð¼Ð¾Ð¼ÐµÐ½Ñ‚Ð° Ð´Ð²Ð¸Ð³Ð°Ñ‚ÐµÐ»Ñ"
-            "480A11" -> "Ð”Ð°Ñ‚Ñ‡Ð¸Ðº Ð¸Ð·Ð½Ð¾ÑÐ° Ñ‚Ð¾Ñ€Ð¼Ð¾Ð·Ð½Ñ‹Ñ… ÐºÐ¾Ð»Ð¾Ð´Ð¾Ðº (Ð¿ÐµÑ€ÐµÐ´Ð½ÑÑ Ð¾ÑÑŒ)"
-            "420311" -> "ÐÐšÐŸÐŸ ZF8: Ð¿Ñ€ÐµÐ´ÑƒÐ¿Ñ€ÐµÐ¶Ð´ÐµÐ½Ð¸Ðµ Ð¾ ÑÑ‚Ð°Ñ€ÐµÐ½Ð¸Ð¸ Ð¼Ð°ÑÐ»Ð° / Ð°Ð´Ð°Ð¿Ñ‚Ð°Ñ†Ð¸Ð¸"
+            "120308" -> "Регулировка давления наддува: давление слишком низкое"
+            "101F01" -> "Угол дроссельной заслонки — недостоверность давления во впускном коллекторе"
+            "B7F805" -> "USB-разъем 1: ошибка связи"
+            "245700" -> "Сажевый фильтр DPF: предельная масса сажи"
+            "244800" -> "Сажевый фильтр DPF: исчерпан ресурс фильтра"
+            "290900" -> "Система подачи воздуха: слишком большой расход воздуха (EGR)"
+            "255000" -> "Регулировка давления в Rail: слишком большое отклонение"
+            "26CF00" -> "Свеча накаливания цилиндров 1-4: ошибка активации"
+            "8040B9" -> "Ток покоя: обнаружен паразитный разряд АКБ"
+            "8041A8" -> "Защита от короткого замыкания цепи освещения салона"
+            "CD9304" -> "Шина LIN: задержка связи с активными жалюзи радиатора"
+            "E1C447" -> "Шина MOST: кратковременная потеря синхронизации"
+            "D35A53" -> "DSC: отсутствует сигнал крутящего момента двигателя"
+            "480A11" -> "Датчик износа тормозных колодок (передняя ось)"
+            "420311" -> "АКПП ZF8: предупреждение о старении масла / адаптации"
             "30FF" -> "Турбонагнетатель: давление наддува ниже нормы (Underboost)"
-            "B7F8C3" -> "ÐÐ½Ñ‚ÐµÐ½Ð½Ð° ÑÐºÑÑ‚Ñ€ÐµÐ½Ð½Ð¾Ð³Ð¾ Ð²Ñ‹Ð·Ð¾Ð²Ð° RAM / TCB: Ð²Ñ‹ÑÐ¾ÐºÐ¾Ðµ ÑÐ¾Ð¿Ñ€Ð¾Ñ‚Ð¸Ð²Ð»ÐµÐ½Ð¸Ðµ"
-            "278F00" -> "Ð¡Ð²ÑÐ·ÑŒ Ñ Ð³ÐµÐ½ÐµÑ€Ð°Ñ‚Ð¾Ñ€Ð¾Ð¼ / Ð¾ÑˆÐ¸Ð±ÐºÐ° ÑˆÐ¸Ð½Ñ‹ BSD"
-            "28A000" -> "ÐšÐ¾Ñ€Ñ€ÐµÐ»ÑÑ†Ð¸Ñ ÑƒÐ³Ð»Ð° Ð´Ñ€Ð¾ÑÑÐµÐ»Ñ Ð¸ Ð´Ð°Ð²Ð»ÐµÐ½Ð¸Ñ Ð²Ð¾ Ð²Ð¿ÑƒÑÐºÐ½Ð¾Ð¼ ÐºÐ¾Ð»Ð»ÐµÐºÑ‚Ð¾Ñ€Ðµ"
-            "140010" -> "ÐŸÑ€Ð¾Ð¿ÑƒÑÐºÐ¸ Ð·Ð°Ð¶Ð¸Ð³Ð°Ð½Ð¸Ñ Ð² Ð½ÐµÑÐºÐ¾Ð»ÑŒÐºÐ¸Ñ… Ñ†Ð¸Ð»Ð¸Ð½Ð´Ñ€Ð°Ñ…"
-            "P2002" -> "Ð­Ñ„Ñ„ÐµÐºÑ‚Ð¸Ð²Ð½Ð¾ÑÑ‚ÑŒ ÑÐ°Ð¶ÐµÐ²Ð¾Ð³Ð¾ Ñ„Ð¸Ð»ÑŒÑ‚Ñ€Ð° DPF Ð½Ð¸Ð¶Ðµ Ð¿Ð¾Ñ€Ð¾Ð³Ð°"
+            "B7F8C3" -> "Антенна экстренного вызова RAM / TCB: высокое сопротивление"
+            "278F00" -> "Связь с генератором / ошибка шины BSD"
+            "28A000" -> "Корреляция угла дросселя и давления во впускном коллекторе"
+            "140010" -> "Пропуски зажигания в нескольких цилиндрах"
+            "P2002" -> "Эффективность сажевого фильтра DPF ниже порога"
             else -> title
         }
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> title
@@ -478,40 +478,40 @@ data class LiveSensorChannel(
             else -> name
         }
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> when (id) {
-            "rpm" -> "ÐžÐ±Ð¾Ñ€Ð¾Ñ‚Ñ‹ Ð´Ð²Ð¸Ð³Ð°Ñ‚ÐµÐ»Ñ"
-            "speed" -> "Ð¡ÐºÐ¾Ñ€Ð¾ÑÑ‚ÑŒ Ð°Ð²Ñ‚Ð¾Ð¼Ð¾Ð±Ð¸Ð»Ñ"
+            "rpm" -> "Обороты двигателя"
+            "speed" -> "Скорость автомобиля"
             "boost", "boost_press" -> "Давление наддува"
             "coolant" -> "Температура ОЖ"
-            "oil_temp" -> "Ð¢ÐµÐ¼Ð¿ÐµÑ€Ð°Ñ‚ÑƒÑ€Ð° Ð¼Ð¾Ñ‚Ð¾Ñ€Ð½Ð¾Ð³Ð¾ Ð¼Ð°ÑÐ»Ð°"
-            "iat" -> "Ð¢ÐµÐ¼Ð¿ÐµÑ€Ð°Ñ‚ÑƒÑ€Ð° Ð²Ð¾Ð·Ð´ÑƒÑ…Ð° Ð½Ð° Ð²Ð¿ÑƒÑÐºÐµ"
+            "oil_temp" -> "Температура моторного масла"
+            "iat" -> "Температура воздуха на впуске"
             "rail" -> "Давление в топливной рампе"
-            "load" -> "ÐÐ°Ð³Ñ€ÑƒÐ·ÐºÐ° Ð½Ð° Ð´Ð²Ð¸Ð³Ð°Ñ‚ÐµÐ»ÑŒ"
-            "throttle" -> "ÐŸÐ¾Ð»Ð¾Ð¶ÐµÐ½Ð¸Ðµ Ð´Ñ€Ð¾ÑÑÐµÐ»ÑŒÐ½Ð¾Ð¹ Ð·Ð°ÑÐ»Ð¾Ð½ÐºÐ¸"
-            "batt" -> "ÐÐ°Ð¿Ñ€ÑÐ¶ÐµÐ½Ð¸Ðµ ÐÐšÐ‘ / Ð³ÐµÐ½ÐµÑ€Ð°Ñ‚Ð¾Ñ€Ð°"
-            "trans_temp" -> "Ð¢ÐµÐ¼Ð¿ÐµÑ€Ð°Ñ‚ÑƒÑ€Ð° Ð¼Ð°ÑÐ»Ð° ZF8"
-            "dpf_diff" -> "ÐŸÐµÑ€ÐµÐ¿Ð°Ð´ Ð´Ð°Ð²Ð»ÐµÐ½Ð¸Ñ DPF"
-            "dpf_soot" -> "ÐœÐ°ÑÑÐ° ÑÐ°Ð¶Ð¸ Ð² DPF"
-            "dpf_regen_km" -> "ÐŸÑ€Ð¾Ð±ÐµÐ³ Ñ Ð¿Ð¾ÑÐ». Ñ€ÐµÐ³ÐµÐ½ÐµÑ€Ð°Ñ†Ð¸Ð¸"
-            "inj_1" -> "ÐšÐ¾Ñ€Ñ€ÐµÐºÑ†Ð¸Ñ Ñ„Ð¾Ñ€ÑÑƒÐ½ÐºÐ¸ 1"
-            "inj_2" -> "ÐšÐ¾Ñ€Ñ€ÐµÐºÑ†Ð¸Ñ Ñ„Ð¾Ñ€ÑÑƒÐ½ÐºÐ¸ 2"
-            "inj_3" -> "ÐšÐ¾Ñ€Ñ€ÐµÐºÑ†Ð¸Ñ Ñ„Ð¾Ñ€ÑÑƒÐ½ÐºÐ¸ 3"
-            "inj_4" -> "ÐšÐ¾Ñ€Ñ€ÐµÐºÑ†Ð¸Ñ Ñ„Ð¾Ñ€ÑÑƒÐ½ÐºÐ¸ 4"
+            "load" -> "Нагрузка на двигатель"
+            "throttle" -> "Положение дроссельной заслонки"
+            "batt" -> "Напряжение АКБ / генератора"
+            "trans_temp" -> "Температура масла ZF8"
+            "dpf_diff" -> "Перепад давления DPF"
+            "dpf_soot" -> "Масса сажи в DPF"
+            "dpf_regen_km" -> "Пробег с посл. регенерации"
+            "inj_1" -> "Коррекция форсунки 1"
+            "inj_2" -> "Коррекция форсунки 2"
+            "inj_3" -> "Коррекция форсунки 3"
+            "inj_4" -> "Коррекция форсунки 4"
             "turbo_target" -> "Целевое давление наддува"
-            "alt_load" -> "ÐÐ°Ð³Ñ€ÑƒÐ·ÐºÐ° Ð³ÐµÐ½ÐµÑ€Ð°Ñ‚Ð¾Ñ€Ð°"
-            "timing_corr" -> "ÐšÐ¾Ñ€Ñ€ÐµÐºÑ†Ð¸Ñ Ð£ÐžÐ— (Ð¦Ð¸Ð». 1)"
-            "timing_corr_2" -> "ÐšÐ¾Ñ€Ñ€ÐµÐºÑ†Ð¸Ñ Ð£ÐžÐ— (Ð¦Ð¸Ð». 2)"
-            "timing_corr_3" -> "ÐšÐ¾Ñ€Ñ€ÐµÐºÑ†Ð¸Ñ Ð£ÐžÐ— (Ð¦Ð¸Ð». 3)"
-            "timing_corr_4" -> "ÐšÐ¾Ñ€Ñ€ÐµÐºÑ†Ð¸Ñ Ð£ÐžÐ— (Ð¦Ð¸Ð». 4)"
-            "timing_corr_5" -> "ÐšÐ¾Ñ€Ñ€ÐµÐºÑ†Ð¸Ñ Ð£ÐžÐ— (Ð¦Ð¸Ð». 5)"
-            "timing_corr_6" -> "ÐšÐ¾Ñ€Ñ€ÐµÐºÑ†Ð¸Ñ Ð£ÐžÐ— (Ð¦Ð¸Ð». 6)"
-            "ltft" -> "Ð”Ð¾Ð»Ð³Ð¾ÑÑ€Ð¾Ñ‡Ð½Ð°Ñ ÐºÐ¾Ñ€Ñ€ÐµÐºÑ†Ð¸Ñ Ñ‚Ð¾Ð¿Ð»Ð¸Ð²Ð° (LTFT)"
-            "stft" -> "ÐšÑ€Ð°Ñ‚ÐºÐ¾ÑÑ€Ð¾Ñ‡Ð½Ð°Ñ ÐºÐ¾Ñ€Ñ€ÐµÐºÑ†Ð¸Ñ Ñ‚Ð¾Ð¿Ð»Ð¸Ð²Ð° (STFT)"
-            "lambda_afr" -> "Ð¡Ð¾ÑÑ‚Ð°Ð² ÑÐ¼ÐµÑÐ¸ (Lambda)"
-            "vanos_in_target" -> "Ð¦ÐµÐ»ÐµÐ²Ð¾Ð¹ ÑƒÐ³Ð¾Ð» VANOS Ð²Ð¿ÑƒÑÐº"
-            "vanos_in" -> "Ð¤Ð°ÐºÑ‚Ð¸Ñ‡ÐµÑÐºÐ¸Ð¹ ÑƒÐ³Ð¾Ð» VANOS Ð²Ð¿ÑƒÑÐº"
-            "hpfp_target" -> "Ð¦ÐµÐ»ÐµÐ²Ð¾Ðµ Ð´Ð°Ð²Ð»ÐµÐ½Ð¸Ðµ Ð¢ÐÐ’Ð” (HPFP)"
-            "hpfp_actual" -> "Ð¤Ð°ÐºÑ‚Ð¸Ñ‡ÐµÑÐºÐ¾Ðµ Ð´Ð°Ð²Ð»ÐµÐ½Ð¸Ðµ Ð¢ÐÐ’Ð” (HPFP)"
-            "misfire_total" -> "Ð¡Ñ‡ÐµÑ‚Ñ‡Ð¸Ðº Ð¿Ñ€Ð¾Ð¿ÑƒÑÐºÐ¾Ð² Ð·Ð°Ð¶Ð¸Ð³Ð°Ð½Ð¸Ñ"
+            "alt_load" -> "Нагрузка генератора"
+            "timing_corr" -> "Коррекция УОЗ (Цил. 1)"
+            "timing_corr_2" -> "Коррекция УОЗ (Цил. 2)"
+            "timing_corr_3" -> "Коррекция УОЗ (Цил. 3)"
+            "timing_corr_4" -> "Коррекция УОЗ (Цил. 4)"
+            "timing_corr_5" -> "Коррекция УОЗ (Цил. 5)"
+            "timing_corr_6" -> "Коррекция УОЗ (Цил. 6)"
+            "ltft" -> "Долгосрочная коррекция топлива (LTFT)"
+            "stft" -> "Краткосрочная коррекция топлива (STFT)"
+            "lambda_afr" -> "Состав смеси (Lambda)"
+            "vanos_in_target" -> "Целевой угол VANOS впуск"
+            "vanos_in" -> "Фактический угол VANOS впуск"
+            "hpfp_target" -> "Целевое давление ТНВД (HPFP)"
+            "hpfp_actual" -> "Фактическое давление ТНВД (HPFP)"
+            "misfire_total" -> "Счетчик пропусков зажигания"
             else -> name
         }
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> name
@@ -549,91 +549,91 @@ data class ServiceRoutine(
         ServiceRoutineType.BATTERY_REGISTRATION -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Battery Registration & Capacity (IBS)"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Akkumulyator Qeydiyyatı & Tutum (IBS)"
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Ð ÐµÐ³Ð¸ÑÑ‚Ñ€Ð°Ñ†Ð¸Ñ ÐÐšÐ‘ Ð¸ Ð¿Ñ€Ð¾Ñ„Ð¸Ð»Ñ (IBS)"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Регистрация АКБ и профиля (IBS)"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> title
         }
         ServiceRoutineType.DPF_REGENERATION -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Trigger Forced DPF Regeneration"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Məcburi DPF Rejenerasiyasını Başlat"
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Ð—Ð°Ð¿ÑƒÑÐº Ð¿Ñ€Ð¸Ð½ÑƒÐ´Ð¸Ñ‚ÐµÐ»ÑŒÐ½Ð¾Ð¹ Ñ€ÐµÐ³ÐµÐ½ÐµÑ€Ð°Ñ†Ð¸Ð¸ DPF"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Запуск принудительной регенерации DPF"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> title
         }
         ServiceRoutineType.EPB_SERVICE_MODE -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "EPB Parking Brake Service Mode"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Elektron ÆylÉ™c (EPB) Servis Rejimi"
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Ð¡ÐµÑ€Ð²Ð¸ÑÐ½Ñ‹Ð¹ Ñ€ÐµÐ¶Ð¸Ð¼ ÑÑ‚Ð¾ÑÐ½Ð¾Ñ‡Ð½Ð¾Ð³Ð¾ Ñ‚Ð¾Ñ€Ð¼Ð¾Ð·Ð° (EPB)"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Сервисный режим стояночного тормоза (EPB)"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> title
         }
         ServiceRoutineType.CBS_OIL_RESET -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "CBS Maintenance Reset (Oil / Brake)"
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "CBS Servis SÄ±fÄ±rlama (YaÄŸ / ÆylÉ™c)"
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Ð¡Ð±Ñ€Ð¾Ñ Ð¢Ðž CBS (ÐœÐ°ÑÐ»Ð¾ / Ð¢Ð¾Ñ€Ð¼Ð¾Ð·Ð°)"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "CBS Servis Sıfırlama (Yağ / Əyləc)"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Сброс ТО CBS (Масло / Тормоза)"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> title
         }
         ServiceRoutineType.EXHAUST_VALVE_OPEN -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Exhaust Flap Actuation (Open / OEM)"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Qaz Qapağının İdarəsi (Açıq / Zavod)"
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Ð£Ð¿Ñ€Ð°Ð²Ð»ÐµÐ½Ð¸Ðµ Ð·Ð°ÑÐ»Ð¾Ð½ÐºÐ¾Ð¹ Ð²Ñ‹Ñ…Ð»Ð¾Ð¿Ð° (ÐžÑ‚ÐºÑ€Ñ‹Ñ‚ÑŒ / Ð—Ð°Ð²Ð¾Ð´)"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Управление заслонкой выхлопа (Открыть / Завод)"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> title
         }
         ServiceRoutineType.STEERING_ANGLE_CALIBRATION -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Steering Angle Sensor Calibration (LWS)"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Sükan Bucağı Sensorunun Kalibrasiyası"
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "ÐšÐ°Ð»Ð¸Ð±Ñ€Ð¾Ð²ÐºÐ° Ð´Ð°Ñ‚Ñ‡Ð¸ÐºÐ° ÑƒÐ³Ð»Ð° Ñ€ÑƒÐ»Ñ (LWS)"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Калибровка датчика угла руля (LWS)"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> title
         }
         ServiceRoutineType.KAFAS_CAMERA_CALIBRATION -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "KAFAS Windshield Camera Dynamic Calibration"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "KAFAS Ön Şüşə Kamera Dinamik Kalibrasiyası"
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Ð”Ð¸Ð½Ð°Ð¼Ð¸Ñ‡ÐµÑÐºÐ°Ñ ÐºÐ°Ð»Ð¸Ð±Ñ€Ð¾Ð²ÐºÐ° ÐºÐ°Ð¼ÐµÑ€Ñ‹ KAFAS Ð½Ð° Ð»Ð¾Ð±Ð¾Ð²Ð¾Ð¼ ÑÑ‚ÐµÐºÐ»Ðµ"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Динамическая калибровка камеры KAFAS на лобовом стекле"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> title
         }
         ServiceRoutineType.ACC_RADAR_CALIBRATION -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "ACC / FRR Radar Sensor Offset Reset & Calibration"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "ACC / FRR Radar Bucaq Meyletməsi Sıfırlama & Kalibrasiya"
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Ð¡Ð±Ñ€Ð¾Ñ ÑƒÐ³Ð»Ð¾Ð²Ð¾Ð³Ð¾ ÑÐ¼ÐµÑ‰ÐµÐ½Ð¸Ñ Ð¸ ÐºÐ°Ð»Ð¸Ð±Ñ€Ð¾Ð²ÐºÐ° Ñ€Ð°Ð´Ð°Ñ€Ð° ACC / FRR"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Сброс углового смещения и калибровка радара ACC / FRR"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> title
         }
         ServiceRoutineType.HV_BATTERY_CONTACTOR_CHECK -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "HV Battery Contactor & Insulation Diagnostic Routine"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "HV Batareya Kontaktor & İzolyasiya Diaqnostika Rutini"
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Ð”Ð¸Ð°Ð³Ð½Ð¾ÑÑ‚Ð¸Ñ‡ÐµÑÐºÐ°Ñ Ð¿Ñ€Ð¾Ñ†ÐµÐ´ÑƒÑ€Ð° ÐºÐ¾Ð½Ñ‚Ð°ÐºÑ‚Ð¾Ñ€Ð¾Ð² Ð¸ Ð¸Ð·Ð¾Ð»ÑÑ†Ð¸Ð¸ Ð±Ð°Ñ‚Ð°Ñ€ÐµÐ¸ HV"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Диагностическая процедура контакторов и изоляции батареи HV"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> title
         }
         ServiceRoutineType.SHORT_CIRCUIT_RESET -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "FRM / FEM Short-Circuit Counter Reset"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "FRM / FEM Qısa Qapanma Kilidinin Sıfırlanması"
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Ð¡Ð±Ñ€Ð¾Ñ Ð±Ð»Ð¾ÐºÐ¸Ñ€Ð¾Ð²ÐºÐ¸ ÐºÐ¾Ñ€Ð¾Ñ‚ÐºÐ¾Ð³Ð¾ Ð·Ð°Ð¼Ñ‹ÐºÐ°Ð½Ð¸Ñ FRM / FEM"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Сброс блокировки короткого замыкания FRM / FEM"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> title
         }
         ServiceRoutineType.COOLANT_BLEEDING -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Electric Water Pump Coolant Bleeding (12 Min)"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Elektrikli Su Nasosu Hava Alma (12 Dəq)"
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "ÐŸÑ€Ð¾ÐºÐ°Ñ‡ÐºÐ° ÑÐ»ÐµÐºÑ‚Ñ€Ð¾Ð¿Ð¾Ð¼Ð¿Ñ‹ Ð¾Ñ…Ð»Ð°Ð¶Ð´ÐµÐ½Ð¸Ñ (12 Ð¼Ð¸Ð½)"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Прокачка электропомпы охлаждения (12 мин)"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> title
         }
         ServiceRoutineType.DSC_ABS_BLEED -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "DSC / ABS Hydraulic Brake Bleed Routine"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "DSC / ABS ÆylÉ™c Hidravlik Hava Alma Rutini"
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "ÐŸÑ€Ð¾ÐºÐ°Ñ‡ÐºÐ° Ñ‚Ð¾Ñ€Ð¼Ð¾Ð·Ð½Ð¾Ð¹ ÑÐ¸ÑÑ‚ÐµÐ¼Ñ‹ DSC / ABS"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Прокачка тормозной системы DSC / ABS"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> title
         }
         ServiceRoutineType.VTG_TRANSFER_CASE_RESET -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "xDrive VTG Transfer Case Oil Reset & Servo Cal"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "xDrive VTG Razdatka Yağ Sıfırlama & Kalibrasiya"
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Ð¡Ð±Ñ€Ð¾Ñ Ð¸Ð·Ð½Ð¾ÑÐ° Ð¼Ð°ÑÐ»Ð° Ð¸ ÐºÐ°Ð»Ð¸Ð±Ñ€Ð¾Ð²ÐºÐ° VTG xDrive"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Сброс износа масла и калибровка VTG xDrive"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> title
         }
         ServiceRoutineType.VALVETRONIC_LIMIT_LEARN -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Valvetronic & Throttle Stop-Limit Learning"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Valvetronic & Qaz Qapağı Limit Öyrənmə"
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "ÐžÐ±ÑƒÑ‡ÐµÐ½Ð¸Ðµ ÑƒÐ¿Ð¾Ñ€Ð¾Ð² Valvetronic Ð¸ Ð´Ñ€Ð¾ÑÑÐµÐ»Ñ"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Обучение упоров Valvetronic и дросселя"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> title
         }
         ServiceRoutineType.EHC_AIR_SUSPENSION_CAL -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "EHC Air Suspension Ride Height Calibration"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "EHC Pnevmatik Asqı Hündürlük Kalibrasiyası"
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "ÐšÐ°Ð»Ð¸Ð±Ñ€Ð¾Ð²ÐºÐ° Ð²Ñ‹ÑÐ¾Ñ‚Ñ‹ Ð¿Ð½ÐµÐ²Ð¼Ð¾Ð¿Ð¾Ð´Ð²ÐµÑÐºÐ¸ EHC"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Калибровка высоты пневмоподвески EHC"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> title
         }
     }
@@ -642,79 +642,79 @@ data class ServiceRoutine(
         ServiceRoutineType.BATTERY_REGISTRATION -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Resets alternator charging curve after battery replacement (e.g. 90Ah AGM)."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Yeni akkumulyatordan sonra şarj profilini sıfırlayır (Məs. 90Ah AGM)."
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Ð¡Ð±Ñ€Ð¾Ñ Ð¿Ñ€Ð¾Ñ„Ð¸Ð»Ñ Ð·Ð°Ñ€ÑÐ´ÐºÐ¸ Ð¿Ð¾ÑÐ»Ðµ Ð·Ð°Ð¼ÐµÐ½Ñ‹ ÐÐšÐ‘ (Ð½Ð°Ð¿Ñ€. 90Ah AGM)."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Сброс профиля зарядки после замены АКБ (напр. 90Ah AGM)."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> description
         }
         ServiceRoutineType.DPF_REGENERATION -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Requests soot burn-off regeneration cycle in DPF filter during driving."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Sürüş zamanı DPF hissi filtrində qurumun yandırılmasını aktivləşdirir."
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Ð—Ð°Ð¿Ñ€Ð¾Ñ Ñ†Ð¸ÐºÐ»Ð° Ð¿Ñ€Ð¾Ð¶Ð¸Ð³Ð° ÑÐ°Ð¶ÐµÐ²Ð¾Ð³Ð¾ Ñ„Ð¸Ð»ÑŒÑ‚Ñ€Ð° Ð²Ð¾ Ð²Ñ€ÐµÐ¼Ñ Ð´Ð²Ð¸Ð¶ÐµÐ½Ð¸Ñ."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Запрос цикла прожига сажевого фильтра во время движения."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> description
         }
         ServiceRoutineType.EPB_SERVICE_MODE -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Retracts rear caliper EMF actuator pistons for brake pad replacement."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Arxa əyləc bəndlərini dəyişmək üçün kaliper porşenini geri çəkir."
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Ð Ð°Ð·Ð²ÐµÐ´ÐµÐ½Ð¸Ðµ ÑÑƒÐ¿Ð¿Ð¾Ñ€Ñ‚Ð¾Ð² Ð´Ð»Ñ Ð·Ð°Ð¼ÐµÐ½Ñ‹ Ð·Ð°Ð´Ð½Ð¸Ñ… Ñ‚Ð¾Ñ€Ð¼Ð¾Ð·Ð½Ñ‹Ñ… ÐºÐ¾Ð»Ð¾Ð´Ð¾Ðº."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Разведение суппортов для замены задних тормозных колодок."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> description
         }
         ServiceRoutineType.CBS_OIL_RESET -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Resets iDrive service counter and writes log to digital service history."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "iDrive servis sayğacını sıfırlayır və rəqəmsal tarixçəyə qeyd edir."
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Ð¡Ð±Ñ€Ð¾Ñ ÑÐµÑ€Ð²Ð¸ÑÐ½Ð¾Ð³Ð¾ Ð¸Ð½Ñ‚ÐµÑ€Ð²Ð°Ð»Ð° iDrive Ð¸ Ð·Ð°Ð¿Ð¸ÑÑŒ Ð² Ð¸ÑÑ‚Ð¾Ñ€Ð¸ÑŽ Ð¾Ð±ÑÐ»ÑƒÐ¶Ð¸Ð²Ð°Ð½Ð¸Ñ."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Сброс сервисного интервала iDrive и запись в историю обслуживания."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> description
         }
         ServiceRoutineType.KAFAS_CAMERA_CALIBRATION -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Initiates dynamic camera learning following windshield replacement or LDW/SLI errors."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Ön şüşə dəyişimi və ya zolaq nəzarət xətası sonrası kameranın dinamik öyrənməsini başladır."
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Ð—Ð°Ð¿ÑƒÑÐº Ð´Ð¸Ð½Ð°Ð¼Ð¸Ñ‡ÐµÑÐºÐ¾Ð³Ð¾ Ð¾Ð±ÑƒÑ‡ÐµÐ½Ð¸Ñ ÐºÐ°Ð¼ÐµÑ€Ñ‹ Ð¿Ð¾ÑÐ»Ðµ Ð·Ð°Ð¼ÐµÐ½Ñ‹ ÑÑ‚ÐµÐºÐ»Ð° Ð¸Ð»Ð¸ ÑÐ±Ð¾Ñ LDW/SLI."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Запуск динамического обучения камеры после замены стекла или сбоя LDW/SLI."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> description
         }
         ServiceRoutineType.ACC_RADAR_CALIBRATION -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Resets radar mounting offset angles and activates alignment drive cycle."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Radar montaj meyletmə bucaqlarını sıfırlayır və kalibrasiya sürüşünü aktivləşdirir."
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Ð¡Ð±Ñ€Ð¾Ñ ÑƒÐ³Ð»Ð¾Ð²Ñ‹Ñ… ÑÐ¼ÐµÑ‰ÐµÐ½Ð¸Ð¹ Ð¼Ð¾Ð½Ñ‚Ð°Ð¶Ð° Ñ€Ð°Ð´Ð°Ñ€Ð° Ð¸ Ð·Ð°Ð¿ÑƒÑÐº ÑŽÑÑ‚Ð¸Ñ€Ð¾Ð²Ð¾Ñ‡Ð½Ð¾Ð¹ Ð¿Ð¾ÐµÐ·Ð´ÐºÐ¸."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Сброс угловых смещений монтажа радара и запуск юстировочной поездки."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> description
         }
         ServiceRoutineType.HV_BATTERY_CONTACTOR_CHECK -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Tests main HV contactors and insulation integrity (>500 kOhm) for EV/PHEV safety."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "EV/PHEV təhlükəsizliyi üçün əsas HV kontaktorlarını və izolyasiya müqavimətini yoxlayır."
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "ÐŸÑ€Ð¾Ð²ÐµÑ€ÐºÐ° Ð³Ð»Ð°Ð²Ð½Ñ‹Ñ… Ð²Ñ‹ÑÐ¾ÐºÐ¾Ð²Ð¾Ð»ÑŒÑ‚Ð½Ñ‹Ñ… ÐºÐ¾Ð½Ñ‚Ð°ÐºÑ‚Ð¾Ñ€Ð¾Ð² Ð¸ ÑÐ¾Ð¿Ñ€Ð¾Ñ‚Ð¸Ð²Ð»ÐµÐ½Ð¸Ñ Ð¸Ð·Ð¾Ð»ÑÑ†Ð¸Ð¸ (>500 ÐºÐžÐ¼)."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Проверка главных высоковольтных контакторов и сопротивления изоляции (>500 кОм)."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> description
         }
         ServiceRoutineType.SHORT_CIRCUIT_RESET -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Clears FRM/FEM/BDC short-circuit output lock counters after lamp/wiring repair."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Lampa və ya naqil təmirindən sonra FRM/FEM/BDC qısa qapanma blokunu sıfırlayır."
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Ð¡Ð±Ñ€Ð¾Ñ ÑÑ‡ÐµÑ‚Ñ‡Ð¸ÐºÐ¾Ð² Ð±Ð»Ð¾ÐºÐ¸Ñ€Ð¾Ð²ÐºÐ¸ Ð²Ñ‹Ñ…Ð¾Ð´Ð° FRM/FEM/BDC Ð¿Ð¾ÑÐ»Ðµ ÑƒÑÑ‚Ñ€Ð°Ð½ÐµÐ½Ð¸Ñ Ð·Ð°Ð¼Ñ‹ÐºÐ°Ð½Ð¸Ñ."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Сброс счетчиков блокировки выхода FRM/FEM/BDC после устранения замыкания."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> description
         }
         ServiceRoutineType.COOLANT_BLEEDING -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Activates electric coolant pump cycling (12 min) after thermostat, radiator, or pump service."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Termostat, radiator və ya nasos təmirindən sonra elektrikli su nasosunu 12 dəq dövriyyəyə salır."
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Ð—Ð°Ð¿ÑƒÑÐºÐ°ÐµÑ‚ 12-Ð¼Ð¸Ð½ÑƒÑ‚Ð½Ñ‹Ð¹ Ñ†Ð¸ÐºÐ» Ð¿Ñ€Ð¾ÐºÐ°Ñ‡ÐºÐ¸ ÑÐ»ÐµÐºÑ‚Ñ€Ð¾Ð¿Ð¾Ð¼Ð¿Ñ‹ Ð¿Ð¾ÑÐ»Ðµ Ð¾Ð±ÑÐ»ÑƒÐ¶Ð¸Ð²Ð°Ð½Ð¸Ñ ÑÐ¸ÑÑ‚ÐµÐ¼Ñ‹ Ð¾Ñ…Ð»Ð°Ð¶Ð´ÐµÐ½Ð¸Ñ."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Запускает 12-минутный цикл прокачки электропомпы после обслуживания системы охлаждения."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> description
         }
         ServiceRoutineType.DSC_ABS_BLEED -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Cycles DSC hydraulic valves & ABS pump per wheel circuit for brake fluid bleeding."
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "ÆylÉ™c mayesinin havasÄ±nÄ± almaq Ã¼Ã§Ã¼n DSC klapanlarÄ±nÄ± vÉ™ ABS nasosunu iÅŸÉ™ salÄ±r."
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "ÐÐºÑ‚Ð¸Ð²Ð°Ñ†Ð¸Ñ ÐºÐ»Ð°Ð¿Ð°Ð½Ð¾Ð² DSC Ð¸ Ð½Ð°ÑÐ¾ÑÐ° ABS Ð´Ð»Ñ Ð¿Ñ€Ð¾ÐºÐ°Ñ‡ÐºÐ¸ Ñ‚Ð¾Ñ€Ð¼Ð¾Ð·Ð½Ñ‹Ñ… ÐºÐ¾Ð½Ñ‚ÑƒÑ€Ð¾Ð²."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Əyləc mayesinin havasını almaq üçün DSC klapanlarını və ABS nasosunu işə salır."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Активация клапанов DSC и насоса ABS для прокачки тормозных контуров."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> description
         }
         ServiceRoutineType.VTG_TRANSFER_CASE_RESET -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Resets VTG transfer case oil wear counter and runs actuator angle calibration."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "VTG razdatka yağ aşınma sayğacını sıfırlayır və servo bucaq kalibrasiyasını icra edir."
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Ð¡Ð±Ñ€Ð¾Ñ ÑÑ‡ÐµÑ‚Ñ‡Ð¸ÐºÐ° ÑÑ‚Ð°Ñ€ÐµÐ½Ð¸Ñ Ð¼Ð°ÑÐ»Ð° Ñ€Ð°Ð·Ð´Ð°Ñ‚ÐºÐ¸ VTG Ð¸ ÐºÐ°Ð»Ð¸Ð±Ñ€Ð¾Ð²ÐºÐ° ÑÐµÑ€Ð²Ð¾Ð¿Ñ€Ð¸Ð²Ð¾Ð´Ð°."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Сброс счетчика старения масла раздатки VTG и калибровка сервопривода."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> description
         }
         ServiceRoutineType.VALVETRONIC_LIMIT_LEARN -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Re-learns Valvetronic eccentric shaft minimum/maximum stops and throttle adaptation."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Valvetronic eksentrik valının min/maks limitlərini və qaz qapağını yenidən öyrədir."
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "ÐÐ´Ð°Ð¿Ñ‚Ð°Ñ†Ð¸Ñ ÐºÑ€Ð°Ð¹Ð½Ð¸Ñ… Ð¿Ð¾Ð»Ð¾Ð¶ÐµÐ½Ð¸Ð¹ Ð²Ð°Ð»Ð° Valvetronic Ð¸ Ð´Ñ€Ð¾ÑÑÐµÐ»ÑŒÐ½Ð¾Ð¹ Ð·Ð°ÑÐ»Ð¾Ð½ÐºÐ¸."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Адаптация крайних положений вала Valvetronic и дроссельной заслонки."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> description
         }
         ServiceRoutineType.EHC_AIR_SUSPENSION_CAL -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Calibrates left/right rear air spring ride height offsets via EHC level sensors."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "EHC səviyyə sensorları ilə sağ/sol pnevmatik asqı hündürlük dəyərlərini kalibrləyir."
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "ÐšÐ°Ð»Ð¸Ð±Ñ€Ð¾Ð²ÐºÐ° Ð´Ð°Ñ‚Ñ‡Ð¸ÐºÐ¾Ð² ÑƒÑ€Ð¾Ð²Ð½Ñ Ð¿Ð½ÐµÐ²Ð¼Ð¾Ð¿Ð¾Ð´Ð²ÐµÑÐºÐ¸ EHC (Ð»ÐµÐ²Ñ‹Ð¹/Ð¿Ñ€Ð°Ð²Ñ‹Ð¹ ÐºÐ¾Ð½Ñ‚ÑƒÑ€)."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Калибровка датчиков уровня пневмоподвески EHC (левый/правый контур)."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> description
         }
         else -> description
@@ -724,91 +724,91 @@ data class ServiceRoutine(
         ServiceRoutineType.BATTERY_REGISTRATION -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Selecting incorrect battery capacity or chemistry may cause premature battery failure."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Səhv akkumulyator növü/tutumu seçilərsə akkumulyator tez sıradan çıxa bilər."
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "ÐÐµÐ²ÐµÑ€Ð½Ñ‹Ð¹ Ð²Ñ‹Ð±Ð¾Ñ€ Ñ‚Ð¸Ð¿Ð° Ð¸Ð»Ð¸ ÐµÐ¼ÐºÐ¾ÑÑ‚Ð¸ ÐÐšÐ‘ Ð¼Ð¾Ð¶ÐµÑ‚ Ð¿Ñ€Ð¸Ð²ÐµÑÑ‚Ð¸ Ðº Ð¿Ñ€ÐµÐ¶Ð´ÐµÐ²Ñ€ÐµÐ¼ÐµÐ½Ð½Ð¾Ð¼Ñƒ Ð¸Ð·Ð½Ð¾ÑÑƒ."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Неверный выбор типа или емкости АКБ может привести к преждевременному износу."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> warningNote
         }
         ServiceRoutineType.DPF_REGENERATION -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Fuel level must be > 1/4, coolant temp > 75°C, and no critical engine errors present."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Yanacaq > 1/4 olmalı, soyutma mayesi > 75°C və kritik mühərrik xətası olmamalıdır."
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Ð£Ñ€Ð¾Ð²ÐµÐ½ÑŒ Ñ‚Ð¾Ð¿Ð»Ð¸Ð²Ð° > 1/4, Ñ‚ÐµÐ¼Ð¿. Ð¾Ñ…Ð»Ð°Ð¶Ð´Ð°ÑŽÑ‰ÐµÐ¹ Ð¶Ð¸Ð´ÐºÐ¾ÑÑ‚Ð¸ > 75Â°C, Ð¾Ñ‚ÑÑƒÑ‚ÑÑ‚Ð²Ð¸Ðµ ÐºÑ€Ð¸Ñ‚Ð¸Ñ‡ÐµÑÐºÐ¸Ñ… Ð¾ÑˆÐ¸Ð±Ð¾Ðº."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Уровень топлива > 1/4, темп. охлаждающей жидкости > 75°C, отсутствие критических ошибок."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> warningNote
         }
         ServiceRoutineType.EPB_SERVICE_MODE -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Vehicle must be parked on level ground with wheel chocks applied."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Avtomobil düz yerdə və təkər dayaqları qoyulmuş olmalıdır."
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "ÐÐ²Ñ‚Ð¾Ð¼Ð¾Ð±Ð¸Ð»ÑŒ Ð´Ð¾Ð»Ð¶ÐµÐ½ ÑÑ‚Ð¾ÑÑ‚ÑŒ Ð½Ð° Ñ€Ð¾Ð²Ð½Ð¾Ð¹ Ð¿Ð¾Ð²ÐµÑ€Ñ…Ð½Ð¾ÑÑ‚Ð¸ Ñ Ð¿Ñ€Ð¾Ñ‚Ð¸Ð²Ð¾Ð¾Ñ‚ÐºÐ°Ñ‚Ð½Ñ‹Ð¼Ð¸ ÑƒÐ¿Ð¾Ñ€Ð°Ð¼Ð¸."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Автомобиль должен стоять на ровной поверхности с противооткатными упорами."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> warningNote
         }
         ServiceRoutineType.CBS_OIL_RESET -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Reset only after physical maintenance service has been performed."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Yalnız xidmət işi faktiki başa çatdıqdan sonra sıfırlayın."
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Ð¡Ð±Ñ€Ð°ÑÑ‹Ð²Ð°Ð¹Ñ‚Ðµ Ñ‚Ð¾Ð»ÑŒÐºÐ¾ Ð¿Ð¾ÑÐ»Ðµ Ñ„Ð°ÐºÑ‚Ð¸Ñ‡ÐµÑÐºÐ¾Ð³Ð¾ Ð²Ñ‹Ð¿Ð¾Ð»Ð½ÐµÐ½Ð¸Ñ Ñ‚ÐµÑ…Ð¾Ð±ÑÐ»ÑƒÐ¶Ð¸Ð²Ð°Ð½Ð¸Ñ."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Сбрасывайте только после фактического выполнения техобслуживания."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> warningNote
         }
         ServiceRoutineType.EXHAUST_VALVE_OPEN -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Ignition must be ON (PAD mode) or engine idling."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Açar açıq (PAD rejimi) və ya mühərrik rölantidə olmalıdır."
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Ð—Ð°Ð¶Ð¸Ð³Ð°Ð½Ð¸Ðµ Ð´Ð¾Ð»Ð¶Ð½Ð¾ Ð±Ñ‹Ñ‚ÑŒ Ð²ÐºÐ»ÑŽÑ‡ÐµÐ½Ð¾ (Ñ€ÐµÐ¶Ð¸Ð¼ PAD) Ð¸Ð»Ð¸ Ð´Ð²Ð¸Ð³Ð°Ñ‚ÐµÐ»ÑŒ Ð½Ð° Ñ…Ð¾Ð»Ð¾ÑÑ‚Ð¾Ð¼ Ñ…Ð¾Ð´Ñƒ."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Зажигание должно быть включено (режим PAD) или двигатель на холостом ходу."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> warningNote
         }
         ServiceRoutineType.STEERING_ANGLE_CALIBRATION -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Steering wheel must be kept in exact straight-ahead center position."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Sükan tam düz vəziyyətdə saxlanılmalıdır."
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Ð ÑƒÐ»ÐµÐ²Ð¾Ðµ ÐºÐ¾Ð»ÐµÑÐ¾ Ð´Ð¾Ð»Ð¶Ð½Ð¾ ÑƒÐ´ÐµÑ€Ð¶Ð¸Ð²Ð°Ñ‚ÑŒÑÑ ÑÑ‚Ñ€Ð¾Ð³Ð¾ Ð² Ñ†ÐµÐ½Ñ‚Ñ€Ð°Ð»ÑŒÐ½Ð¾Ð¼ Ð¿Ð¾Ð»Ð¾Ð¶ÐµÐ½Ð¸Ð¸."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Рулевое колесо должно удерживаться строго в центральном положении."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> warningNote
         }
         ServiceRoutineType.KAFAS_CAMERA_CALIBRATION -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Requires a 10-15 min drive on well-marked road at 40-70 km/h."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Düz və aydın zolaqlı yolda 40-70 km/saat sürətlə 10-15 dəqiqə sürüş tələb edir."
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Ð¢Ñ€ÐµÐ±ÑƒÐµÑ‚ÑÑ Ð¿Ð¾ÐµÐ·Ð´ÐºÐ° 10-15 Ð¼Ð¸Ð½ÑƒÑ‚ Ð¿Ð¾ Ð´Ð¾Ñ€Ð¾Ð³Ðµ Ñ Ñ‡ÐµÑ‚ÐºÐ¾Ð¹ Ñ€Ð°Ð·Ð¼ÐµÑ‚ÐºÐ¾Ð¹ ÑÐ¾ ÑÐºÐ¾Ñ€Ð¾ÑÑ‚ÑŒÑŽ 40-70 ÐºÐ¼/Ñ‡."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Требуется поездка 10-15 минут по дороге с четкой разметкой со скоростью 40-70 км/ч."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> warningNote
         }
         ServiceRoutineType.ACC_RADAR_CALIBRATION -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Radar dome must be clean and free of physical collision damage."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Radar səthi təmiz olmalı və mexaniki zədələnmə olmamalıdır."
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "ÐŸÐ¾Ð²ÐµÑ€Ñ…Ð½Ð¾ÑÑ‚ÑŒ Ñ€Ð°Ð´Ð°Ñ€Ð° Ð´Ð¾Ð»Ð¶Ð½Ð° Ð±Ñ‹Ñ‚ÑŒ Ñ‡Ð¸ÑÑ‚Ð¾Ð¹ Ð¸ Ð±ÐµÐ· Ð¼ÐµÑ…Ð°Ð½Ð¸Ñ‡ÐµÑÐºÐ¸Ñ… Ð¿Ð¾Ð²Ñ€ÐµÐ¶Ð´ÐµÐ½Ð¸Ð¹."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Поверхность радара должна быть чистой и без механических повреждений."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> warningNote
         }
         ServiceRoutineType.HV_BATTERY_CONTACTOR_CHECK -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Charging cable must be disconnected, transmission in Park (P)."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Şarj kabeli ayrılmalı, ötürmə qutusu Park (P) rejimində olmalıdır."
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Ð—Ð°Ñ€ÑÐ´Ð½Ñ‹Ð¹ ÐºÐ°Ð±ÐµÐ»ÑŒ Ð´Ð¾Ð»Ð¶ÐµÐ½ Ð±Ñ‹Ñ‚ÑŒ Ð¾Ñ‚ÐºÐ»ÑŽÑ‡ÐµÐ½, ÑÐµÐ»ÐµÐºÑ‚Ð¾Ñ€ ÐšÐŸÐŸ Ð² Ð¿Ð¾Ð»Ð¾Ð¶ÐµÐ½Ð¸Ð¸ Park (P)."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Зарядный кабель должен быть отключен, селектор КПП в положении Park (P)."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> warningNote
         }
         ServiceRoutineType.SHORT_CIRCUIT_RESET -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Ensure bulb/wiring short circuit is physically repaired before resetting counter."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Sıfırlamadan əvvəl lampa/naqil qısa qapanmasının aradan qaldırıldığından əmin olun."
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Ð£Ð±ÐµÐ´Ð¸Ñ‚ÐµÑÑŒ, Ñ‡Ñ‚Ð¾ ÐºÐ¾Ñ€Ð¾Ñ‚ÐºÐ¾Ðµ Ð·Ð°Ð¼Ñ‹ÐºÐ°Ð½Ð¸Ðµ ÑƒÑÑ‚Ñ€Ð°Ð½ÐµÐ½Ð¾ Ñ„Ð¸Ð·Ð¸Ñ‡ÐµÑÐºÐ¸ Ð¿ÐµÑ€ÐµÐ´ ÑÐ±Ñ€Ð¾ÑÐ¾Ð¼."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Убедитесь, что короткое замыкание устранено физически перед сбросом."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> warningNote
         }
         ServiceRoutineType.COOLANT_BLEEDING -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Connect a battery charger (>12.5V), ignition ON, engine OFF, heater set to max temperature."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Şarj cihazı qoşun (>12.5V), açar ON, mühərrik SÖNÜLÜ, salon isitməsini maksimuma qoyun."
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "ÐŸÐ¾Ð´ÐºÐ»ÑŽÑ‡Ð¸Ñ‚Ðµ Ð—Ð£ (>12.5V), Ð·Ð°Ð¶Ð¸Ð³Ð°Ð½Ð¸Ðµ Ð’ÐšÐ›, Ð´Ð²Ð¸Ð³Ð°Ñ‚ÐµÐ»ÑŒ Ð’Ð«ÐšÐ›, Ð¿ÐµÑ‡ÐºÐ° Ð½Ð° Ð¼Ð°ÐºÑÐ¸Ð¼ÑƒÐ¼."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Подключите ЗУ (>12.5V), зажигание ВКЛ, двигатель ВЫКЛ, печка на максимум."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> warningNote
         }
         ServiceRoutineType.DSC_ABS_BLEED -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Use a brake bleeder pressurizing reservoir and keep fluid level above MIN."
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "ÆylÉ™c maye qabÄ±na tÉ™zyiq verÉ™n cihaz qoÅŸun vÉ™ sÉ™viyyÉ™ni MIN Ã¼zÉ™rindÉ™ saxlayÄ±n."
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Ð˜ÑÐ¿Ð¾Ð»ÑŒÐ·ÑƒÐ¹Ñ‚Ðµ ÑƒÑÑ‚Ð°Ð½Ð¾Ð²ÐºÑƒ Ð¿Ð¾Ð´ Ð´Ð°Ð²Ð»ÐµÐ½Ð¸ÐµÐ¼ Ð¸ ÑÐ»ÐµÐ´Ð¸Ñ‚Ðµ, Ñ‡Ñ‚Ð¾Ð±Ñ‹ ÑƒÑ€Ð¾Ð²ÐµÐ½ÑŒ Ð¶Ð¸Ð´ÐºÐ¾ÑÑ‚Ð¸ Ð½Ðµ ÑƒÐ¿Ð°Ð» Ð½Ð¸Ð¶Ðµ MIN."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Əyləc maye qabına təzyiq verən cihaz qoşun və səviyyəni MIN üzərində saxlayın."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Используйте установку под давлением и следите, чтобы уровень жидкости не упал ниже MIN."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> warningNote
         }
         ServiceRoutineType.VTG_TRANSFER_CASE_RESET -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Perform oil reset only after filling fresh BMW DTF-1 transfer case oil."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Yalnız yeni BMW DTF-1 razdatka yağı doldurduqdan sonra sıfırlama edin."
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Ð¡Ð±Ñ€Ð°ÑÑ‹Ð²Ð°Ð¹Ñ‚Ðµ Ñ‚Ð¾Ð»ÑŒÐºÐ¾ Ð¿Ð¾ÑÐ»Ðµ Ð·Ð°Ð»Ð¸Ð²ÐºÐ¸ ÑÐ²ÐµÐ¶ÐµÐ³Ð¾ Ð¼Ð°ÑÐ»Ð° BMW DTF-1."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Сбрасывайте только после заливки свежего масла BMW DTF-1."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> warningNote
         }
         ServiceRoutineType.VALVETRONIC_LIMIT_LEARN -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Ignition ON, engine OFF; battery voltage must remain steady above 12.2V."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Açar ON, mühərrik SÖNÜLÜ; akkumulyator gərginliyi 12.2V üzərində sabit olmalıdır."
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Ð—Ð°Ð¶Ð¸Ð³Ð°Ð½Ð¸Ðµ Ð’ÐšÐ›, Ð´Ð²Ð¸Ð³Ð°Ñ‚ÐµÐ»ÑŒ Ð’Ð«ÐšÐ›; Ð½Ð°Ð¿Ñ€ÑÐ¶ÐµÐ½Ð¸Ðµ ÐÐšÐ‘ ÑÑ‚Ð°Ð±Ð¸Ð»ÑŒÐ½Ð¾ Ð²Ñ‹ÑˆÐµ 12.2V."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Зажигание ВКЛ, двигатель ВЫКЛ; напряжение АКБ стабильно выше 12.2V."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> warningNote
         }
         ServiceRoutineType.EHC_AIR_SUSPENSION_CAL -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Vehicle must be unloaded on a completely flat surface; doors closed."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Avtomobil tam düz səthdə yüksüz olmalı və qapılar bağlı qalmalıdır."
-            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "ÐÐ²Ñ‚Ð¾Ð¼Ð¾Ð±Ð¸Ð»ÑŒ Ð±ÐµÐ· Ð½Ð°Ð³Ñ€ÑƒÐ·ÐºÐ¸ Ð½Ð° Ñ€Ð¾Ð²Ð½Ð¾Ð¹ Ð¿Ð»Ð¾Ñ‰Ð°Ð´ÐºÐµ, Ð²ÑÐµ Ð´Ð²ÐµÑ€Ð¸ Ð·Ð°ÐºÑ€Ñ‹Ñ‚Ñ‹."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Автомобиль без нагрузки на ровной площадке, все двери закрыты."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> warningNote
         }
     }

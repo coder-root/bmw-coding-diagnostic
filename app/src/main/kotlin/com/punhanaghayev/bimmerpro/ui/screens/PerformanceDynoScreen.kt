@@ -138,18 +138,32 @@ fun PerformanceDynoScreen(
                         val slopePct = liveSlopePct
                         val slopeValid = kotlin.math.abs(slopePct) <= 1.0
                         val bestSec = timer.bestZeroToHundredSec ?: 5.84
-                        val slopeLabel = when (strings.language) {
-                            AppLanguage.EN -> "GPS+Accel Slope: %.1f%% (%s) • PB: %.2fs • %.2fg".format(slopePct, if (slopeValid) "Valid" else "Downhill", bestSec, liveLatG)
-                            AppLanguage.DE -> "GPS+Neigung: %.1f%% (%s) • Best: %.2fs • %.2fg".format(slopePct, if (slopeValid) "Gültig" else "Gefälle", bestSec, liveLatG)
-                            AppLanguage.AZ -> "GPS+Meyl: %.1f%% (%s) • Rekord: %.2fs • %.2fg".format(slopePct, if (slopeValid) "Etibarlı" else "Eniş", bestSec, liveLatG)
-                            AppLanguage.RU -> "Уклон GPS: %.1f%% (%s) • Рекорд: %.2fs • %.2fg".format(slopePct, if (slopeValid) "Валидно" else "Склон", bestSec, liveLatG)
-                            AppLanguage.TR -> "GPS+İvme Eğim: %.1f%% (%s) • En İyi: %.2fs • %.2fg".format(slopePct, if (slopeValid) "Geçerli" else "Eğimli", bestSec, liveLatG)
+                        val slopeLine = when (strings.language) {
+                            AppLanguage.EN -> "GPS+Accel Slope: %.1f%% (%s)".format(slopePct, if (slopeValid) "Valid" else "Downhill")
+                            AppLanguage.DE -> "GPS+Neigung: %.1f%% (%s)".format(slopePct, if (slopeValid) "Gültig" else "Gefälle")
+                            AppLanguage.AZ -> "GPS+Meyl: %.1f%% (%s)".format(slopePct, if (slopeValid) "Etibarlı" else "Eniş")
+                            AppLanguage.RU -> "Уклон GPS: %.1f%% (%s)".format(slopePct, if (slopeValid) "Валидно" else "Склон")
+                            AppLanguage.TR -> "GPS+İvme Eğim: %.1f%% (%s)".format(slopePct, if (slopeValid) "Geçerli" else "Eğimli")
+                        }
+                        val pbLine = when (strings.language) {
+                            AppLanguage.EN -> "PB: %.2fs • %.2fg".format(bestSec, liveLatG)
+                            AppLanguage.DE -> "Bestzeit: %.2fs • %.2fg".format(bestSec, liveLatG)
+                            AppLanguage.AZ -> "Rekord: %.2fs • %.2fg".format(bestSec, liveLatG)
+                            AppLanguage.RU -> "Рекорд: %.2fs • %.2fg".format(bestSec, liveLatG)
+                            AppLanguage.TR -> "En İyi: %.2fs • %.2fg".format(bestSec, liveLatG)
                         }
                         Text(
-                            text = slopeLabel,
+                            text = slopeLine,
                             color = if (slopeValid) StatusGreen else com.punhanaghayev.bimmerpro.ui.theme.StatusRed,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
+                            fontFamily = FontFamily.Monospace
+                        )
+                        Text(
+                            text = pbLine,
+                            color = theme.primaryBright,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
                             fontFamily = FontFamily.Monospace
                         )
                     }
@@ -291,7 +305,7 @@ fun PerformanceDynoScreen(
                         Text("Oil: ${oilTemp.toInt()}°C • ZF8: ${transTemp.toInt()}°C", color = if (needsCooldown) StatusAmber else StatusGreen, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
                         Text(if (needsCooldown) "Cooldown: 90s Idle" else "Temps Optimal", color = if (needsCooldown) StatusAmber else StatusGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("xDrive VTG: Front $frontPct% / Rear $rearPct%", color = theme.primaryBright, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
                         Text("Lat G: %.2fg".format(liveLatG), color = theme.textSecondary, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
                     }

@@ -407,12 +407,24 @@ fun ServiceScreen(
                             modifier = Modifier.weight(1f)
                         ) {
                             Icon(Icons.Default.BatteryChargingFull, contentDescription = null, tint = socColor, modifier = Modifier.size(18.dp))
-                            Text(
-                                text = strings.ibsHealthTitle,
-                                fontWeight = FontWeight.Bold,
-                                color = theme.textPrimary,
-                                fontSize = 13.sp
-                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                val ibsMain = strings.ibsHealthTitle.substringBefore(" & ").trim()
+                                val ibsSub = strings.ibsHealthTitle.substringAfter(" & ", "").trim()
+                                Text(
+                                    text = ibsMain,
+                                    fontWeight = FontWeight.Bold,
+                                    color = theme.textPrimary,
+                                    fontSize = 13.sp
+                                )
+                                if (ibsSub.isNotEmpty()) {
+                                    Text(
+                                        text = ibsSub,
+                                        color = theme.textSecondary,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                }
+                            }
                         }
                         Spacer(Modifier.width(6.dp))
                         Row(
@@ -548,10 +560,8 @@ fun ServiceScreen(
                                 verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Text(sleepTitle, color = theme.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text("Sleep Draw: $sleepCurrentMa mA (<40mA)", color = sleepColor, fontSize = 10.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
-                                    Text("15m: 92mA -> 60m: ${sleepCurrentMa}mA", color = theme.textSecondary, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
-                                }
+                                Text("Sleep Draw: $sleepCurrentMa mA (<40mA)", color = sleepColor, fontSize = 10.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+                                Text("15m: 92mA -> 60m: ${sleepCurrentMa}mA", color = theme.textSecondary, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
                                 Text("Last Wake-Up ECU: $wakeSource", color = theme.textSecondary, fontSize = 10.sp)
                             }
                         }
@@ -893,20 +903,22 @@ fun ServiceScreen(
                                         fontSize = 13.sp
                                     )
                                 }
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(if (dpf.isRegenActive) StatusGreen.copy(alpha = 0.2f) else theme.cardElevated)
-                                        .padding(horizontal = 8.dp, vertical = 3.dp)
-                                ) {
-                                    Text(
-                                        text = if (dpf.isRegenActive) strings.dpfStatusActive else strings.dpfStatusIdle,
-                                        color = if (dpf.isRegenActive) StatusGreen else theme.textSecondary,
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        softWrap = false,
-                                        maxLines = 1
-                                    )
+                                if (showDpfDetails) {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(if (dpf.isRegenActive) StatusGreen.copy(alpha = 0.2f) else theme.cardElevated)
+                                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                                    ) {
+                                        Text(
+                                            text = if (dpf.isRegenActive) strings.dpfStatusActive else strings.dpfStatusIdle,
+                                            color = if (dpf.isRegenActive) StatusGreen else theme.textSecondary,
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            softWrap = false,
+                                            maxLines = 1
+                                        )
+                                    }
                                 }
                             }
                             Row(
