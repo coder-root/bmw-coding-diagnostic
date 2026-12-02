@@ -185,7 +185,9 @@ fun SmoothRunningBalanceCard(
         BmwSmoothExpandable(visible = expanded) {
             Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 corrections.forEach { (cyl, corr) ->
+                    val hasRead = byId["inj_$cyl"]?.hasReading == true
                     val barColor = when {
+                        !hasRead -> theme.textSecondary
                         abs(corr) >= 2.2 -> StatusRed
                         abs(corr) >= 1.2 -> StatusAmber
                         else -> StatusGreen
@@ -223,7 +225,7 @@ fun SmoothRunningBalanceCard(
                             )
                         }
                         Text(
-                            text = "%+.2f".format(corr),
+                            text = if (hasRead) "%+.2f".format(corr) else "--",
                             color = barColor,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,

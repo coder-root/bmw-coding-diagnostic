@@ -163,9 +163,10 @@ fun MisfireKnockMapCard(
                                         .padding(6.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
+                                    val hasKnockRead = channels.firstOrNull { it.id == timingIds.getOrNull(cyl - 1) }?.hasReading == true
                                     Text("CYL $cyl", color = theme.textPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                    Text("MF: $misfire", color = cellColor, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
-                                    Text("%.1f°".format(knock), color = cellColor, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                                    Text("MF: ${if (hasKnockRead) misfire else "--"}", color = cellColor, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                                    Text(if (hasKnockRead) "%.1f°".format(knock) else "--", color = cellColor, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
                                 }
                             }
                         }

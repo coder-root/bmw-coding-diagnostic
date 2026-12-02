@@ -180,7 +180,22 @@ class TcpElmStnTransportAdapter(
             } else {
                 sendAtCommand(hexPayload)
             }
-            parseStnUdsResponse(rawResponse)
+            val parsedExt = parseStnUdsResponse(rawResponse)
+            // Fallback to direct 11-bit CAN physical addressing (7E0->7E8 DME, 7E1->7E9 EGS) if ZGW 6F1 returned NO DATA
+            if ((rawResponse.contains("NO DATA", ignoreCase = true) || rawResponse.isBlank()) &&
+                (targetEcu == 0x12 || targetEcu == 0x18)
+            ) {
+                val (txCan, rxCan) = if (targetEcu == 0x12) "7E0" to "7E8" else "7E1" to "7E9"
+                sendAtCommand("ATCEA")
+                sendAtCommand("ATSH$txCan")
+                sendAtCommand("ATCRA$rxCan")
+                sendAtCommand("ATFCSM0")
+                lastRoutedEcu = -1
+                lastWasStandardObd = false
+                parseStnUdsResponse(sendAtCommand(hexPayload))
+            } else {
+                parsedExt
+            }
         }
 
         HsfzFrame(

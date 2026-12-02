@@ -289,6 +289,7 @@ object PhysicalUdsParser {
         "boost" -> 0x0B
         "rpm" -> 0x0C
         "speed" -> 0x0D
+        "timing_corr" -> 0x0E
         "iat" -> 0x0F
         "throttle" -> 0x11
         "rail", "hpfp_actual" -> 0x23
@@ -324,6 +325,7 @@ object PhysicalUdsParser {
             0x0B -> (a - 101) / 100.0
             0x0C -> if (hasTwoBytes) u16 / 4.0 else null
             0x0D -> a.toDouble()
+            0x0E -> (a / 2.0) - 64.0
             0x23 -> if (hasTwoBytes) u16 * 0.1 else null
             0x24, 0x34, 0x44 -> if (hasTwoBytes) (u16 * 2.0) / 65536.0 else null
             0x42 -> if (hasTwoBytes) u16 / 1000.0 else null
