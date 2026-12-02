@@ -1177,28 +1177,25 @@ fun DiagnosticsScreen(
             }
         }
 
-        // Action Buttons (Inspection PDF & Clear All)
-        item {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
+        // Action Buttons scoped to their natural tabs (Clear All on Scan & DTC, Inspection PDF on Reports & Audit)
+        if (selectedDiagTab == 0 && session.dtcs.isNotEmpty()) {
+            item {
+                BmwDangerButton(
+                    text = strings.clearAllDtcBtn,
+                    icon = Icons.Default.DeleteSweep,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    onClick = { showClearDialog = true }
+                )
+            }
+        }
+        if (selectedDiagTab == 2) {
+            item {
                 BmwSecondaryButton(
                     text = strings.expertisePdfBtn,
                     icon = Icons.Default.PictureAsPdf,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                     onClick = onExportPdf
                 )
-                if (session.dtcs.isNotEmpty()) {
-                    BmwDangerButton(
-                        text = strings.clearAllDtcBtn,
-                        icon = Icons.Default.DeleteSweep,
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = { showClearDialog = true }
-                    )
-                }
             }
         }
         }
