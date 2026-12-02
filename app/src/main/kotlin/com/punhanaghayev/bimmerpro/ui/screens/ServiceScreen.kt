@@ -109,6 +109,8 @@ fun ServiceScreen(
     onResetZfAdaptations: () -> Unit,
     onSendEcuReset: (Int, String, Int) -> Unit,
     onSetVehicleMode: (String, Int, Boolean) -> Unit = { _, _, _ -> },
+    onReadCbsData: () -> Unit = {},
+    onResetCbsItem: (String) -> Unit = {},
     onGoToGarage: () -> Unit
 ) {
     val profile = session.vehicleProfile
@@ -1546,7 +1548,10 @@ fun ServiceScreen(
         if (selectedServiceTab == 0) item {
             com.punhanaghayev.bimmerpro.ui.components.CbsCountdownCard(
                 profile = profile,
-                serviceHistory = session.serviceHistory
+                serviceHistory = session.serviceHistory,
+                cbsItems = session.cbsItems,
+                onReadCbsData = onReadCbsData,
+                onResetCbsItem = onResetCbsItem
             )
         }
 

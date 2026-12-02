@@ -568,6 +568,8 @@ fun MainNavigation(
                                 onWriteInjectorCode = viewModel::writeInjectorCode,
                                 onResetZfAdaptations = viewModel::resetZfAdaptations,
                                 onSendEcuReset = viewModel::sendEcuReset,
+                                onReadCbsData = viewModel::readCbsServiceData,
+                                onResetCbsItem = viewModel::resetCbsServiceItem,
                                 onSetVehicleMode = viewModel::setVehicleOperationalMode,
                                 onGoToGarage = { globalSubRoute = com.punhanaghayev.bimmerpro.ui.screens.GlobalSubRoute.GARAGE }
                             )
@@ -1363,6 +1365,8 @@ fun MainNavigation(
                                 onWriteInjectorCode = viewModel::writeInjectorCode,
                                 onResetZfAdaptations = viewModel::resetZfAdaptations,
                                 onSendEcuReset = viewModel::sendEcuReset,
+                                onReadCbsData = viewModel::readCbsServiceData,
+                                onResetCbsItem = viewModel::resetCbsServiceItem,
                                 onSetVehicleMode = viewModel::setVehicleOperationalMode,
                                 onGoToGarage = { activeTab = BimmerTab.GARAGE }
                             )

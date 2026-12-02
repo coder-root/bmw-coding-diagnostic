@@ -300,6 +300,150 @@ object BmwDtcDictionary {
             detail = "HV hat ile şasi arası izolasyon < 500 kOhm eşiğine yaklaştı.",
             severity = DtcSeverity.CRITICAL,
             guidance = "HV turuncu kablolarda ve klima kompresörü izolasyonunda yetkili servis testi yapın."
+        ),
+        "120308" to DtcCatalogEntry(
+            title = "Charging Pressure Control: Pressure Too Low (Boost Underboost)",
+            detail = "Measured boost pressure is significantly below DME target pressure under load.",
+            severity = DtcSeverity.CRITICAL,
+            guidance = "Inspect chargepipe, intercooler couplers, diverter valve, and wastegate vacuum/actuator."
+        ),
+        "101F01" to DtcCatalogEntry(
+            title = "Throttle Valve Angle - Intake Manifold Absolute Pressure Plausibility",
+            detail = "Calculated air mass from throttle angle disagrees with MAP sensor pressure.",
+            severity = DtcSeverity.WARNING,
+            guidance = "Check for intake/chargepipe vacuum leaks, MAP sensor fouling, and throttle body adaptation."
+        ),
+        "118001" to DtcCatalogEntry(
+            title = "Mixture Control: Fuel-Air Mixture Too Lean",
+            detail = "Long-term fuel trim exceeded positive threshold; unmeasured air or low fuel delivery.",
+            severity = DtcSeverity.WARNING,
+            guidance = "Smoke-test intake tract, check PCV/valve cover diaphragm, and verify low/high fuel pressure."
+        ),
+        "118401" to DtcCatalogEntry(
+            title = "Mixture Control: Fuel-Air Mixture Too Rich",
+            detail = "Negative fuel trim limit reached; excess fuel or leaking injector suspected.",
+            severity = DtcSeverity.WARNING,
+            guidance = "Inspect injectors for leak-down, check MAF/MAP readings, and test O2 sensor response."
+        ),
+        "130104" to DtcCatalogEntry(
+            title = "VANOS Intake: Control Fault, Camshaft Jammed",
+            detail = "Intake camshaft target position not reached within allowed response window.",
+            severity = DtcSeverity.CRITICAL,
+            guidance = "Check engine oil level/pressure, oil filter cage, and clean or replace intake VANOS solenoid."
+        ),
+        "130304" to DtcCatalogEntry(
+            title = "VANOS Exhaust: Control Fault, Camshaft Jammed",
+            detail = "Exhaust camshaft target position not reached within allowed response window.",
+            severity = DtcSeverity.CRITICAL,
+            guidance = "Inspect exhaust VANOS solenoid, check valve screen, and verify oil pressure."
+        ),
+        "140001" to DtcCatalogEntry(
+            title = "Misfire, Multiple Cylinders: Fuel Injection Switched Off",
+            detail = "DME detected combustion misfires across multiple cylinders and disabled injection.",
+            severity = DtcSeverity.CRITICAL,
+            guidance = "Check spark plugs, ignition coils, fuel rail pressure, and intake air leaks."
+        ),
+        "140101" to DtcCatalogEntry(
+            title = "Misfire, Cylinder 1: Fuel Injection Switched Off",
+            detail = "Combustion misfire detected on Cylinder 1.",
+            severity = DtcSeverity.CRITICAL,
+            guidance = "Swap Cylinder 1 ignition coil with Cylinder 2 and inspect spark plug/injector."
+        ),
+        "140201" to DtcCatalogEntry(
+            title = "Misfire, Cylinder 2: Fuel Injection Switched Off",
+            detail = "Combustion misfire detected on Cylinder 2.",
+            severity = DtcSeverity.CRITICAL,
+            guidance = "Swap Cylinder 2 ignition coil and inspect spark plug/injector."
+        ),
+        "140301" to DtcCatalogEntry(
+            title = "Misfire, Cylinder 3: Fuel Injection Switched Off",
+            detail = "Combustion misfire detected on Cylinder 3.",
+            severity = DtcSeverity.CRITICAL,
+            guidance = "Swap Cylinder 3 ignition coil and inspect spark plug/injector."
+        ),
+        "140401" to DtcCatalogEntry(
+            title = "Misfire, Cylinder 4: Fuel Injection Switched Off",
+            detail = "Combustion misfire detected on Cylinder 4.",
+            severity = DtcSeverity.CRITICAL,
+            guidance = "Swap Cylinder 4 ignition coil and inspect spark plug/injector."
+        ),
+        "1B5201" to DtcCatalogEntry(
+            title = "Electric Coolant Pump: Speed Outside Tolerance / Dry Run",
+            detail = "DME detected abnormal electric water pump current or speed deviation.",
+            severity = DtcSeverity.CRITICAL,
+            guidance = "Run coolant bleeding routine, check LIN bus wiring to water pump, and replace pump if seized."
+        ),
+        "1D2008" to DtcCatalogEntry(
+            title = "Map Thermostat: Jammed Open (Coolant Temp Below Target)",
+            detail = "Engine coolant warms up too slowly or remains below regulated temperature.",
+            severity = DtcSeverity.WARNING,
+            guidance = "Monitor live coolant temperature; replace thermostat assembly if temperature stays below 85°C."
+        ),
+        "244C00" to DtcCatalogEntry(
+            title = "Boost Pressure Control (Diesel): Positive Deviation / Underboost",
+            detail = "Actual charge pressure below target on DDE diesel engine.",
+            severity = DtcSeverity.WARNING,
+            guidance = "Inspect vacuum lines, turbo actuator linkage, and intercooler hoses."
+        ),
+        "29E0" to DtcCatalogEntry(
+            title = "Mixture Control 1 (E-Series): Lean / Trim Limit",
+            detail = "Bank 1 fuel trim adaptation reached upper limit.",
+            severity = DtcSeverity.WARNING,
+            guidance = "Inspect intake boots, vacuum hoses, and MAF sensor."
+        ),
+        "2A82" to DtcCatalogEntry(
+            title = "VANOS Intake Mechanism (E-Series)",
+            detail = "Intake camshaft timing sluggish or jammed.",
+            severity = DtcSeverity.WARNING,
+            guidance = "Clean or swap intake VANOS solenoid and verify oil filter housing cap."
+        ),
+        "2A87" to DtcCatalogEntry(
+            title = "VANOS Exhaust Mechanism (E-Series)",
+            detail = "Exhaust camshaft timing sluggish or jammed.",
+            severity = DtcSeverity.WARNING,
+            guidance = "Clean or swap exhaust VANOS solenoid and inspect cam bearing ledges."
+        ),
+        "2AAF" to DtcCatalogEntry(
+            title = "Fuel Pump Plausibility (N54/N55)",
+            detail = "Low-pressure fuel delivery pressure deviates from target.",
+            severity = DtcSeverity.WARNING,
+            guidance = "Monitor LPFP pressure and EKPS fuel pump module current."
+        ),
+        "30FF" to DtcCatalogEntry(
+            title = "Turbocharger Boost Pressure Too Low (N54/N55)",
+            detail = "Charge pressure target not achieved under acceleration.",
+            severity = DtcSeverity.CRITICAL,
+            guidance = "Check vacuum canisters, boost solenoids, chargepipe, and wastegate rattle."
+        ),
+        "420641" to DtcCatalogEntry(
+            title = "EGS ZF8HP: Gear Ratio Monitoring / Clutch Slip",
+            detail = "Transmission control detected speed ratio deviation during shift.",
+            severity = DtcSeverity.CRITICAL,
+            guidance = "Check ATF fluid level/condition, inspect mechatronic sleeves, and review clutch fill pressures."
+        ),
+        "4809AB" to DtcCatalogEntry(
+            title = "DSC: Undervoltage in Vehicle Electrical System",
+            detail = "DSC control unit recorded supply voltage below operating threshold.",
+            severity = DtcSeverity.SHADOW,
+            guidance = "Check battery SOH, alternator charging voltage, and IBS sensor."
+        ),
+        "801C20" to DtcCatalogEntry(
+            title = "ZGW / FEM: Central Fault Memory Full (No Control Unit Fault)",
+            detail = "Gateway recorded info memory buffer full from transient sleep/wake events.",
+            severity = DtcSeverity.SHADOW,
+            guidance = "Clear Info Memory; no hardware replacement required unless paired with active faults."
+        ),
+        "8040B9" to DtcCatalogEntry(
+            title = "FEM/CAS: De-activation of Terminal 30B (Quiescent Current Violation)",
+            detail = "Vehicle detected parasitic draw while parked and shut down auxiliary power.",
+            severity = DtcSeverity.WARNING,
+            guidance = "Check aftermarket accessories, comfort access door handles, and battery IBS health."
+        ),
+        "D016A5" to DtcCatalogEntry(
+            title = "ICM / DSC: Signal Error (Engine Torque / Wheel Speed)",
+            detail = "FlexRay/PT-CAN message timeout or invalid checksum from DME or DSC.",
+            severity = DtcSeverity.WARNING,
+            guidance = "Check primary faults in DME/DSC first; clear info memory after resolving."
         )
     )
 

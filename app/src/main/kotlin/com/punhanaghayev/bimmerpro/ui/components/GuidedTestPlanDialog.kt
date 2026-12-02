@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.punhanaghayev.bimmerpro.core.bmw.DtcFault
+import com.punhanaghayev.bimmerpro.core.bmw.LiveSensorChannel
 import com.punhanaghayev.bimmerpro.core.i18n.AppLanguage
 import com.punhanaghayev.bimmerpro.core.i18n.LocalAppStrings
 import com.punhanaghayev.bimmerpro.ui.theme.LocalThemeStyle
@@ -94,6 +95,8 @@ private fun resolveProbableParts(dtc: DtcFault): List<ProbablePart> {
 @Composable
 fun GuidedTestPlanDialog(
     dtc: DtcFault,
+    liveChannels: List<LiveSensorChannel> = emptyList(),
+    batteryVoltage: Double = 12.6,
     onDismiss: () -> Unit
 ) {
     val theme = LocalThemeStyle.current
@@ -195,12 +198,93 @@ fun GuidedTestPlanDialog(
                         var ablNode by remember(dtc.code) { mutableIntStateOf(0) } // 0=Step1, 1=Step1_NO(Wiring), 2=Step2(Signal), 3=Step3(RoadTest), 4=Step2_NO(Replace), 5=Step3_OK(Resolved), 6=Step3_NO(Mechanical)
                         val lang = strings.language
                         val dtcText = "${dtc.code} ${dtc.title} ${dtc.technicalDetail}"
-                        val isBoost = dtcText.contains("Boost", true) || dtcText.contains("MAP", true) || dtcText.contains("120308", true)
+                        val isBoost = dtcText.contains("Boost", true) || dtcText.contains("MAP", true) || dtcText.contains("120308", true) || dtcText.contains("30FF", true)
                         val isVanos = dtcText.contains("VANOS", true) || dtcText.contains("130", true)
                         val isAbs = dtcText.contains("ABS", true) || dtcText.contains("Wheel", true) || dtcText.contains("DSC", true)
                         val isLambda = dtcText.contains("Lambda", true) || dtcText.contains("O2", true)
-                        val isMisfire = dtcText.contains("Misfire", true) || dtcText.contains("Ignition", true) || dtcText.contains("1400", true)
+                        val isMisfire = dtcText.contains("Misfire", true) || dtcText.contains("Ignition", true) || dtcText.contains("140", true)
                         val isFuel = dtcText.contains("Fuel", true) || dtcText.contains("HPFP", true) || dtcText.contains("Rail", true)
+                        val isCoolant = dtcText.contains("Coolant", true) || dtcText.contains("Thermostat", true) || dtcText.contains("1D2008", true) || dtcText.contains("1B5201", true)
+
+                        val chMap = remember(liveChannels) { liveChannels.associateBy { it.id } }
+                        val liveAblEvaluation = remember(dtc.code, chMap, batteryVoltage, lang) {
+                            val boostActual = chMap["boost"]?.takeIf { it.hasReading }?.currentValue
+                            val boostTarget = chMap["turbo_target"]?.takeIf { it.hasReading }?.currentValue
+                            val wgdc = chMap["wgdc"]?.takeIf { it.hasReading }?.currentValue
+                            val misfire = chMap["misfire_total"]?.takeIf { it.hasReading }?.currentValue
+                            val timing = chMap["timing_corr"]?.takeIf { it.hasReading }?.currentValue
+                            val coolant = chMap["coolant"]?.takeIf { it.hasReading }?.currentValue
+                            val oilTemp = chMap["oil_temp"]?.takeIf { it.hasReading }?.currentValue
+                            val batt = chMap["batt"]?.takeIf { it.hasReading }?.currentValue ?: batteryVoltage
+
+                            when {
+                                isBoost && boostTarget != null && boostActual != null -> {
+                                    val diff = boostTarget - boostActual
+                                    val wgdcStr = wgdc?.let { " | WGDC: %.0f%%".format(it) } ?: ""
+                                    val base = "Target: %.2f bar • Actual: %.2f bar (Δ %.2f bar)%s".format(boostTarget, boostActual, diff, wgdcStr)
+                                    val verdict = when (lang) {
+                                        AppLanguage.EN -> if (diff > 0.25) "Live ABL: Underboost confirmed — inspect chargepipe/vacuum lines." else "Live ABL: Boost within tolerance at current load."
+                                        AppLanguage.DE -> if (diff > 0.25) "Live-ABL: Ladedruckabweichung bestätigt — Ladeluftrohr/Unterdruck prüfen." else "Live-ABL: Ladedruck aktuell im Sollbereich."
+                                        AppLanguage.AZ -> if (diff > 0.25) "Canlı ABL: Təzyiq itkisi təsdiqləndi — chargepipe və vakuumu yoxlayın." else "Canlı ABL: Hazırkı yükdə təzyiq normaldır."
+                                        AppLanguage.RU -> if (diff > 0.25) "Live ABL: Недодув подтверждён — проверьте пайпы и вакуум." else "Live ABL: Наддув в норме на текущей нагрузке."
+                                        AppLanguage.TR -> if (diff > 0.25) "Canlı ABL: Basınç kaçağı/düşüklüğü doğrulandı — chargepipe ve vakum hattını kontrol edin." else "Canlı ABL: Mevcut yükte boost değeri normal aralıkta."
+                                    }
+                                    "$base\n$verdict"
+                                }
+                                isMisfire && (misfire != null || timing != null) -> {
+                                    val mVal = misfire?.toInt() ?: 0
+                                    val tVal = timing ?: 0.0
+                                    val base = "Misfire Counter: $mVal • Timing Pull: %.1f°CA".format(tVal)
+                                    val verdict = when (lang) {
+                                        AppLanguage.EN -> if (mVal > 0 || tVal <= -3.0) "Live ABL: Active ignition/combustion instability detected." else "Live ABL: No active misfires at current RPM."
+                                        AppLanguage.DE -> if (mVal > 0 || tVal <= -3.0) "Live-ABL: Aktive Zündaussetzer erkannt." else "Live-ABL: Aktuell keine Aussetzer."
+                                        AppLanguage.AZ -> if (mVal > 0 || tVal <= -3.0) "Canlı ABL: Aktiv alışma problemi aşkarlandı." else "Canlı ABL: Hazırda misfire qeydə alınmadı."
+                                        AppLanguage.RU -> if (mVal > 0 || tVal <= -3.0) "Live ABL: Обнаружены активные пропуски зажигания." else "Live ABL: Текущие пропуски не зафиксированы."
+                                        AppLanguage.TR -> if (mVal > 0 || tVal <= -3.0) "Canlı ABL: Aktif ateşleme/yanma düzensizliği tespit edildi." else "Canlı ABL: Şu an aktif tekleme tespit edilmedi."
+                                    }
+                                    "$base\n$verdict"
+                                }
+                                isCoolant && coolant != null -> {
+                                    val oilStr = oilTemp?.let { " • Oil: %.0f°C".format(it) } ?: ""
+                                    val base = "Coolant: %.1f°C%s".format(coolant, oilStr)
+                                    val verdict = when (lang) {
+                                        AppLanguage.EN -> if (coolant > 108.0) "Live ABL: Overheating risk — verify electric water pump & fan." else if (coolant < 75.0) "Live ABL: Low coolant temp — thermostat may be stuck open." else "Live ABL: Cooling temperature normal."
+                                        AppLanguage.DE -> if (coolant > 108.0) "Live-ABL: Überhitzungsgefahr — Wasserpumpe prüfen." else "Live-ABL: Kühlmitteltemperatur im Normalbereich."
+                                        AppLanguage.AZ -> if (coolant > 108.0) "Canlı ABL: Həddindən artıq qızma — su nasosunu yoxlayın." else "Canlı ABL: Soyutma temperaturu normaldır."
+                                        AppLanguage.RU -> if (coolant > 108.0) "Live ABL: Риск перегрева — проверьте помпу." else "Live ABL: Температура ОЖ в норме."
+                                        AppLanguage.TR -> if (coolant > 108.0) "Canlı ABL: Hararet riski — elektrikli devirdaim pompasını kontrol edin." else if (coolant < 75.0) "Canlı ABL: Soğutma suyu düşük — termostat açık kalmış olabilir." else "Canlı ABL: Soğutma sıcaklığı normal."
+                                    }
+                                    "$base\n$verdict"
+                                }
+                                else -> {
+                                    val base = "Terminal Voltage: %.2f V • ECU: %s (0x%02X)".format(batt, dtc.ecuName, dtc.ecuAddress)
+                                    val verdict = when (lang) {
+                                        AppLanguage.EN -> if (batt < 11.8) "Live ABL: Low voltage (<11.8V) may trigger false bus/module faults." else "Live ABL: Supply voltage healthy for UDS/ABL testing."
+                                        AppLanguage.DE -> if (batt < 11.8) "Live-ABL: Unterspannung (<11,8V) erkannt." else "Live-ABL: Versorgungsspannung für Diagnose stabil."
+                                        AppLanguage.AZ -> if (batt < 11.8) "Canlı ABL: Aşağı gərginlik (<11.8V) xəta yarada bilər." else "Canlı ABL: Gərginlik diaqnostika üçün stabildir."
+                                        AppLanguage.RU -> if (batt < 11.8) "Live ABL: Низкое напряжение (<11.8В) может вызывать ложные ошибки." else "Live ABL: Питание стабильно для теста ABL."
+                                        AppLanguage.TR -> if (batt < 11.8) "Canlı ABL: Düşük voltaj (<11.8V) sahte modül hatası üretebilir." else "Canlı ABL: Besleme voltajı ABL testi için sağlıklı."
+                                    }
+                                    "$base\n$verdict"
+                                }
+                            }
+                        }
+
+                        androidx.compose.foundation.layout.Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(theme.primaryBright.copy(alpha = 0.12f))
+                                .padding(10.dp)
+                        ) {
+                            Text(
+                                text = liveAblEvaluation,
+                                color = theme.textPrimary,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                fontFamily = FontFamily.Monospace
+                            )
+                        }
 
                         val circuitSummary = when {
                             isBoost -> "Circuit: DME X60004 -> Chargepipe TMAP (5V Ref, GND, Signal) | Fuse: ISM F02 (20A)"

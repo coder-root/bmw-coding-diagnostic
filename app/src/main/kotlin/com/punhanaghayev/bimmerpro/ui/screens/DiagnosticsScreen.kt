@@ -131,6 +131,8 @@ fun DiagnosticsScreen(
     activeTestPlanDtc?.let { dtcForPlan ->
         com.punhanaghayev.bimmerpro.ui.components.GuidedTestPlanDialog(
             dtc = dtcForPlan,
+            liveChannels = session.liveChannels,
+            batteryVoltage = profile.batteryVoltage,
             onDismiss = { activeTestPlanDtc = null }
         )
     }

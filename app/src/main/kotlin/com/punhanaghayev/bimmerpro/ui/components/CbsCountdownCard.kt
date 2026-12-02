@@ -16,9 +16,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.PaddingValues
+import com.punhanaghayev.bimmerpro.data.CbsServiceItem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -68,12 +74,16 @@ private data class CbsCountdownItem(
 fun CbsCountdownCard(
     profile: VehicleProfile,
     serviceHistory: List<ServiceHistoryRecord>,
+    cbsItems: List<CbsServiceItem> = emptyList(),
+    onReadCbsData: () -> Unit = {},
+    onResetCbsItem: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val theme = LocalThemeStyle.current
     val strings = LocalAppStrings.current
     val defaultExpanded = com.punhanaghayev.bimmerpro.ui.theme.LocalDefaultPanelsExpanded.current
     var expanded by remember(defaultExpanded) { mutableStateOf(defaultExpanded) }
+    var pendingResetId by remember { mutableStateOf<String?>(null) }
 
     val isEv = profile.chassis.family == SeriesFamily.I_SERIES ||
         profile.chassis == BmwChassis.U11 ||
@@ -84,14 +94,67 @@ fun CbsCountdownCard(
     val oilDriven = (profile.odometerKm - lastOilKm).coerceIn(0, 15_000)
     val oilRemain = (15_000 - oilDriven).coerceAtLeast(500)
 
-    val allItems = remember(profile.odometerKm, lastOilKm, isEv) {
-        listOf(
-            CbsCountdownItem("Engine Oil & Filter", "Motor Yağı & Filtre", "Mühərrik Yağı & Filtr", "Моторное масло и фильтр", oilRemain, 15_000, "08/2027", iceOnly = true),
-            CbsCountdownItem("Front Brake Pads", "Ön Fren Balataları", "Ön Əyləc Bəndləri", "Передние тормозные колодки", 18_400, 40_000, "11/2027"),
-            CbsCountdownItem("Rear Brake Pads", "Arka Fren Balataları", "Arxa Əyləc Bəndləri", "Задние тормозные колодки", 6_200, 40_000, "04/2027"),
-            CbsCountdownItem("Brake Fluid", "Fren Hidroliği", "Əyləc Mayesi", "Тормозная жидкость", 14_000, 30_000, "09/2027"),
-            CbsCountdownItem("Vehicle Check (CBS)", "Araç Genel Kontrolü (CBS)", "Avtomobil Ümumi Yoxlanışı (CBS)", "Осмотр автомобиля (CBS)", 24_500, 50_000, "03/2028")
-        ).filter { !isEv || !it.iceOnly }
+    val allItems = remember(profile.odometerKm, lastOilKm, isEv, cbsItems) {
+        if (cbsItems.isNotEmpty()) {
+            cbsItems
+        } else {
+            listOf(
+                CbsServiceItem("oil", "Engine Oil & Filter", "Motoröl & Filter", "Motor Yağı & Filtre", "Mühərrik Yağı & Filtr", "Моторное масло и фильтр", oilRemain, 15_000, "08/2027", 0x1700, 0x0F01, iceOnly = true),
+                CbsServiceItem("front_brakes", "Front Brake Pads", "Bremsbeläge vorn", "Ön Fren Balataları", "Ön Əyləc Bəndləri", "Передние тормозные колодки", 18_400, 40_000, "11/2027", 0x1701, 0x0F02),
+                CbsServiceItem("rear_brakes", "Rear Brake Pads", "Bremsbeläge hinten", "Arka Fren Balataları", "Arxa Əyləc Bəndləri", "Задние тормозные колодки", 6_200, 40_000, "04/2027", 0x1702, 0x0F03),
+                CbsServiceItem("brake_fluid", "Brake Fluid", "Bremsflüssigkeit", "Fren Hidroliği", "Əyləc Mayesi", "Тормозная жидкость", 14_000, 30_000, "09/2027", 0x1703, 0x0F04),
+                CbsServiceItem("vehicle_check", "Vehicle Check (CBS)", "Fahrzeug-Check (CBS)", "Araç Genel Kontrolü (CBS)", "Avtomobil Ümumi Yoxlanışı (CBS)", "Осмотр автомобиля (CBS)", 24_500, 50_000, "03/2028", 0x1704, 0x0F05)
+            ).filter { !isEv || !it.iceOnly }
+        }
+    }
+
+    pendingResetId?.let { resetId ->
+        val item = allItems.firstOrNull { it.id == resetId }
+        val itemTitle = when (strings.language) {
+            AppLanguage.EN -> item?.labelEn ?: "CBS Item"
+            AppLanguage.DE -> item?.labelDe ?: "CBS-Eintrag"
+            AppLanguage.TR -> item?.labelTr ?: "CBS Kalemi"
+            AppLanguage.AZ -> item?.labelAz ?: "CBS Bəndi"
+            AppLanguage.RU -> item?.labelRu ?: "Пункт CBS"
+        }
+        val confirmTitle = when (strings.language) {
+            AppLanguage.EN -> "Reset CBS Interval"
+            AppLanguage.DE -> "CBS-Intervall zurücksetzen"
+            AppLanguage.AZ -> "CBS İntervalını Sıfırla"
+            AppLanguage.RU -> "Сбросить интервал CBS"
+            AppLanguage.TR -> "CBS Bakımını Sıfırla"
+        }
+        val confirmBody = when (strings.language) {
+            AppLanguage.EN -> "Reset '$itemTitle' maintenance counter in KOMBI (0x60)?"
+            AppLanguage.DE -> "Wartungszähler '$itemTitle' im KOMBI (0x60) zurücksetzen?"
+            AppLanguage.AZ -> "'$itemTitle' servis sayğacını KOMBI (0x60) daxilində sıfırlamaq istəyirsiniz?"
+            AppLanguage.RU -> "Сбросить счётчик '$itemTitle' в KOMBI (0x60)?"
+            AppLanguage.TR -> "'$itemTitle' bakım sayacını KOMBI (0x60) üzerinden sıfırlamak istiyor musunuz?"
+        }
+        val resetAction = when (strings.language) {
+            AppLanguage.EN -> "Reset"
+            AppLanguage.DE -> "Zurücksetzen"
+            AppLanguage.AZ -> "Sıfırla"
+            AppLanguage.RU -> "Сбросить"
+            AppLanguage.TR -> "Sıfırla"
+        }
+        AlertDialog(
+            onDismissRequest = { pendingResetId = null },
+            title = { Text(confirmTitle, fontWeight = FontWeight.Bold) },
+            text = { Text(confirmBody) },
+            confirmButton = {
+                TextButton(onClick = {
+                    val id = resetId
+                    pendingResetId = null
+                    onResetCbsItem(id)
+                }) {
+                    Text(resetAction, color = theme.primaryBright, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingResetId = null }) { Text(strings.cancelBtn) }
+            }
+        )
     }
 
     val title = when (strings.language) {
@@ -146,12 +209,43 @@ fun CbsCountdownCard(
 
         BmwSmoothExpandable(visible = expanded) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val readBtnLabel = when (strings.language) {
+                    AppLanguage.EN -> "Read CBS Data (KOMBI 0x60)"
+                    AppLanguage.DE -> "CBS-Daten lesen (KOMBI 0x60)"
+                    AppLanguage.AZ -> "CBS Məlumatlarını Oxu (KOMBI 0x60)"
+                    AppLanguage.RU -> "Считать данные CBS (KOMBI 0x60)"
+                    AppLanguage.TR -> "CBS Verilerini Oku (KOMBI 0x60)"
+                }
+                val resetBtnLabel = when (strings.language) {
+                    AppLanguage.EN -> "Reset"
+                    AppLanguage.DE -> "Reset"
+                    AppLanguage.AZ -> "Sıfırla"
+                    AppLanguage.RU -> "Сброс"
+                    AppLanguage.TR -> "Sıfırla"
+                }
+                OutlinedButton(
+                    onClick = onReadCbsData,
+                    modifier = Modifier.fillMaxWidth().height(34.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(14.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(readBtnLabel, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                }
                 allItems.forEach { item ->
                     val ratio = (item.remainingKm.toFloat() / item.intervalKm.toFloat()).coerceIn(0.05f, 1f)
                     val color = when {
                         ratio < 0.20f -> StatusRed
                         ratio < 0.40f -> StatusAmber
                         else -> StatusGreen
+                    }
+                    val itemLabel = when (strings.language) {
+                        AppLanguage.EN -> item.labelEn
+                        AppLanguage.DE -> item.labelDe
+                        AppLanguage.TR -> item.labelTr
+                        AppLanguage.AZ -> item.labelAz
+                        AppLanguage.RU -> item.labelRu
                     }
                     Column(
                         modifier = Modifier
@@ -166,14 +260,29 @@ fun CbsCountdownCard(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(item.localizedLabel(strings.language), color = theme.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                text = itemLabel,
+                                color = theme.textPrimary,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.weight(1f)
+                            )
                             Text(
                                 text = "%,d km • %s".format(item.remainingKm, item.dueDateLabel),
                                 color = color,
-                                fontSize = 11.sp,
+                                fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 fontFamily = FontFamily.Monospace
                             )
+                            Spacer(Modifier.width(6.dp))
+                            OutlinedButton(
+                                onClick = { pendingResetId = item.id },
+                                modifier = Modifier.height(26.dp),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                                shape = RoundedCornerShape(6.dp)
+                            ) {
+                                Text(resetBtnLabel, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            }
                         }
                         LinearProgressIndicator(
                             progress = { ratio },

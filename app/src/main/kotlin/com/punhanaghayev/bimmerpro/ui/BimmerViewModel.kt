@@ -223,6 +223,34 @@ class BimmerViewModel(
         repository.dismissDtcClearSummary()
     }
 
+    fun readCbsServiceData() {
+        viewModelScope.launch {
+            repository.readCbsServiceData()
+            val msg = when (appLanguage.value) {
+                AppLanguage.EN -> "CBS service intervals read from KOMBI."
+                AppLanguage.DE -> "CBS-Serviceintervalle aus KOMBI gelesen."
+                AppLanguage.AZ -> "CBS servis intervalları KOMBI-dən oxundu."
+                AppLanguage.RU -> "Сервисные интервалы CBS считаны из KOMBI."
+                AppLanguage.TR -> "CBS bakım aralıkları KOMBI üzerinden okundu."
+            }
+            _uiEvents.emit(UiEvent.Snackbar(msg))
+        }
+    }
+
+    fun resetCbsServiceItem(itemId: String) {
+        viewModelScope.launch {
+            repository.resetCbsServiceItem(itemId)
+            val msg = when (appLanguage.value) {
+                AppLanguage.EN -> "CBS service interval reset completed."
+                AppLanguage.DE -> "CBS-Serviceintervall zurückgesetzt."
+                AppLanguage.AZ -> "CBS servis intervalı sıfırlandı."
+                AppLanguage.RU -> "Сервисный интервал CBS сброшен."
+                AppLanguage.TR -> "CBS bakım sayacı sıfırlandı."
+            }
+            _uiEvents.emit(UiEvent.Snackbar(msg))
+        }
+    }
+
     fun applyPresetCoding(presetId: String, newIndex: Int) {
         viewModelScope.launch {
             val ctx = getApplication<Application>()

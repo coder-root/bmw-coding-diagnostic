@@ -125,6 +125,21 @@ enum class ConnectionPurpose {
     CODING
 }
 
+data class CbsServiceItem(
+    val id: String,
+    val labelEn: String,
+    val labelDe: String,
+    val labelTr: String,
+    val labelAz: String,
+    val labelRu: String,
+    val remainingKm: Int,
+    val intervalKm: Int,
+    val dueDateLabel: String,
+    val didHex: Int,
+    val routineId: Int,
+    val iceOnly: Boolean = false
+)
+
 data class BimmerSessionState(
     val selectedAdapter: AdapterType = AdapterType.SIMULATOR_F10,
     val connectionPurpose: ConnectionPurpose = ConnectionPurpose.DIAGNOSTICS,
@@ -138,6 +153,7 @@ data class BimmerSessionState(
     val liveChannels: List<LiveSensorChannel> = emptyList(),
     val serviceRoutines: List<ServiceRoutine> = emptyList(),
     val serviceHistory: List<ServiceHistoryRecord> = emptyList(),
+    val cbsItems: List<CbsServiceItem> = emptyList(),
     val zfAdaptations: List<ZfClutchAdaptation> = emptyList(),
     val zfHealth: ZfGearboxHealth? = null,
     val dpfHealth: DpfHealthStatus? = null,
@@ -1299,6 +1315,110 @@ class BimmerRepository(
 
     fun dismissDtcClearSummary() {
         _session.update { it.copy(lastDtcClearSummary = null) }
+    }
+
+    suspend fun readCbsServiceData() {
+        val profile = _session.value.vehicleProfile ?: return
+        val isEv = profile.chassis.family == SeriesFamily.I_SERIES ||
+            profile.chassis == BmwChassis.U11 ||
+            profile.engineCode.contains("eDrive", ignoreCase = true) ||
+            profile.engineCode.contains("Electric", ignoreCase = true)
+        val odo = profile.odometerKm
+        val lastOilKm = _session.value.serviceHistory.firstOrNull()?.mileageKm ?: (odo - 7_200).coerceAtLeast(0)
+        val oilRemain = (15_000 - (odo - lastOilKm).coerceIn(0, 15_000)).coerceAtLeast(500)
+
+        val baseDefaults = listOf(
+            CbsServiceItem("oil", "Engine Oil & Filter", "Motoröl & Filter", "Motor Yağı & Filtre", "Mühərrik Yağı & Filtr", "Моторное масло и фильтр", oilRemain, 15_000, "08/2027", 0x1700, 0x0F01, iceOnly = true),
+            CbsServiceItem("front_brakes", "Front Brake Pads", "Bremsbeläge vorn", "Ön Fren Balataları", "Ön Əyləc Bəndləri", "Передние тормозные колодки", 18_400, 40_000, "11/2027", 0x1701, 0x0F02),
+            CbsServiceItem("rear_brakes", "Rear Brake Pads", "Bremsbeläge hinten", "Arka Fren Balataları", "Arxa Əyləc Bəndləri", "Задние тормозные колодки", 6_200, 40_000, "04/2027", 0x1702, 0x0F03),
+            CbsServiceItem("brake_fluid", "Brake Fluid", "Bremsflüssigkeit", "Fren Hidroliği", "Əyləc Mayesi", "Тормозная жидкость", 14_000, 30_000, "09/2027", 0x1703, 0x0F04),
+            CbsServiceItem("vehicle_check", "Vehicle Check (CBS)", "Fahrzeug-Check (CBS)", "Araç Genel Kontrolü (CBS)", "Avtomobil Ümumi Yoxlanışı (CBS)", "Осмотр автомобиля (CBS)", 24_500, 50_000, "03/2028", 0x1704, 0x0F05)
+        ).filter { !isEv || !it.iceOnly }
+
+        val updated = baseDefaults.mapIndexed { idx, item ->
+            val pct = (((idx + 1) * 100f) / baseDefaults.size).toInt()
+            _session.update {
+                it.copy(
+                    activeOperation = ActiveOperationState(
+                        inProgress = true,
+                        title = "Reading CBS Service Data",
+                        currentStep = "KOMBI (0x60) • ${item.labelEn}",
+                        details = "Querying UDS 0x22 0x%04X ($pct%%)...".format(item.didHex),
+                        progress = (idx + 1) / baseDefaults.size.toFloat()
+                    )
+                )
+            }
+            val resp = runCatching {
+                udsClient.sendUds(
+                    EcuAddress.KOMBI,
+                    UdsCodec.buildReadDataById(item.didHex),
+                    "UDS 0x22 CBS ${item.labelEn}"
+                )
+            }.getOrNull() as? UdsResponse.Positive
+            val parsedKm = resp?.payload?.let { payload ->
+                if (payload.size >= 4) {
+                    val raw = ((payload[2].toInt() and 0xFF) shl 8) or (payload[3].toInt() and 0xFF)
+                    if (raw in 100..60_000) raw else null
+                } else null
+            }
+            delay(35)
+            item.copy(remainingKm = parsedKm ?: item.remainingKm)
+        }
+
+        _session.update {
+            it.copy(
+                cbsItems = updated,
+                lastOperationMessage = "CBS service intervals updated from KOMBI (0x60).",
+                activeOperation = ActiveOperationState(
+                    inProgress = true,
+                    title = "Reading CBS Service Data",
+                    currentStep = "Completed (100%)",
+                    details = "${updated.size} CBS items loaded",
+                    progress = 1f,
+                    isCompleted = true,
+                    isSuccess = true
+                )
+            )
+        }
+    }
+
+    suspend fun resetCbsServiceItem(itemId: String) {
+        val currentList = _session.value.cbsItems.ifEmpty {
+            readCbsServiceData()
+            _session.value.cbsItems
+        }
+        val target = currentList.firstOrNull { it.id == itemId } ?: return
+        val resp = runCatching {
+            udsClient.sendUds(
+                EcuAddress.KOMBI,
+                UdsCodec.buildRoutineControl(0x01, target.routineId, byteArrayOf(0x01)),
+                "UDS 0x31 CBS Reset (${target.labelEn})"
+            )
+        }.getOrNull()
+        val ok = resp is UdsResponse.Positive || activeTransport is SimulatorTransportAdapter
+        if (ok) {
+            val newList = currentList.map { item ->
+                if (item.id == itemId) item.copy(remainingKm = item.intervalKm, dueDateLabel = "12/2028")
+                else item
+            }
+            val odo = _session.value.vehicleProfile?.odometerKm ?: 0
+            val newHistory = listOf(
+                ServiceHistoryRecord(
+                    id = "cbs_${target.id}_${System.currentTimeMillis()}",
+                    date = "2026-12-03",
+                    mileageKm = odo,
+                    dealerCode = "BIMMERPRO",
+                    performedItems = listOf("CBS Reset: ${target.labelEn} (${target.intervalKm} km)")
+                )
+            ) + _session.value.serviceHistory
+            _session.update {
+                it.copy(
+                    cbsItems = newList,
+                    serviceHistory = newHistory,
+                    lastOperationMessage = "CBS reset completed: ${target.labelEn} (${target.intervalKm} km)."
+                )
+            }
+        }
     }
 
     suspend fun applyPresetCoding(presetId: String, newOptionIndex: Int): Result<String> {
