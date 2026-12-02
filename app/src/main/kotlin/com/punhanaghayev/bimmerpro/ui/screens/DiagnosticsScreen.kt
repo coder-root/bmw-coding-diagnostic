@@ -464,10 +464,11 @@ fun DiagnosticsScreen(
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Taranacak ECU Seçimi (${selectedScanEcuAddresses.size}/${allCatalogEcus.size})"
             }
             val selectAllLabel = when (strings.language) {
-                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Select All"
-                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Hamısını Seç"
-                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Выбрать все"
-                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Tümünü Seç"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> if (isAllSelected) "Unselect All" else "Select All"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> if (isAllSelected) "Alle abwählen" else "Alle auswählen"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> if (isAllSelected) "Seçimi Ləğv Et" else "Hamısını Seç"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> if (isAllSelected) "Снять все" else "Выбрать все"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> if (isAllSelected) "Tümünü Kaldır" else "Tümünü Seç"
             }
             val engineOnlyLabel = when (strings.language) {
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Engine Only"
@@ -476,58 +477,25 @@ fun DiagnosticsScreen(
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Sadece Motor"
             }
 
-            val moduleBtnLabel = when (strings.language) {
-                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Select Modules (${selectedScanEcuAddresses.size})"
-                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Modul Seç (${selectedScanEcuAddresses.size})"
-                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Выбор ЭБУ (${selectedScanEcuAddresses.size})"
-                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Modül Seç (${selectedScanEcuAddresses.size})"
-            }
             val core4Label = when (strings.language) {
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Core 4 (DME+EGS+CAS+DSC)"
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Əsas 4 (DME+EGS+CAS+DSC)"
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "База 4 (DME+EGS+CAS+DSC)"
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Temel 4 (DME+EGS+CAS+DSC)"
             }
-            val clearSelectedLabel = when (strings.language) {
-                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Clear Selected (${selectedScanEcuAddresses.size})"
-                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Seçilənləri Təmizlə (${selectedScanEcuAddresses.size})"
-                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Очистить выбранные (${selectedScanEcuAddresses.size})"
-                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Seçili Modülleri Temizle (${selectedScanEcuAddresses.size})"
-            }
 
-            Row(
+            BmwOutlinedButton(
+                text = if (selectedScanEcuAddresses.isEmpty()) strings.scanAllEcusBtn else scanBtnText,
+                icon = Icons.Default.Refresh,
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                BmwOutlinedButton(
-                    text = scanBtnText,
-                    icon = Icons.Default.Refresh,
-                    modifier = Modifier.weight(1.25f),
-                    onClick = { onRunScan(if (isAllSelected) null else selectedScanEcuAddresses) }
-                )
-                OutlinedButton(
-                    onClick = { showEcuSelector = !showEcuSelector },
-                    modifier = Modifier.weight(0.95f).height(46.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
-                ) {
-                    Text(
-                        text = moduleBtnLabel,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1
-                    )
-                    Spacer(Modifier.width(2.dp))
-                    Icon(
-                        imageVector = if (showEcuSelector) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
+                onClick = {
+                    onRunScan(
+                        if (isAllSelected || selectedScanEcuAddresses.isEmpty()) null else selectedScanEcuAddresses
                     )
                 }
-            }
+            )
 
-            // BimmerLink-style collapsible ECU Checklist (Select All / Core 4 / Engine Only / Individual Modules)
+            // BimmerLink-style collapsible ECU Checklist (Select All / Engine Only / Core 4 / Individual Modules)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -566,7 +534,13 @@ fun DiagnosticsScreen(
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             OutlinedButton(
-                                onClick = { selectedScanEcuAddresses = allCatalogEcus.map { it.address }.toSet() },
+                                onClick = {
+                                    selectedScanEcuAddresses = if (isAllSelected) {
+                                        emptySet()
+                                    } else {
+                                        allCatalogEcus.map { it.address }.toSet()
+                                    }
+                                },
                                 modifier = Modifier.weight(1f).height(32.dp),
                                 contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
                             ) {
@@ -597,18 +571,6 @@ fun DiagnosticsScreen(
                                 contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
                             ) {
                                 Text(core4Label, fontSize = 10.sp, maxLines = 1)
-                            }
-                            if (!isAllSelected && selectedScanEcuAddresses.isNotEmpty()) {
-                                OutlinedButton(
-                                    onClick = {
-                                        pendingClearScope = selectedMemoryTab to selectedScanEcuAddresses
-                                        showClearDialog = true
-                                    },
-                                    modifier = Modifier.weight(1f).height(32.dp),
-                                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
-                                ) {
-                                    Text(clearSelectedLabel, fontSize = 10.sp, color = StatusRed, maxLines = 1)
-                                }
                             }
                         }
                         Column(
