@@ -1102,15 +1102,87 @@ class BimmerRepository(
     }
 
     suspend fun clearAllDtcs() {
+        clearDtcsWithProgress(memoryType = null, selectedEcuAddresses = null)
+    }
+
+    suspend fun clearDtcsWithProgress(
+        memoryType: DtcMemoryType? = null,
+        selectedEcuAddresses: Set<Int>? = null
+    ) {
         val beforeDtcs = _session.value.dtcs
-        val response = udsClient.sendUds(
-            EcuAddress.ZGW_BDC,
-            UdsCodec.buildClearAllDtc(),
-            "UDS 0x14 Clear All DTCs (Gateway Broadcast)"
-        )
-        if (response is UdsResponse.Positive) {
+        val targetEcus = _session.value.ecus.let { all ->
+            if (selectedEcuAddresses.isNullOrEmpty()) all
+            else all.filter { it.address in selectedEcuAddresses }
+        }.ifEmpty {
+            listOf(
+                EcuModule(
+                    EcuAddress.ZGW_BDC,
+                    "ZGW",
+                    "Central Gateway",
+                    "Live",
+                    "Live",
+                    null,
+                    CodingCapability.FDL_ONLY,
+                    0,
+                    0
+                )
+            )
+        }
+
+        val scopeTitle = when (memoryType) {
+            DtcMemoryType.INFO_MEMORY -> "Info Memory Temizleniyor"
+            DtcMemoryType.ERROR_MEMORY -> "Error Memory Temizleniyor"
+            else -> "Arıza Hafızası Temizleniyor"
+        }
+
+        val payload = if (memoryType == DtcMemoryType.INFO_MEMORY) {
+            UdsCodec.buildClearInfoMemoryDtc()
+        } else {
+            UdsCodec.buildClearAllDtc()
+        }
+
+        var anyPositive = false
+        targetEcus.forEachIndexed { idx, ecu ->
+            val pct = (((idx + 1) * 100f) / targetEcus.size).toInt().coerceIn(1, 100)
+            _session.update {
+                it.copy(
+                    activeOperation = ActiveOperationState(
+                        inProgress = true,
+                        title = scopeTitle,
+                        currentStep = "[${idx + 1}/${targetEcus.size}] ${ecu.shortName} (${ecu.addressHex})",
+                        details = "Clearing... $pct%",
+                        progress = (idx + 1) / targetEcus.size.toFloat()
+                    )
+                )
+            }
+            val resp = runCatching {
+                udsClient.sendUds(
+                    ecu.address,
+                    payload,
+                    "UDS 0x14 Clear ${memoryType?.name ?: "ALL"} (${ecu.shortName})"
+                )
+            }.getOrNull()
+            if (resp is UdsResponse.Positive) anyPositive = true
+            delay(30)
+        }
+
+        if (anyPositive || activeTransport is SimulatorTransportAdapter) {
             val sim = activeTransport as? SimulatorTransportAdapter
-            val remaining = sim?.currentDtcs() ?: beforeDtcs.filter { it.memoryType == DtcMemoryType.PERMANENT_MEMORY }
+            val targetSet = targetEcus.map { it.address }.toSet()
+            val remaining = if (sim != null && memoryType == null && selectedEcuAddresses.isNullOrEmpty()) {
+                sim.currentDtcs()
+            } else {
+                beforeDtcs.filter { dtc ->
+                    val inTargetEcu = selectedEcuAddresses.isNullOrEmpty() || dtc.ecuAddress in targetSet
+                    when {
+                        !inTargetEcu -> true
+                        dtc.memoryType == DtcMemoryType.PERMANENT_MEMORY -> true
+                        memoryType == DtcMemoryType.INFO_MEMORY -> dtc.memoryType != DtcMemoryType.INFO_MEMORY
+                        memoryType == DtcMemoryType.ERROR_MEMORY -> dtc.memoryType != DtcMemoryType.ERROR_MEMORY
+                        else -> false
+                    }
+                }
+            }
             val remainingIds = remaining.map { it.id }.toSet()
             val cleared = beforeDtcs.filterNot { it.id in remainingIds }
             val clearedErr = cleared.count { it.memoryType == DtcMemoryType.ERROR_MEMORY }
@@ -1129,18 +1201,54 @@ class BimmerRepository(
                 _session.value.vehicleProfile?.batteryVoltage ?: 12.6,
                 _session.value.zfAdaptations
             )
+            val scopeLabel = if (selectedEcuAddresses.isNullOrEmpty()) {
+                when (memoryType) {
+                    DtcMemoryType.INFO_MEMORY -> "Info Memory (All ECUs)"
+                    DtcMemoryType.ERROR_MEMORY -> "Error Memory (All ECUs)"
+                    else -> "All ECUs"
+                }
+            } else {
+                "${targetEcus.size} Selected ECUs"
+            }
             _session.update {
                 it.copy(
                     dtcs = remaining,
                     ecus = refreshedEcus,
                     offlineReport = updatedHealth,
                     lastDtcClearSummary = DtcClearSummary(
-                        scopeLabel = "All ECUs",
+                        scopeLabel = scopeLabel,
                         clearedErrorCount = clearedErr,
                         clearedInfoCount = clearedInfo,
                         remainingDtcs = remaining
                     ),
-                    lastOperationMessage = "Tüm hata ve gölge hafızaları temizlendi."
+                    lastOperationMessage = when (memoryType) {
+                        DtcMemoryType.INFO_MEMORY -> "Info Memory temizlendi ($clearedInfo kayıt)."
+                        DtcMemoryType.ERROR_MEMORY -> "Error Memory temizlendi ($clearedErr kayıt)."
+                        else -> "Tüm seçili hata ve gölge hafızaları temizlendi."
+                    },
+                    activeOperation = ActiveOperationState(
+                        inProgress = true,
+                        title = scopeTitle,
+                        currentStep = "Tamamlandı (%100)",
+                        details = "$clearedErr Error, $clearedInfo Info temizlendi",
+                        progress = 1f,
+                        isCompleted = true,
+                        isSuccess = true
+                    )
+                )
+            }
+        } else {
+            _session.update {
+                it.copy(
+                    activeOperation = ActiveOperationState(
+                        inProgress = true,
+                        title = scopeTitle,
+                        currentStep = "Temizleme yanıt vermedi",
+                        details = "Kontak açık (KL15) olduğundan emin olun.",
+                        progress = 1f,
+                        isCompleted = true,
+                        isSuccess = false
+                    )
                 )
             }
         }

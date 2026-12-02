@@ -173,16 +173,35 @@ class BimmerViewModel(
     }
 
     fun clearAllDtcs() {
+        clearDtcsByScope(memoryType = null, selectedEcuAddresses = null)
+    }
+
+    fun clearDtcsByScope(
+        memoryType: com.punhanaghayev.bimmerpro.core.bmw.DtcMemoryType? = null,
+        selectedEcuAddresses: Set<Int>? = null
+    ) {
         viewModelScope.launch {
-            repository.clearAllDtcs()
+            repository.clearDtcsWithProgress(memoryType, selectedEcuAddresses)
             val msg = when (appLanguage.value) {
-                AppLanguage.EN -> "All clearable DTCs cleared."
-                AppLanguage.DE -> "Alle löschbaren Fehlercodes gelöscht."
-                AppLanguage.AZ -> "Silinə bilən bütün xəta kodları təmizləndi."
-                AppLanguage.RU -> "Все очищаемые коды ошибок удалены."
-                AppLanguage.TR -> "Tüm silinebilir hata kodları temizlendi."
+                AppLanguage.EN -> "Fault memory cleared."
+                AppLanguage.DE -> "Fehlerspeicher gelöscht."
+                AppLanguage.AZ -> "Xəta yaddaşı təmizləndi."
+                AppLanguage.RU -> "Память ошибок очищена."
+                AppLanguage.TR -> "Seçili hata hafızası temizlendi."
             }
             _uiEvents.emit(UiEvent.Snackbar(msg))
+        }
+    }
+
+    fun runQuickHealthCheck() {
+        viewModelScope.launch {
+            val coreEcus = setOf(
+                com.punhanaghayev.bimmerpro.core.bmw.EcuAddress.DME_DDE,
+                com.punhanaghayev.bimmerpro.core.bmw.EcuAddress.EGS,
+                com.punhanaghayev.bimmerpro.core.bmw.EcuAddress.FEM_CAS,
+                com.punhanaghayev.bimmerpro.core.bmw.EcuAddress.DSC
+            )
+            repository.runFullVehicleScan(coreEcus)
         }
     }
 

@@ -146,6 +146,9 @@ object UdsCodec {
     fun buildClearAllDtc(): ByteArray =
         byteArrayOf(UdsServiceId.CLEAR_DIAGNOSTIC_INFO.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte())
 
+    fun buildClearInfoMemoryDtc(): ByteArray =
+        byteArrayOf(UdsServiceId.CLEAR_DIAGNOSTIC_INFO.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte())
+
     fun buildEcuReset(resetType: Int = 0x01): ByteArray =
         byteArrayOf(UdsServiceId.ECU_RESET.toByte(), resetType.toByte())
 

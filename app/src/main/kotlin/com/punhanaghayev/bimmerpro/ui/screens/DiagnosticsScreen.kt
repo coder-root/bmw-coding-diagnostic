@@ -97,6 +97,8 @@ fun DiagnosticsScreen(
     session: BimmerSessionState,
     onRunScan: (Set<Int>?) -> Unit,
     onClearAllDtcs: () -> Unit,
+    onClearDtcsByScope: (DtcMemoryType?, Set<Int>?) -> Unit = { _, _ -> onClearAllDtcs() },
+    onRunQuickHealthCheck: () -> Unit = {},
     onClearEcuDtcs: (Int, String) -> Unit,
     onSendEcuReset: (Int, String, Int) -> Unit,
     onFetchFreezeFrame: (DtcFault) -> Unit,
@@ -120,6 +122,8 @@ fun DiagnosticsScreen(
     var filterMode by remember { mutableStateOf(DtcFilterMode.ALL) }
     var selectedMemoryTab by remember { mutableStateOf<DtcMemoryType?>(null) }
     var showClearDialog by remember { mutableStateOf(false) }
+    var pendingClearScope by remember { mutableStateOf<Pair<DtcMemoryType?, Set<Int>?>?>(null) }
+    var showOnlyErrorEcus by remember { mutableStateOf(false) }
     var activeTestPlanDtc by remember { mutableStateOf<DtcFault?>(null) }
     var focusedSensorId by remember { mutableStateOf<String?>(null) }
     var selectedDiagTab by remember { androidx.compose.runtime.mutableIntStateOf(0) }
@@ -238,20 +242,50 @@ fun DiagnosticsScreen(
     }
 
     if (showClearDialog) {
+        val targetScope = pendingClearScope
+        val scopeDesc = when (targetScope?.first) {
+            DtcMemoryType.INFO_MEMORY -> when (strings.language) {
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Yalnızca Info Memory (gölge/bilgi) arıza kayıtları temizlenecektir."
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Yalnız Info Memory (kölgə/məlumat) xəta qeydləri təmizlənəcək."
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Es wird nur der Info-Speicher gelöscht."
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Будет очищена только Info Memory (теневая память)."
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Only Info Memory (shadow/info) entries will be cleared."
+            }
+            DtcMemoryType.ERROR_MEMORY -> when (strings.language) {
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Yalnızca Error Memory arıza kodları temizlenecektir."
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Yalnız Error Memory xəta kodları təmizlənəcək."
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Es wird nur der Fehlerspeicher (Error Memory) gelöscht."
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Будет очищена только Error Memory."
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Only Error Memory fault codes will be cleared."
+            }
+            else -> strings.clearConfirmBody
+        }
         AlertDialog(
-            onDismissRequest = { showClearDialog = false },
+            onDismissRequest = {
+                showClearDialog = false
+                pendingClearScope = null
+            },
             title = { Text(strings.clearConfirmTitle, fontWeight = FontWeight.Bold) },
-            text = { Text(strings.clearConfirmBody) },
+            text = { Text(scopeDesc) },
             confirmButton = {
                 TextButton(onClick = {
                     showClearDialog = false
-                    onClearAllDtcs()
+                    val scope = pendingClearScope
+                    pendingClearScope = null
+                    if (scope != null) {
+                        onClearDtcsByScope(scope.first, scope.second)
+                    } else {
+                        onClearDtcsByScope(null, null)
+                    }
                 }) {
                     Text(strings.clearConfirmAction, color = StatusRed, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showClearDialog = false }) { Text(strings.cancelBtn) }
+                TextButton(onClick = {
+                    showClearDialog = false
+                    pendingClearScope = null
+                }) { Text(strings.cancelBtn) }
             }
         )
     }
@@ -440,14 +474,58 @@ fun DiagnosticsScreen(
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Sadece Motor"
             }
 
-            BmwOutlinedButton(
-                text = scanBtnText,
-                icon = Icons.Default.Refresh,
-                modifier = Modifier.fillMaxWidth(),
-                onClick = { onRunScan(if (isAllSelected) null else selectedScanEcuAddresses) }
-            )
+            val moduleBtnLabel = when (strings.language) {
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Select Modules (${selectedScanEcuAddresses.size})"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Modul Seç (${selectedScanEcuAddresses.size})"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Выбор ЭБУ (${selectedScanEcuAddresses.size})"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Modül Seç (${selectedScanEcuAddresses.size})"
+            }
+            val core4Label = when (strings.language) {
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Core 4 (DME+EGS+CAS+DSC)"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Əsas 4 (DME+EGS+CAS+DSC)"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "База 4 (DME+EGS+CAS+DSC)"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Temel 4 (DME+EGS+CAS+DSC)"
+            }
+            val clearSelectedLabel = when (strings.language) {
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Clear Selected (${selectedScanEcuAddresses.size})"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Seçilənləri Təmizlə (${selectedScanEcuAddresses.size})"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Очистить выбранные (${selectedScanEcuAddresses.size})"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Seçili Modülleri Temizle (${selectedScanEcuAddresses.size})"
+            }
 
-            // BimmerTool-style collapsible ECU Checklist (Select All / Engine Only / Individual Modules)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                BmwOutlinedButton(
+                    text = scanBtnText,
+                    icon = Icons.Default.Refresh,
+                    modifier = Modifier.weight(1.25f),
+                    onClick = { onRunScan(if (isAllSelected) null else selectedScanEcuAddresses) }
+                )
+                OutlinedButton(
+                    onClick = { showEcuSelector = !showEcuSelector },
+                    modifier = Modifier.weight(0.95f).height(46.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = moduleBtnLabel,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
+                    )
+                    Spacer(Modifier.width(2.dp))
+                    Icon(
+                        imageVector = if (showEcuSelector) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+
+            // BimmerLink-style collapsible ECU Checklist (Select All / Core 4 / Engine Only / Individual Modules)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -483,21 +561,52 @@ fun DiagnosticsScreen(
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             OutlinedButton(
                                 onClick = { selectedScanEcuAddresses = allCatalogEcus.map { it.address }.toSet() },
                                 modifier = Modifier.weight(1f).height(32.dp),
                                 contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
                             ) {
-                                Text(selectAllLabel, fontSize = 11.sp, maxLines = 1)
+                                Text(selectAllLabel, fontSize = 10.sp, maxLines = 1)
                             }
                             OutlinedButton(
                                 onClick = { selectedScanEcuAddresses = setOf(com.punhanaghayev.bimmerpro.core.bmw.EcuAddress.DME_DDE) },
                                 modifier = Modifier.weight(1f).height(32.dp),
                                 contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
                             ) {
-                                Text(engineOnlyLabel, fontSize = 11.sp, maxLines = 1)
+                                Text(engineOnlyLabel, fontSize = 10.sp, maxLines = 1)
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = {
+                                    selectedScanEcuAddresses = setOf(
+                                        com.punhanaghayev.bimmerpro.core.bmw.EcuAddress.DME_DDE,
+                                        com.punhanaghayev.bimmerpro.core.bmw.EcuAddress.EGS,
+                                        com.punhanaghayev.bimmerpro.core.bmw.EcuAddress.FEM_CAS,
+                                        com.punhanaghayev.bimmerpro.core.bmw.EcuAddress.DSC
+                                    )
+                                },
+                                modifier = Modifier.weight(1f).height(32.dp),
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
+                            ) {
+                                Text(core4Label, fontSize = 10.sp, maxLines = 1)
+                            }
+                            if (!isAllSelected && selectedScanEcuAddresses.isNotEmpty()) {
+                                OutlinedButton(
+                                    onClick = {
+                                        pendingClearScope = selectedMemoryTab to selectedScanEcuAddresses
+                                        showClearDialog = true
+                                    },
+                                    modifier = Modifier.weight(1f).height(32.dp),
+                                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
+                                ) {
+                                    Text(clearSelectedLabel, fontSize = 10.sp, color = StatusRed, maxLines = 1)
+                                }
                             }
                         }
                         Column(
@@ -558,6 +667,103 @@ fun DiagnosticsScreen(
                 }
             }
         }
+        }
+
+        if (selectedDiagTab == 0) {
+            item {
+                val quickTitle = when (strings.language) {
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Hızlı Sağlık Kontrolü (Sürüş Sonrası)"
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Sürətli Sağlamlıq Yoxlaması"
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Schnell-Gesundheitscheck"
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Быстрая проверка здоровья"
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Quick Health Check (Post-Drive)"
+                }
+                val quickBtnLabel = when (strings.language) {
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "1-Tık Kontrol"
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "1-Klik Yoxla"
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "1-Klick Check"
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "1-Клик"
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "1-Tap Check"
+                }
+                val errCnt = session.dtcs.count { it.memoryType == DtcMemoryType.ERROR_MEMORY }
+                val infoCnt = session.dtcs.count { it.memoryType == DtcMemoryType.INFO_MEMORY }
+                val battSohText = session.ibsHealth?.let { "${it.stateOfHealthPercent}% SOH" }
+                    ?: "%.1fV".format(profile.batteryVoltage)
+                val battColor = when {
+                    (session.ibsHealth?.stateOfHealthPercent ?: 90) >= 75 -> StatusGreen
+                    (session.ibsHealth?.stateOfHealthPercent ?: 90) >= 55 -> StatusAmber
+                    else -> StatusRed
+                }
+                val dtcColor = if (errCnt == 0) StatusGreen else StatusRed
+                val cbsNextKm = session.serviceRoutines.firstOrNull()?.description
+                com.punhanaghayev.bimmerpro.ui.components.BmwSectionSurface(borderColor = theme.outline) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = quickTitle,
+                            color = theme.textPrimary,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedButton(
+                            onClick = onRunQuickHealthCheck,
+                            modifier = Modifier.height(30.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(quickBtnLabel, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(theme.surface)
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text("IBS / Battery", color = theme.textSecondary, fontSize = 9.sp, maxLines = 1)
+                            Text(battSohText, color = battColor, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1)
+                        }
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(theme.surface)
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text("Error / Info", color = theme.textSecondary, fontSize = 9.sp, maxLines = 1)
+                            Text("$errCnt Err • $infoCnt Info", color = dtcColor, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1)
+                        }
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(theme.surface)
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text("ODO / Service", color = theme.textSecondary, fontSize = 9.sp, maxLines = 1)
+                            Text(
+                                text = if (profile.odometerKm > 0) "%,d km".format(profile.odometerKm) else (cbsNextKm?.take(12) ?: "OK"),
+                                color = theme.primaryBright,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+            }
         }
 
         if (session.isScanning || session.scanStatusText.isNotBlank()) {
@@ -1166,16 +1372,44 @@ fun DiagnosticsScreen(
                 DtcMemoryType.INFO_MEMORY -> "${strings.dtcMemoryInfoLabel} ($infoCount)"
                 DtcMemoryType.PERMANENT_MEMORY -> "${strings.dtcMemoryPermanentLabel} ($permCount)"
             }
-            Box(modifier = Modifier.fillMaxWidth()) {
+            val clearMemBtnLabel = when (selectedMemoryTab) {
+                DtcMemoryType.INFO_MEMORY -> when (strings.language) {
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Info Temizle"
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Info Təmizlə"
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Info Löschen"
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Очист. Info"
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Clear Info"
+                }
+                DtcMemoryType.ERROR_MEMORY -> when (strings.language) {
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Error Temizle"
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Error Təmizlə"
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Fehler Löschen"
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Очист. Error"
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Clear Error"
+                }
+                else -> when (strings.language) {
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Tümünü Temizle"
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Hamısını Təmizlə"
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Alle Löschen"
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Очистить все"
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Clear All"
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+            Box(modifier = Modifier.weight(1.25f)) {
                 OutlinedButton(
                     onClick = { memoryDropdownExpanded = true },
                     modifier = Modifier.fillMaxWidth().height(40.dp),
                     shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
                 ) {
                     Icon(Icons.Default.FilterList, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(currentMemoryLabel, fontSize = 12.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                    Spacer(Modifier.width(6.dp))
+                    Text(currentMemoryLabel, fontSize = 11.sp, maxLines = 1, modifier = Modifier.weight(1f))
                     Icon(Icons.Default.ArrowDropDown, contentDescription = null, modifier = Modifier.size(18.dp))
                 }
                 DropdownMenu(
@@ -1211,6 +1445,20 @@ fun DiagnosticsScreen(
                         }
                     )
                 }
+            }
+            if (selectedMemoryTab != DtcMemoryType.PERMANENT_MEMORY && session.dtcs.isNotEmpty()) {
+                OutlinedButton(
+                    onClick = {
+                        pendingClearScope = selectedMemoryTab to null
+                        showClearDialog = true
+                    },
+                    modifier = Modifier.weight(0.85f).height(40.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                ) {
+                    Text(clearMemBtnLabel, fontSize = 11.sp, color = StatusRed, fontWeight = FontWeight.Bold, maxLines = 1)
+                }
+            }
             }
         }
 
@@ -1300,16 +1548,52 @@ fun DiagnosticsScreen(
                 }
             }
 
+            val errorEcusCount = session.ecus.count { ecu ->
+                session.dtcs.any { it.ecuAddress == ecu.address } || ecu.activeDtcCount > 0 || ecu.shadowDtcCount > 0
+            }
+            val displayedEcus = if (!showOnlyErrorEcus) {
+                session.ecus
+            } else {
+                session.ecus.filter { ecu ->
+                    session.dtcs.any { it.ecuAddress == ecu.address } || ecu.activeDtcCount > 0 || ecu.shadowDtcCount > 0
+                }
+            }
+            val withErrorLabel = when (strings.language) {
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Sadece Hatalılar ($errorEcusCount)"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Yalnız Xətalılar ($errorEcusCount)"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Mit Fehlern ($errorEcusCount)"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "С ошибками ($errorEcusCount)"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "With Errors ($errorEcusCount)"
+            }
             item {
-                Text(
-                    text = "${strings.scannedEcusTitle} (${session.ecus.size})",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = theme.textSecondary,
-                    fontWeight = FontWeight.SemiBold
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "${strings.scannedEcusTitle} (${displayedEcus.size})",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = theme.textSecondary,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterChip(
+                            selected = !showOnlyErrorEcus,
+                            onClick = { showOnlyErrorEcus = false },
+                            label = { Text(strings.filterAll, fontSize = 10.sp) }
+                        )
+                        FilterChip(
+                            selected = showOnlyErrorEcus,
+                            onClick = { showOnlyErrorEcus = true },
+                            label = { Text(withErrorLabel, fontSize = 10.sp) }
+                        )
+                    }
+                }
             }
 
-            items(session.ecus, key = { it.address }) { ecu ->
+            items(displayedEcus, key = { it.address }) { ecu ->
                 val ecuDtcs = remember(session.dtcs, ecu.address) {
                     session.dtcs.filter { it.ecuAddress == ecu.address }
                 }
