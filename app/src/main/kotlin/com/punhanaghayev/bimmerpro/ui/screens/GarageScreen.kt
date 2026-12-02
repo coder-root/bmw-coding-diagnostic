@@ -327,7 +327,7 @@ fun GarageScreen(
                                 ) {
                                     Text(
                                         text = buildSheetMain,
-                                        color = theme.textPrimary,
+                                        color = theme.primaryBright,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 12.sp,
                                         lineHeight = 14.sp

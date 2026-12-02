@@ -343,20 +343,48 @@ object OtaUpdateManager {
     }
 
     suspend fun fetchReleases(): List<AppReleaseInfo> = withContext(Dispatchers.IO) {
-        val conn = (URL(RELEASES_API).openConnection() as HttpURLConnection).apply {
+        val conn = (URL("$RELEASES_API?per_page=20").openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
-            connectTimeout = 5000
-            readTimeout = 5000
+            connectTimeout = 6000
+            readTimeout = 6000
             setRequestProperty("Accept", "application/vnd.github+json")
             setRequestProperty("User-Agent", "BMWExpertPRO-Android-OTA")
         }
         try {
             val code = conn.responseCode
-            if (code !in 200..299) {
-                error("GitHub API HTTP $code")
+            if (code in 200..299) {
+                val body = conn.inputStream.bufferedReader().use { it.readText() }
+                return@withContext parseReleases(body)
             }
-            val body = conn.inputStream.bufferedReader().use { it.readText() }
-            parseReleases(body)
+            // Fallback to /releases/latest redirect (works without API rate limit)
+            val latestConn = (URL("https://github.com/$GITHUB_OWNER/$GITHUB_REPO/releases/latest").openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = true
+                connectTimeout = 6000
+                readTimeout = 6000
+                setRequestProperty("User-Agent", "BMWExpertPRO-Android-OTA")
+            }
+            try {
+                latestConn.responseCode
+                val finalUrl = latestConn.url.toString()
+                val tag = finalUrl.substringAfterLast("/tag/", "").trim()
+                if (tag.isNotBlank()) {
+                    val ver = tag.removePrefix("v").removePrefix("V")
+                    return@withContext listOf(
+                        AppReleaseInfo(
+                            tagName = tag,
+                            versionName = ver,
+                            title = "BMW Expert PRO $tag",
+                            changelog = "GitHub Release $tag",
+                            publishedDate = "Latest",
+                            apkDownloadUrl = "https://github.com/$GITHUB_OWNER/$GITHUB_REPO/releases/download/$tag/BMW_Expert_PRO_$ver.apk",
+                            apkSizeBytes = 0L
+                        )
+                    )
+                }
+            } finally {
+                latestConn.disconnect()
+            }
+            error("GitHub API HTTP $code")
         } finally {
             conn.disconnect()
         }

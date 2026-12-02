@@ -89,10 +89,15 @@ fun EngineHealthScreen(
                 Column {
                     Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = theme.textPrimary)
                     Text(
-                        text = "${session.engineDidProfile.ecuFamilyTag} • ${session.engineDidProfile.localizedName(strings.language)}",
+                        text = session.engineDidProfile.ecuFamilyTag,
                         color = theme.primaryBright,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = "(${session.engineDidProfile.localizedName(strings.language)})",
+                        color = theme.primaryBright,
+                        fontSize = 11.sp
                     )
                 }
             }
