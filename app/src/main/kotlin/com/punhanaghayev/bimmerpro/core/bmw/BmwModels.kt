@@ -400,7 +400,9 @@ data class LiveSensorChannel(
     val currentValue: Double,
     val minExpected: Double,
     val maxExpected: Double,
-    val history: List<Float>
+    val history: List<Float>,
+    /** false = no real ECU reading received yet (UI must show "--" instead of a fake 0.0 value). */
+    val hasReading: Boolean = true
 ) {
     fun localizedUnit(strings: com.punhanaghayev.bimmerpro.core.i18n.AppStrings): String = when (unit) {
         "adet" -> when (strings.language) {

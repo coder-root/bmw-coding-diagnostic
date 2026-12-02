@@ -37,9 +37,8 @@ object AppDesignStorage {
     private const val KEY_DESIGN_MODE = "app_design_mode"
 
     fun load(context: Context): AppDesignMode {
-        val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getString(KEY_DESIGN_MODE, AppDesignMode.DESIGN_BMW.name)
-        return AppDesignMode.entries.firstOrNull { it.name == raw } ?: AppDesignMode.DESIGN_BMW
+        // Design Global is temporarily hidden; always use Design BMW
+        return AppDesignMode.DESIGN_BMW
     }
 
     fun save(context: Context, mode: AppDesignMode) {

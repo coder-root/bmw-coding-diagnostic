@@ -204,6 +204,8 @@ class BimmerRepository(
     private var isReconnecting = false
     @Volatile
     private var isLivePollingActive = false
+    @Volatile
+    private var lastLivePollTimestampMs = 0L
     private val unsupportedUdsDids = mutableSetOf<Int>()
 
     private var cachedLiveChannelsCatalog: List<LiveSensorChannel> = emptyList()
@@ -566,8 +568,11 @@ class BimmerRepository(
                 }
                 // Zero out live channels on physical vehicle connect so parked/off engines NEVER display fake simulator RPM/Boost
                 val zeroedPhysicalChannels = template.liveChannels.map { ch ->
-                    val initVal = if (ch.id == "batt") batteryVolts else 0.0
-                    ch.copy(currentValue = initVal, history = emptyList())
+                    if (ch.id == "batt") {
+                        ch.copy(currentValue = batteryVolts, history = emptyList(), hasReading = batteryVolts > 0.0)
+                    } else {
+                        ch.copy(currentValue = 0.0, history = emptyList(), hasReading = false)
+                    }
                 }
                 val customChannels = applySavedLivePidOrder(zeroedPhysicalChannels)
                 val health = OfflineFaultAnalyzer.analyze(emptyList(), customChannels, null, batteryVolts, emptyList())
@@ -622,7 +627,7 @@ class BimmerRepository(
                 delay(2500L)
                 if (_session.value.connectionState is ConnectionState.Connected && !isReconnecting) {
                     try {
-                        if (_session.value.activeOperation != null || isLivePollingActive) continue
+                        if (_session.value.activeOperation != null || isLivePollingActive || (System.currentTimeMillis() - lastLivePollTimestampMs) < 3500L) continue
                         udsClient.sendUds(
                             EcuAddress.ZGW_BDC,
                             UdsCodec.buildTesterPresent(suppressResponse = false),
@@ -1922,10 +1927,16 @@ class BimmerRepository(
                 val isEnet = activeTransport !is TcpElmStnTransportAdapter &&
                     activeTransport !is BleObdTransportAdapter &&
                     activeTransport !is ClassicBtObdTransportAdapter
-                val coreIds = setOf("rpm", "speed", "boost", "coolant", "load", "tps", "iat", "batt")
-                val coreDefs = activeDefs.filter { it.id in coreIds }
-                val extraDefs = activeDefs.filterNot { it.id in coreIds }
-                val extraBatchSize = 3
+                val coreIds = setOf("rpm", "speed", "boost", "coolant", "load", "throttle", "iat", "batt")
+                val candidateDefs = if (isEnet) {
+                    activeDefs
+                } else {
+                    // On ELM327 / vLinker Wi-Fi / BLE, keep ATSH7DF locked with fast OBD Mode 0x01 PIDs (zero header switching)
+                    activeDefs.filter { PhysicalUdsParser.obdMode01PidFor(it.id) != null }
+                }
+                val coreDefs = candidateDefs.filter { it.id in coreIds }
+                val extraDefs = candidateDefs.filterNot { it.id in coreIds }
+                val extraBatchSize = 2
                 val extraBatch = if (extraDefs.isEmpty()) {
                     emptyList()
                 } else {
@@ -1936,36 +1947,32 @@ class BimmerRepository(
                 val batch = (coreDefs + extraBatch).distinctBy { it.id }
                 val polledValues = mutableMapOf<String, Double>()
                 isLivePollingActive = true
+                lastLivePollTimestampMs = System.currentTimeMillis()
                 try {
                     batch.forEach { def ->
                         val obdPid = PhysicalUdsParser.obdMode01PidFor(def.id)
                         var parsed: Double? = null
                         if (!isEnet && obdPid != null) {
-                            // On vLinker / ELM327 / BLE, query fast OBD Mode 0x01 first to avoid 400ms 22F4xx NO DATA timeouts
                             val obdResp = runCatching {
                                 udsClient.sendUds(EcuAddress.DME_DDE, byteArrayOf(0x01, obdPid.toByte()), "OBD 0x01 Live ${def.id}")
                             }.getOrNull() as? UdsResponse.Positive
                             if (obdResp != null && obdResp.serviceId == 0x01) {
                                 parsed = PhysicalUdsParser.parseObdMode01Response(def.id, obdResp.payload)
                             }
-                        }
-                        if (parsed == null && (isEnet || def.did !in unsupportedUdsDids)) {
+                        } else if (isEnet) {
                             val resp = runCatching {
                                 udsClient.sendUds(def.ecuAddress, UdsCodec.buildReadDataById(def.did), "UDS 0x22 Live ${def.id}")
                             }.getOrNull() as? UdsResponse.Positive
                             parsed = resp?.payload?.let {
                                 PhysicalUdsParser.parsePhysicalPidValue(def.id, it, def.did)
                             }
-                            if (parsed == null && !isEnet) {
-                                unsupportedUdsDids.add(def.did)
-                            }
-                        }
-                        if (parsed == null && isEnet && obdPid != null) {
-                            val obdResp = runCatching {
-                                udsClient.sendUds(EcuAddress.DME_DDE, byteArrayOf(0x01, obdPid.toByte()), "OBD 0x01 Live ${def.id}")
-                            }.getOrNull() as? UdsResponse.Positive
-                            if (obdResp != null && obdResp.serviceId == 0x01) {
-                                parsed = PhysicalUdsParser.parseObdMode01Response(def.id, obdResp.payload)
+                            if (parsed == null && obdPid != null) {
+                                val obdResp = runCatching {
+                                    udsClient.sendUds(EcuAddress.DME_DDE, byteArrayOf(0x01, obdPid.toByte()), "OBD 0x01 Live ${def.id}")
+                                }.getOrNull() as? UdsResponse.Positive
+                                if (obdResp != null && obdResp.serviceId == 0x01) {
+                                    parsed = PhysicalUdsParser.parseObdMode01Response(def.id, obdResp.payload)
+                                }
                             }
                         }
                         if (parsed != null) {
@@ -1976,8 +1983,16 @@ class BimmerRepository(
                     isLivePollingActive = false
                 }
                 val updated = filteredCurrent.map { ch ->
-                    val v = polledValues[ch.id] ?: ch.currentValue
-                    ch.copy(currentValue = v, history = (ch.history.drop(1) + v.toFloat()))
+                    val newVal = polledValues[ch.id]
+                    if (newVal != null) {
+                        ch.copy(
+                            currentValue = newVal,
+                            history = (ch.history.takeLast(39) + newVal.toFloat()),
+                            hasReading = true
+                        )
+                    } else {
+                        ch
+                    }
                 }
                 val speedNow = updated.firstOrNull { it.id == "speed" }?.currentValue ?: 0.0
                 val rpmNow = updated.firstOrNull { it.id == "rpm" }?.currentValue ?: 0.0
@@ -2629,7 +2644,7 @@ class BimmerRepository(
     }
 
     suspend fun sendTesterPresentKeepAlive() {
-        if (_session.value.activeOperation != null) return
+        if (_session.value.activeOperation != null || isLivePollingActive) return
         if (_session.value.connectionState is ConnectionState.Connected && activeTransport !is SimulatorTransportAdapter) {
             runCatching {
                 udsClient.sendUds(EcuAddress.ZGW_BDC, UdsCodec.buildTesterPresent(false), "UDS 0x3E Keep-Alive")

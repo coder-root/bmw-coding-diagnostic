@@ -781,15 +781,19 @@ fun LiveScreen(
                                     }
                                 } else {
                                     Text(
-                                        text = "%.1f %s".format(channel.currentValue, channel.localizedUnit(strings)),
-                                        color = theme.primaryBright,
+                                        text = if (channel.hasReading) {
+                                            "%.1f %s".format(channel.currentValue, channel.localizedUnit(strings))
+                                        } else {
+                                            "--"
+                                        },
+                                        color = if (channel.hasReading) theme.primaryBright else theme.textSecondary,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontFamily = FontFamily.Monospace,
                                         fontSize = 16.sp
                                     )
                                 }
                             }
-                            val fraction = if (channel.maxExpected > channel.minExpected) {
+                            val fraction = if (channel.hasReading && channel.maxExpected > channel.minExpected) {
                                 ((channel.currentValue - channel.minExpected) / (channel.maxExpected - channel.minExpected)).toFloat().coerceIn(0f, 1f)
                             } else 0f
                             LinearProgressIndicator(

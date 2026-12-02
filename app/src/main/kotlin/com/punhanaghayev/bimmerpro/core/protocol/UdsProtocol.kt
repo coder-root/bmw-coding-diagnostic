@@ -4,6 +4,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -204,7 +206,18 @@ class UdsClient(
 
     private val timeFormat = SimpleDateFormat("HH:mm:ss.SSS", Locale.US)
 
-    suspend fun sendUds(ecuAddress: Int, udsPayload: ByteArray, summary: String): UdsResponse {
+    /**
+     * Serializes every request/response exchange on the single physical adapter socket.
+     * ELM327 / STN adapters are strictly half-duplex and stateful (ATSH / ATCEA / ATCRA headers):
+     * if two coroutines (e.g. keep-alive + live telemetry) interleave, replies get attributed to the
+     * wrong request and the CAN header context is corrupted ("NO DATA" / stale frames / zero values).
+     */
+    private val exchangeMutex = Mutex()
+
+    suspend fun sendUds(ecuAddress: Int, udsPayload: ByteArray, summary: String): UdsResponse =
+        exchangeMutex.withLock { sendUdsLocked(ecuAddress, udsPayload, summary) }
+
+    private suspend fun sendUdsLocked(ecuAddress: Int, udsPayload: ByteArray, summary: String): UdsResponse {
         val adapter = transportProvider()
         val requestFrame = HsfzFrame.diagnosticRequest(ecuAddress, udsPayload).encode()
         appendLog("TX", ecuAddress, summary, requestFrame.toHexString())

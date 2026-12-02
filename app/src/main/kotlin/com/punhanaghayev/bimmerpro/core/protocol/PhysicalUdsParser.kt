@@ -294,6 +294,7 @@ object PhysicalUdsParser {
         "rail", "hpfp_actual" -> 0x23
         "lambda_afr" -> 0x24
         "batt" -> 0x42
+        "oil_temp" -> 0x5C
         else -> null
     }
 
@@ -312,7 +313,7 @@ object PhysicalUdsParser {
         val u16 = (a shl 8) or b
         val value = when (expectedPid) {
             0x04, 0x11 -> (a * 100.0) / 255.0
-            0x05, 0x0F -> (a - 40).toDouble()
+            0x05, 0x0F, 0x5C -> (a - 40).toDouble()
             0x06, 0x07 -> (a - 128) * 100.0 / 128.0
             0x0B -> (a - 101) / 100.0
             0x0C -> if (hasTwoBytes) u16 / 4.0 else null
