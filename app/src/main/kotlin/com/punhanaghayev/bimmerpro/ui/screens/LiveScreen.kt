@@ -359,6 +359,7 @@ fun LiveScreen(
     }
 
     val userLevel = com.punhanaghayev.bimmerpro.ui.theme.LocalAppUserLevel.current
+    val layoutClass = com.punhanaghayev.bimmerpro.ui.theme.LocalDeviceLayoutClass.current
     var selectedLiveTab by remember(userLevel) { androidx.compose.runtime.mutableIntStateOf(0) }
     val liveTabs = when (strings.language) {
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> listOf("Canlı PID & Gövde", "Osiloskop & Loglar", "Motor & CAN-Bus")
@@ -418,8 +419,8 @@ fun LiveScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-        // Telemetry Stream Header + Start & CSV Buttons below UDS 0x22 DID
-        item {
+        // Telemetry Stream Header + Start & CSV Buttons (only on Live PIDs & Body tab)
+        if (selectedLiveTab == 0) item {
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -749,7 +750,12 @@ fun LiveScreen(
                     engTagDash.contains("535") || engTagDash.contains("540") || engTagDash.contains("550") ||
                     engTagDash.contains("335") || engTagDash.contains("340") || engTagDash.contains("M3") || engTagDash.contains("M4")
                 val visibleDashChannels = if (isSixOrMoreDash) session.liveChannels else session.liveChannels.filterNot { it.id == "timing_corr_5" || it.id == "timing_corr_6" }
-                val rows = visibleDashChannels.chunked(2)
+                val dashCols = when (layoutClass) {
+                    com.punhanaghayev.bimmerpro.ui.theme.DeviceLayoutClass.CAR_ULTRAWIDE -> 4
+                    com.punhanaghayev.bimmerpro.ui.theme.DeviceLayoutClass.TABLET -> 3
+                    com.punhanaghayev.bimmerpro.ui.theme.DeviceLayoutClass.PHONE -> 2
+                }
+                val rows = visibleDashChannels.chunked(dashCols)
                 itemsIndexed(rows, key = { rowIdx, pair -> "dash-$rowIdx-${pair.first().id}" }) { _, pair ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -793,7 +799,7 @@ fun LiveScreen(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(channel.localizedName(strings), color = theme.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                                    Text("${channel.id.uppercase()} • ${channel.localizedUnit(strings)}", color = theme.textSecondary, fontSize = 10.sp)
+                                    Text("${channel.id.replace("_", " ").uppercase()} • ${channel.localizedUnit(strings)}", color = theme.textSecondary, fontSize = 10.sp)
                                 }
                                 if (isReorderMode) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {

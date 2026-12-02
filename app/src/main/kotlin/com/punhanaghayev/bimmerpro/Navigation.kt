@@ -11,11 +11,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import com.punhanaghayev.bimmerpro.ui.theme.idriveFocusable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
@@ -273,6 +275,17 @@ fun MainNavigation(
     LaunchedEffect(isLanguageConfirmed, isDisclaimerAccepted) {
         if (isLanguageConfirmed && isDisclaimerAccepted) {
             viewModel.checkForOtaUpdates(silent = true)
+            if (com.punhanaghayev.bimmerpro.ui.theme.CarHeadUnitPrefs.isAutoCockpitEnabled(context) &&
+                session.connectionState is ConnectionState.Disconnected
+            ) {
+                viewModel.connect(
+                    adapterType = AdapterType.VLINKER_BM_WIFI,
+                    customHost = com.punhanaghayev.bimmerpro.core.protocol.TcpElmStnTransportAdapter.DEFAULT_VLINKER_HOST,
+                    customPort = com.punhanaghayev.bimmerpro.core.protocol.TcpElmStnTransportAdapter.DEFAULT_VLINKER_PORT,
+                    purpose = ConnectionPurpose.DIAGNOSTICS
+                )
+                activeTab = BimmerTab.LIVE
+            }
         }
     }
 
@@ -373,12 +386,14 @@ fun MainNavigation(
         layoutStyle = layoutStyle
     ) {
         val theme = LocalThemeStyle.current
+        val deviceLayoutClass = com.punhanaghayev.bimmerpro.ui.theme.rememberDeviceLayoutClass()
         CompositionLocalProvider(
             LocalAppStrings provides strings,
             com.punhanaghayev.bimmerpro.ui.theme.LocalDefaultPanelsExpanded provides defaultPanelsExpanded,
             com.punhanaghayev.bimmerpro.ui.theme.LocalAppDesignMode provides designMode,
             com.punhanaghayev.bimmerpro.ui.theme.LocalAppIconPack provides iconPack,
-            com.punhanaghayev.bimmerpro.ui.theme.LocalAppUserLevel provides userLevel
+            com.punhanaghayev.bimmerpro.ui.theme.LocalAppUserLevel provides userLevel,
+            com.punhanaghayev.bimmerpro.ui.theme.LocalDeviceLayoutClass provides deviceLayoutClass
         ) {
             androidx.activity.compose.BackHandler(enabled = activeOverlay != null) {
                 activeOverlay = null
@@ -1041,51 +1056,93 @@ fun MainNavigation(
                     }
                 },
                 bottomBar = {
-                    val activeIconPack = com.punhanaghayev.bimmerpro.ui.theme.LocalAppIconPack.current
-                    NavigationBar(containerColor = theme.surface) {
-                        visibleTabs.forEach { tab ->
-                            val tabLabel = tab.label(strings)
-                            NavigationBarItem(
-                                selected = activeOverlay == null && activeTab == tab,
-                                onClick = {
-                                    activeOverlay = null
-                                    activeTab = tab
-                                },
-                                icon = {
-                                    val customTint = tab.colorFor(activeIconPack)
-                                    if (customTint != null) {
-                                        Icon(tab.iconFor(activeIconPack), contentDescription = tabLabel, tint = customTint)
-                                    } else {
-                                        Icon(tab.iconFor(activeIconPack), contentDescription = tabLabel)
-                                    }
-                                },
-                                label = {
-                                    Text(
-                                        text = tabLabel,
-                                        fontSize = 10.sp,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                        modifier = Modifier.fillMaxWidth()
+                    if (deviceLayoutClass == com.punhanaghayev.bimmerpro.ui.theme.DeviceLayoutClass.PHONE) {
+                        val activeIconPack = com.punhanaghayev.bimmerpro.ui.theme.LocalAppIconPack.current
+                        NavigationBar(containerColor = theme.surface) {
+                            visibleTabs.forEach { tab ->
+                                val tabLabel = tab.label(strings)
+                                NavigationBarItem(
+                                    selected = activeOverlay == null && activeTab == tab,
+                                    onClick = {
+                                        activeOverlay = null
+                                        activeTab = tab
+                                    },
+                                    icon = {
+                                        val customTint = tab.colorFor(activeIconPack)
+                                        if (customTint != null) {
+                                            Icon(tab.iconFor(activeIconPack), contentDescription = tabLabel, tint = customTint)
+                                        } else {
+                                            Icon(tab.iconFor(activeIconPack), contentDescription = tabLabel)
+                                        }
+                                    },
+                                    label = {
+                                        Text(
+                                            text = tabLabel,
+                                            fontSize = 10.sp,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    },
+                                    colors = NavigationBarItemDefaults.colors(
+                                        selectedIconColor = theme.primaryBright,
+                                        selectedTextColor = theme.primaryBright,
+                                        indicatorColor = theme.card,
+                                        unselectedIconColor = theme.textSecondary,
+                                        unselectedTextColor = theme.textSecondary
                                     )
-                                },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = theme.primaryBright,
-                                    selectedTextColor = theme.primaryBright,
-                                    indicatorColor = theme.card,
-                                    unselectedIconColor = theme.textSecondary,
-                                    unselectedTextColor = theme.textSecondary
                                 )
-                            )
+                            }
                         }
                     }
                 }
             ) { innerPadding ->
-                Box(
+                Row(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
+                ) {
+                    if (deviceLayoutClass != com.punhanaghayev.bimmerpro.ui.theme.DeviceLayoutClass.PHONE) {
+                        val activeIconPack = com.punhanaghayev.bimmerpro.ui.theme.LocalAppIconPack.current
+                        androidx.compose.material3.NavigationRail(
+                            containerColor = theme.surface,
+                            modifier = Modifier.fillMaxHeight()
+                        ) {
+                            visibleTabs.forEach { tab ->
+                                val tabLabel = tab.label(strings)
+                                androidx.compose.material3.NavigationRailItem(
+                                    selected = activeOverlay == null && activeTab == tab,
+                                    onClick = {
+                                        activeOverlay = null
+                                        activeTab = tab
+                                    },
+                                    modifier = Modifier.idriveFocusable(),
+                                    icon = {
+                                        val customTint = tab.colorFor(activeIconPack)
+                                        if (customTint != null) {
+                                            Icon(tab.iconFor(activeIconPack), contentDescription = tabLabel, tint = customTint)
+                                        } else {
+                                            Icon(tab.iconFor(activeIconPack), contentDescription = tabLabel)
+                                        }
+                                    },
+                                    label = {
+                                        Text(
+                                            text = tabLabel,
+                                            fontSize = 10.sp,
+                                            maxLines = 1,
+                                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                        )
+                                    }
+                                )
+                            }
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
                 ) {
                     when (activeOverlay) {
                         OverlayRoute.SAVED_VEHICLES -> SavedVehiclesScreen(
@@ -1354,6 +1411,7 @@ fun MainNavigation(
                             )
                         }
                     }
+                }
                 }
             }
             }

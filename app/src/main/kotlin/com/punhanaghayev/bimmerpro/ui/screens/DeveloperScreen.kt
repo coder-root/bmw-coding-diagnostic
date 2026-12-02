@@ -558,6 +558,66 @@ fun DeveloperScreen(
             }
         }
 
+        // Android Head Unit / Auto-Cockpit Mode (8:3 / 24:9 Ultrawide & Tablet)
+        item {
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            val layoutClass = com.punhanaghayev.bimmerpro.ui.theme.LocalDeviceLayoutClass.current
+            var autoCockpit by remember {
+                mutableStateOf(com.punhanaghayev.bimmerpro.ui.theme.CarHeadUnitPrefs.isAutoCockpitEnabled(ctx))
+            }
+            val layoutLabel = when (layoutClass) {
+                com.punhanaghayev.bimmerpro.ui.theme.DeviceLayoutClass.PHONE -> "Phone (Portrait)"
+                com.punhanaghayev.bimmerpro.ui.theme.DeviceLayoutClass.TABLET -> "Tablet (NavigationRail)"
+                com.punhanaghayev.bimmerpro.ui.theme.DeviceLayoutClass.CAR_ULTRAWIDE -> "Car Ultrawide 8:3 / 24:9"
+            }
+            Card(
+                colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+                border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                            Text(
+                                text = when (strings.language) {
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Android Araç Ekranı / Auto-Cockpit Modu"
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Android Avtomobil Ekranı / Auto-Cockpit"
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Android Head-Unit / Auto-Cockpit-Modus"
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Автомагнитола / Режим Auto-Cockpit"
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Android Head Unit / Auto-Cockpit Mode"
+                                },
+                                fontWeight = FontWeight.Bold,
+                                color = theme.primaryBright,
+                                fontSize = 13.sp
+                            )
+                            Text(
+                                text = when (strings.language) {
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Açılışta otomatik vLinker Wi-Fi bağlanır ve Live ekranını açar • Ekran: $layoutLabel"
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Açılışda avtomatik vLinker Wi-Fi qoşulur və Live açılır • Ekran: $layoutLabel"
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Verbindet beim Start automatisch mit vLinker Wi-Fi • Layout: $layoutLabel"
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Автоподключение к vLinker Wi-Fi при запуске • Экран: $layoutLabel"
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Auto-connects vLinker Wi-Fi & opens Live on launch • Layout: $layoutLabel"
+                                },
+                                color = theme.textSecondary,
+                                fontSize = 11.sp
+                            )
+                        }
+                        Switch(
+                            checked = autoCockpit,
+                            onCheckedChange = {
+                                autoCockpit = it
+                                com.punhanaghayev.bimmerpro.ui.theme.CarHeadUnitPrefs.setAutoCockpitEnabled(ctx, it)
+                            }
+                        )
+                    }
+                }
+            }
+        }
+
         // Gemini AI Diagnostic Assistant API Key Card
         item {
             val ctx = androidx.compose.ui.platform.LocalContext.current

@@ -204,22 +204,45 @@ fun EngineHealthSuiteCard(
                             .padding(10.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Text(
-                            text = if (hasLiveVanos) {
-                                "VANOS Target: %.1f°CA • Actual: %.1f°CA (Δ %.1f°)".format(vanosTarget, vanosActual, vanosDelta)
-                            } else {
-                                when (lang) {
-                                    AppLanguage.TR -> "VANOS Hedef / Gerçek: -- (Canlı VANOS DID veya ISTA marş testi bekleniyor)"
-                                    AppLanguage.AZ -> "VANOS Hədəf / Faktiki: -- (Canlı VANOS DID və ya ISTA start testi gözlənilir)"
-                                    AppLanguage.DE -> "VANOS Soll / Ist: -- (Live-VANOS-DID oder ISTA-Starttest erforderlich)"
-                                    AppLanguage.RU -> "VANOS Цель / Факт: -- (Ожидание живых DID или теста прокрутки ISTA)"
-                                    AppLanguage.EN -> "VANOS Target / Actual: -- (Awaiting live VANOS DID or ISTA cranking test)"
-                                }
-                            },
-                            color = theme.textPrimary,
-                            fontSize = 11.sp,
-                            fontFamily = FontFamily.Monospace
-                        )
+                        if (hasLiveVanos) {
+                            Text(
+                                text = "VANOS Target: %.1f°CA".format(vanosTarget),
+                                color = theme.textPrimary,
+                                fontSize = 11.sp,
+                                fontFamily = FontFamily.Monospace
+                            )
+                            Text(
+                                text = "Actual: %.1f°CA (Δ %.1f°)".format(vanosActual, vanosDelta),
+                                color = theme.textPrimary,
+                                fontSize = 11.sp,
+                                fontFamily = FontFamily.Monospace
+                            )
+                        } else {
+                            Text(
+                                text = when (lang) {
+                                    AppLanguage.TR -> "VANOS Hedef: --"
+                                    AppLanguage.AZ -> "VANOS Hədəf: --"
+                                    AppLanguage.DE -> "VANOS Soll: --"
+                                    AppLanguage.RU -> "VANOS Цель: --"
+                                    AppLanguage.EN -> "VANOS Target: --"
+                                },
+                                color = theme.textPrimary,
+                                fontSize = 11.sp,
+                                fontFamily = FontFamily.Monospace
+                            )
+                            Text(
+                                text = when (lang) {
+                                    AppLanguage.TR -> "Gerçek: -- (Canlı VANOS DID veya ISTA marş testi bekleniyor)"
+                                    AppLanguage.AZ -> "Faktiki: -- (Canlı VANOS DID və ya ISTA start testi gözlənilir)"
+                                    AppLanguage.DE -> "Ist: -- (Live-VANOS-DID oder ISTA-Starttest erforderlich)"
+                                    AppLanguage.RU -> "Факт: -- (Ожидание живых DID или теста прокрутки ISTA)"
+                                    AppLanguage.EN -> "Actual: -- (Awaiting live VANOS DID or ISTA cranking test)"
+                                },
+                                color = theme.textSecondary,
+                                fontSize = 11.sp,
+                                fontFamily = FontFamily.Monospace
+                            )
+                        }
                         Text(
                             text = if (hasLiveVanos) {
                                 when (lang) {

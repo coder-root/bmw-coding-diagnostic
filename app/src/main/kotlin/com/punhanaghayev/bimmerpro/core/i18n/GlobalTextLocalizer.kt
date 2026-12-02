@@ -8,16 +8,17 @@ package com.punhanaghayev.bimmerpro.core.i18n
 object GlobalTextLocalizer {
 
     fun localize(text: String, language: AppLanguage): String {
-        if (text.isBlank() || language == AppLanguage.TR) return text
+        if (text.isBlank()) return text
 
-        // 1. Exact match lookup
+        // 1. Exact match lookup (including EN->TR for English Easy Mode catalog items)
         val exact = when (language) {
             AppLanguage.EN, AppLanguage.DE -> exactEn[text]
             AppLanguage.AZ -> exactAz[text]
             AppLanguage.RU -> exactRu[text]
-            AppLanguage.TR -> text
+            AppLanguage.TR -> exactTr[text]
         }
         if (exact != null) return exact
+        if (language == AppLanguage.TR) return text
 
         // 2. Dynamic pattern translations (e.g. scan summary, NCD snapshot, compound backup "Title: Old -> New")
         val scanSummaryMatch = Regex("""(\d+) ECU tarandı, (\d+) arıza kaydı tespit edildi\.""").find(text)
@@ -334,6 +335,51 @@ object GlobalTextLocalizer {
         }
         return result
     }
+
+    private val exactTr: Map<String, String> = mapOf(
+        "Off (Factory)" to "Kapalı (Fabrika)",
+        "Off" to "Kapalı",
+        "Active" to "Aktif",
+        "Active (Factory)" to "Aktif (Fabrika)",
+        "Active (Launch Control)" to "Aktif (Kalkış Kontrolü)",
+        "Active (Eco-Pro)" to "Aktif (Eco-Pro)",
+        "Active (Wireless)" to "Aktif (Kablosuz)",
+        "Active (Cluster + HUD)" to "Aktif (Gösterge + HUD)",
+        "Split-Screen (Factory)" to "Bölünmüş Ekran (Fabrika)",
+        "Fullscreen Active" to "Tam Ekran Aktif",
+        "Factory DSP" to "Fabrika DSP",
+        "Bowers & Wilkins DSP" to "Bowers & Wilkins DSP",
+        "Off (No Warning)" to "Kapalı (Uyarı Yok)",
+        "1 Phone (Factory)" to "1 Telefon (Fabrika)",
+        "2 Phones Active" to "2 Telefon Aktif",
+        "Manual (Factory)" to "Manuel (Fabrika)",
+        "GPS Auto Sync" to "GPS Otomatik Eşitleme",
+        "Show D1-D8 / S1-S8" to "D1-D8 / S1-S8 Göster",
+        "Factory Halogen" to "Fabrika Halojen",
+        "LED Active (No Error)" to "LED Aktif (Hatasız)",
+        "Factory" to "Fabrika",
+        "Standard BMW" to "Standart BMW",
+        "M-Performance (330 km/h)" to "M-Performance (330 km/s)",
+        "Alpina Blue/Green" to "Alpina Mavi/Yeşil",
+        "Silent" to "Sessiz",
+        "50 km (Factory)" to "50 km (Fabrika)",
+        "15 km/h (Factory)" to "15 km/s (Fabrika)",
+        "Unlimited (255 km/h)" to "Limitsiz (255 km/s)",
+        "50m (Factory)" to "50m (Fabrika)",
+        "255m (Unlimited)" to "255m (Limitsiz)",
+        "40 km/h (Factory)" to "40 km/s (Fabrika)",
+        "Medium (Factory)" to "Orta (Fabrika)",
+        "Strong" to "Güçlü",
+        "Soft" to "Yumuşak",
+        "Enhanced" to "Gelişmiş",
+        "Standard (2s)" to "Standart (2 sn)",
+        "Extended (4s)" to "Uzatılmış (4 sn)",
+        "Standard (40mm)" to "Standart (40mm)",
+        "Maximum (80mm)" to "Maksimum (80mm)",
+        "15 Min (Factory)" to "15 Dk (Fabrika)",
+        "Always Remember" to "Her Zaman Hatırla",
+        "32°C (Factory)" to "32°C (Fabrika)"
+    )
 
     private val exactEn = mapOf(
         // Scan & modal status
@@ -743,6 +789,22 @@ object GlobalTextLocalizer {
         "Kavrama E" to "Mufta E",
         "Sapma yok." to "Sapma yoxdur.",
         "FDL Kodlama" to "FDL Kodlaşdırma",
+        "Off (Factory)" to "Sönülü (Zavod)",
+        "Off" to "Sönülü",
+        "Active" to "Aktiv",
+        "Active (Factory)" to "Aktiv (Zavod)",
+        "Active (Launch Control)" to "Aktiv (Launch Control)",
+        "Active (Wireless)" to "Aktiv (Simsiz)",
+        "Split-Screen (Factory)" to "Bölünmüş Ekran (Zavod)",
+        "Fullscreen Active" to "Tam Ekran Aktiv",
+        "Off (No Warning)" to "Sönülü (Xəbərdarlıqsız)",
+        "Factory Halogen" to "Zavod Halojen",
+        "LED Active (No Error)" to "LED Aktiv (Xətasız)",
+        "Silent" to "Səssiz",
+        "Medium (Factory)" to "Orta (Zavod)",
+        "Strong" to "Güclü",
+        "Soft" to "Yumşaq",
+        "Always Remember" to "Həmişə Yadda Saxla",
         "Tam Destek" to "Tam Dəstək",
         "Kısmi Destek (Secure Coding 2.0)" to "Qismən Dəstək (Secure Coding 2.0)",
         "K-Line Donanım Gerekli (2001-2007)" to "K-Line Avadanlıq Tələb Olunur (2001-2007)",
@@ -843,6 +905,22 @@ object GlobalTextLocalizer {
         "Kavrama E" to "Муфта E",
         "Sapma yok." to "Без отклонений.",
         "FDL Kodlama" to "FDL кодирование",
+        "Off (Factory)" to "Выкл (Завод)",
+        "Off" to "Выкл",
+        "Active" to "Активно",
+        "Active (Factory)" to "Активно (Завод)",
+        "Active (Launch Control)" to "Активно (Launch Control)",
+        "Active (Wireless)" to "Активно (Беспроводной)",
+        "Split-Screen (Factory)" to "Разделённый экран (Завод)",
+        "Fullscreen Active" to "Полный экран",
+        "Off (No Warning)" to "Выкл (Без предупреждения)",
+        "Factory Halogen" to "Заводской галоген",
+        "LED Active (No Error)" to "LED Активно (Без ошибок)",
+        "Silent" to "Без звука",
+        "Medium (Factory)" to "Средне (Завод)",
+        "Strong" to "Сильно",
+        "Soft" to "Мягко",
+        "Always Remember" to "Всегда запоминать",
         "Tam Destek" to "Полная поддержка",
         "Kısmi Destek (Secure Coding 2.0)" to "Частичная поддержка (Secure Coding 2.0)",
         "K-Line Donanım Gerekli (2001-2007)" to "Требуется K-Line адаптер (2001-2007)",

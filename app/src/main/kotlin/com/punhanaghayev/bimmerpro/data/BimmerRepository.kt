@@ -626,6 +626,7 @@ class BimmerRepository(
                         androidAutoPidIds = loadSavedAndroidAutoPids(),
                         offlineReport = health,
                         engineDidProfile = BmwMotorDidProfiles.detectProfile(physicalProfile.engineCode, inferredChassis, fullEcuTree),
+                        discoveredDidOverrides = loadDiscoveredDids(physicalProfile.vin),
                         isPhysicalSafeMode = true,
                         savedVehicles = savedList,
                         lastOperationMessage = "Fiziksel Salt-Okunur Güvenli Mod: $finalVin (%.1f V)".format(batteryVolts)
@@ -3182,6 +3183,7 @@ class BimmerRepository(
                 }
             }
             unsupportedLivePidMisses.clear()
+            saveDiscoveredDids(state.vehicleProfile?.vin, discovered)
             _session.update {
                 it.copy(
                     discoveredDidOverrides = discovered,
@@ -3190,6 +3192,26 @@ class BimmerRepository(
             }
             newlyFound
         }
+    }
+
+    private fun saveDiscoveredDids(vin: String?, map: Map<String, Int>) {
+        val ctx = appContext ?: return
+        val key = "did_${vin?.takeLast(7) ?: "default"}"
+        val encoded = map.entries.joinToString(",") { "${it.key}=${it.value}" }
+        ctx.getSharedPreferences("bimmerpro_did_cache", Context.MODE_PRIVATE)
+            .edit().putString(key, encoded).apply()
+    }
+
+    private fun loadDiscoveredDids(vin: String?): Map<String, Int> {
+        val ctx = appContext ?: return emptyMap()
+        val key = "did_${vin?.takeLast(7) ?: "default"}"
+        val raw = ctx.getSharedPreferences("bimmerpro_did_cache", Context.MODE_PRIVATE)
+            .getString(key, null).orEmpty()
+        if (raw.isBlank()) return emptyMap()
+        return raw.split(",").mapNotNull { entry ->
+            val p = entry.split("=")
+            if (p.size == 2) p[1].toIntOrNull()?.let { p[0] to it } else null
+        }.toMap()
     }
 
     fun saveBenchmarkBaseline() {
