@@ -1325,6 +1325,15 @@ fun DiagnosticsScreen(
             }
         }
 
+        if (selectedDiagTab == 2) {
+            item {
+                com.punhanaghayev.bimmerpro.ui.components.SvtIStepComparisonCard(
+                    profile = profile,
+                    ecus = session.ecus
+                )
+            }
+        }
+
         if (selectedDiagTab == 0) item {
             val errCount = session.dtcs.count { it.memoryType == DtcMemoryType.ERROR_MEMORY }
             val infoCount = session.dtcs.count { it.memoryType == DtcMemoryType.INFO_MEMORY }

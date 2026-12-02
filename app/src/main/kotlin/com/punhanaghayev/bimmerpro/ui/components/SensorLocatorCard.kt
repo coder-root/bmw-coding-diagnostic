@@ -577,15 +577,8 @@ fun SensorLocatorCard(
                                 SensorVectorDiagram(iconType = s.iconType, accent = theme.primaryBright)
                                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(s.localizedName(lang), color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                                    val copyHint = when (lang) {
-                                        AppLanguage.TR -> "(Basılı tut kopyala)"
-                                        AppLanguage.AZ -> "(Basılı saxla kopyala)"
-                                        AppLanguage.DE -> "(Gedrückt halten)"
-                                        AppLanguage.RU -> "(Удерж. для копир.)"
-                                        AppLanguage.EN -> "(Long-press copy)"
-                                    }
                                     Text(
-                                        text = "OEM: ${s.oemPartNumber}  $copyHint",
+                                        text = "OEM: ${s.oemPartNumber}",
                                         color = StatusGreen,
                                         fontSize = 11.sp,
                                         fontFamily = FontFamily.Monospace,
@@ -797,9 +790,10 @@ fun SensorLocatorCard(
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
-                                Column(modifier = Modifier.weight(1f)) {
+                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(s.localizedName(lang), color = theme.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                                    Text("${s.oemPartNumber} • ${s.localizedLocation(lang)}", color = StatusGreen, fontSize = 10.sp, fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(s.oemPartNumber, color = StatusGreen, fontSize = 10.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+                                    Text(s.localizedLocation(lang), color = theme.textSecondary, fontSize = 10.sp)
                                 }
                                 Text("▶", color = if (active) theme.primaryBright else theme.textSecondary, fontSize = 11.sp)
                             }

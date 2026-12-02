@@ -813,6 +813,30 @@ object BmwSimulatorCatalog {
                 warningNote = "Araç tamamen düz ve yüksüz zeminde olmalı, tüm kapılar kapalı tutulmalıdır."
             )
         )
+        if (isDiesel) {
+            add(
+                ServiceRoutine(
+                    type = ServiceRoutineType.DIESEL_FUEL_BLEEDING,
+                    title = "Diesel Fuel System Bleeding (EKPS / DDE)",
+                    targetEcu = "DDE / EKPS",
+                    targetAddress = EcuAddress.DME_DDE,
+                    routineId = 0x0F12,
+                    description = "Activates low-pressure fuel pump for 60s to purge air after diesel fuel filter replacement.",
+                    warningNote = "Ignition ON, engine OFF; do not crank engine until bleeding completes."
+                )
+            )
+        }
+        add(
+            ServiceRoutine(
+                type = ServiceRoutineType.IHKA_FLAP_CALIBRATION,
+                title = "IHKA Climate Flap & Stepper Motor Calibration",
+                targetEcu = "IHKA",
+                targetAddress = EcuAddress.IHKA,
+                routineId = 0x0F13,
+                description = "Re-addresses and learns end-stops for all HVAC mixing and distribution flap motors.",
+                warningNote = "Ignition ON; climate blower speed will temporarily pause during calibration."
+            )
+        )
     }
 
     fun defaultAdasStatus(): AdasCalibrationStatus = AdasCalibrationStatus(

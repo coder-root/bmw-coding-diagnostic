@@ -583,7 +583,9 @@ enum class ServiceRoutineType {
     DSC_ABS_BLEED,
     VTG_TRANSFER_CASE_RESET,
     VALVETRONIC_LIMIT_LEARN,
-    EHC_AIR_SUSPENSION_CAL
+    EHC_AIR_SUSPENSION_CAL,
+    DIESEL_FUEL_BLEEDING,
+    IHKA_FLAP_CALIBRATION
 }
 
 data class ServiceRoutine(
@@ -686,6 +688,20 @@ data class ServiceRoutine(
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Калибровка высоты пневмоподвески EHC"
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> title
         }
+        ServiceRoutineType.DIESEL_FUEL_BLEEDING -> when (strings.language) {
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Diesel Fuel System Bleeding (EKPS / DDE)"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Diesel-Kraftstoffsystem Entlüftung (EKPS / DDE)"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Dizel Yanacaq Sistemi Hava Çıxarma (EKPS / DDE)"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Прокачка дизельной топливной системы (EKPS / DDE)"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Dizel Yakıt Sistemi Hava Alma (EKPS / DDE)"
+        }
+        ServiceRoutineType.IHKA_FLAP_CALIBRATION -> when (strings.language) {
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "IHKA Climate Flap & Stepper Motor Calibration"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "IHKA Klappen- & Stellmotoren-Kalibrierung"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "IHKA Kondisioner Qapaq & Step Motor Kalibrasiyası"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Калибровка заслонок климата IHKA"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "IHKA Klima Klape & Step Motor Kalibrasyonu"
+        }
     }
 
     fun localizedDescription(strings: com.punhanaghayev.bimmerpro.core.i18n.AppStrings): String = when (type) {
@@ -766,6 +782,20 @@ data class ServiceRoutine(
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "EHC səviyyə sensorları ilə sağ/sol pnevmatik asqı hündürlük dəyərlərini kalibrləyir."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Калибровка датчиков уровня пневмоподвески EHC (левый/правый контур)."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> description
+        }
+        ServiceRoutineType.DIESEL_FUEL_BLEEDING -> when (strings.language) {
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Activates low-pressure fuel pump for 60s to purge air after diesel fuel filter replacement."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Aktiviert die Kraftstoffpumpe für 60s zur Entlüftung nach Filterwechsel."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Dizel filtr dəyişikliyindən sonra havanı çıxarmaq üçün yanacaq nasosunu 60 saniyə işə salır."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Активирует топливный насос на 60 сек. для удаления воздуха после замены фильтра."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Dizel yakıt filtresi değişimi sonrası havayı almak için düşük basınç pompasını 60 sn çalıştırır."
+        }
+        ServiceRoutineType.IHKA_FLAP_CALIBRATION -> when (strings.language) {
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Re-addresses and learns end-stops for all HVAC mixing and distribution flap motors."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Adressiert und lernt Endanschläge aller Klima-Stellmotoren neu an."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Bütün klima qarışdırıcı və yönləndirici qapaq motorlarının son hədlərini yenidən öyrədir."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Адресация и обучение крайних положений всех сервоприводов заслонок климата."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Tüm klima yönlendirme ve sıcaklık klape motorlarının alt/üst limitlerini yeniden öğrenir."
         }
         else -> description
     }
@@ -860,6 +890,20 @@ data class ServiceRoutine(
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Avtomobil tam düz səthdə yüksüz olmalı və qapılar bağlı qalmalıdır."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Автомобиль без нагрузки на ровной площадке, все двери закрыты."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> warningNote
+        }
+        ServiceRoutineType.DIESEL_FUEL_BLEEDING -> when (strings.language) {
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Ignition ON, engine OFF; do not crank engine until bleeding completes."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Zündung EIN, Motor AUS; Motor nicht starten, bis Entlüftung abgeschlossen ist."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Alışma AÇIQ, mühərrik SÖNÜLÜ; hava çıxarma bitənə qədər start verməyin."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Зажигание ВКЛ, двигатель ВЫКЛ; не запускать двигатель до завершения прокачки."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Kontak AÇIK, motor KAPALI olmalı; işlem bitene kadar marşa basmayın."
+        }
+        ServiceRoutineType.IHKA_FLAP_CALIBRATION -> when (strings.language) {
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Ignition ON; climate blower speed will temporarily pause during calibration."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Zündung EIN; Gebläse pausiert kurz während der Kalibrierung."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Alışma AÇIQ; kalibrasiya zamanı kondisioner ventilyatoru müvəqqəti dayanacaq."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Зажигание ВКЛ; вентилятор печки временно остановится на время калибровки."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Kontak AÇIK olmalı; kalibrasyon sırasında klima fanı geçici olarak duracaktır."
         }
     }
 }

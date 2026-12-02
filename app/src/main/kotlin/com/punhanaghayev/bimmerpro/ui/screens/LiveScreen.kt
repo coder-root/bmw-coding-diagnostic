@@ -557,11 +557,6 @@ fun LiveScreen(
                     )
                 }
                 item {
-                    com.punhanaghayev.bimmerpro.ui.components.CanBusSnifferCard(
-                        isConnected = session.connectionState is com.punhanaghayev.bimmerpro.core.protocol.ConnectionState.Connected
-                    )
-                }
-                item {
                     com.punhanaghayev.bimmerpro.ui.components.LogReplayCard(
                         channels = session.liveChannels
                     )
