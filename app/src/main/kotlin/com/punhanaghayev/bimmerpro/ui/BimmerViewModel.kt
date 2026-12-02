@@ -786,6 +786,33 @@ class BimmerViewModel(
         }
     }
 
+    fun runDidAutoDiscovery() {
+        viewModelScope.launch {
+            repository.runDidAutoDiscovery()
+                .onSuccess { count -> _uiEvents.emit(UiEvent.Snackbar("DID Auto-Discovery: $count DID eşleştirildi.")) }
+                .onFailure { err -> _uiEvents.emit(UiEvent.Snackbar(err.message ?: "DID Auto-Discovery failed")) }
+        }
+    }
+
+    fun saveBenchmarkBaseline() {
+        repository.saveBenchmarkBaseline()
+        viewModelScope.launch {
+            _uiEvents.emit(UiEvent.Snackbar("Referans benchmark kaydedildi."))
+        }
+    }
+
+    fun setVoiceGuardEnabled(enabled: Boolean) {
+        repository.setVoiceGuardEnabled(enabled)
+    }
+
+    fun setAsdEnabled(enabled: Boolean, volumePercent: Int = 85) {
+        viewModelScope.launch {
+            repository.setAsdState(enabled, volumePercent)
+            val msg = repository.session.value.lastOperationMessage ?: "ASD güncellendi"
+            _uiEvents.emit(UiEvent.Snackbar(msg))
+        }
+    }
+
     override fun onCleared() {
         stopLiveTelemetry()
         keepAliveJob?.cancel()

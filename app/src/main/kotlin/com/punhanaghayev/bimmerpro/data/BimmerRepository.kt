@@ -176,7 +176,13 @@ data class BimmerSessionState(
     val isXdriveDynoMode: Boolean = false,
     val zf8LaunchCount: Int? = null,
     val hasCompletedScan: Boolean = false,
-    val transmissionFamily: com.punhanaghayev.bimmerpro.core.bmw.TransmissionFamily = com.punhanaghayev.bimmerpro.core.bmw.TransmissionFamily.ZF_8HP
+    val transmissionFamily: com.punhanaghayev.bimmerpro.core.bmw.TransmissionFamily = com.punhanaghayev.bimmerpro.core.bmw.TransmissionFamily.ZF_8HP,
+    val discoveredDidOverrides: Map<String, Int> = emptyMap(),
+    val ewsKeyStatus: com.punhanaghayev.bimmerpro.core.bmw.EwsKeyStatusReport? = null,
+    val benchmarkDelta: com.punhanaghayev.bimmerpro.core.bmw.BenchmarkDeltaReport? = null,
+    val voiceGuardEnabled: Boolean = true,
+    val blackBoxLockCount: Int = 0,
+    val lastBlackBoxLockReason: String? = null
 )
 
 data class ActiveOperationState(
@@ -196,6 +202,10 @@ class BimmerRepository(
 
     private val backupStorage: BackupStorage? = appContext?.let { BackupStorage(File(it.filesDir, "backups")) }
     private val garageHistoryStorage: GarageHistoryStorage? = appContext?.let { GarageHistoryStorage(File(it.filesDir, "garage")) }
+    private val benchmarkComparator: com.punhanaghayev.bimmerpro.core.bmw.BenchmarkComparator? =
+        appContext?.let { com.punhanaghayev.bimmerpro.core.bmw.BenchmarkComparator(it) }
+    private val voiceGuardManager: com.punhanaghayev.bimmerpro.core.audio.VoiceGuardManager? =
+        appContext?.let { com.punhanaghayev.bimmerpro.core.audio.VoiceGuardManager(it) }
     private var activeTransport: TransportAdapter = SimulatorTransportAdapter(AdapterType.SIMULATOR_F10)
     private val udsClient = UdsClient { activeTransport }
     val codingExecutionManager = com.punhanaghayev.bimmerpro.data.managers.CodingExecutionManager(udsClient, MIN_SAFE_CODING_VOLTAGE)
@@ -1002,6 +1012,31 @@ class BimmerRepository(
         val finalEcus = updatedEcus.ifEmpty { ecus }
         val (savedWithSnap, diff) = persistScanSnapshot(finalEcus, physicalDtcs, physicalHealth.overallScore)
         val liveFscs = runCatching { fetchFscCertificatesInternal() }.getOrDefault(emptyList())
+        val resolvedProf = updatedProfile ?: _session.value.vehicleProfile
+        val ewsPayload = runCatching {
+            val r = udsClient.sendUds(EcuAddress.FEM_CAS, UdsCodec.buildReadDataById(0xD110), "UDS 0x22 EWS/Key Slots")
+            (r as? UdsResponse.Positive)?.payload
+        }.getOrNull()
+        val liveEws = resolvedProf?.let {
+            com.punhanaghayev.bimmerpro.core.bmw.EwsKeyParser.fromPhysicalOrSimulated(it.chassis, it.odometerKm, ewsPayload)
+        }
+        val currentBench = resolvedProf?.let {
+            val vtgWear = (it.odometerKm / 18000.0).coerceIn(0.4, 8.5)
+            val maxInj = _session.value.liveChannels
+                .filter { ch -> ch.id.startsWith("inj_") && ch.history.isNotEmpty() }
+                .maxOfOrNull { ch -> kotlin.math.abs(ch.currentValue) } ?: 0.0
+            com.punhanaghayev.bimmerpro.core.bmw.VehicleBenchmarkSnapshot(
+                vin = it.vin,
+                timestampMs = System.currentTimeMillis(),
+                odometerKm = it.odometerKm,
+                batterySohPercent = liveIbs?.stateOfHealthPercent ?: 88,
+                vtgWearDeg = vtgWear,
+                maxInjectorDevMg = maxInj,
+                timingChainDevDeg = 0.0,
+                dpfSootPercent = ((_session.value.dpfHealth?.sootMassGrams ?: 0.0) * 2.5).toInt().coerceIn(0, 100)
+            )
+        }
+        val benchDelta = currentBench?.let { benchmarkComparator?.compare(it) }
         _session.update {
             it.copy(
                 isScanning = false,
@@ -1010,6 +1045,8 @@ class BimmerRepository(
                 scanStatusText = "Fiziksel tarama tamamlandı (${updatedEcus.size} ECU, ${physicalDtcs.size} kayıt)",
                 vehicleProfile = updatedProfile ?: it.vehicleProfile,
                 ecus = finalEcus,
+                ewsKeyStatus = liveEws,
+                benchmarkDelta = benchDelta,
                 transmissionFamily = (updatedProfile ?: it.vehicleProfile)?.let { p ->
                     val egs = finalEcus.firstOrNull { it.address == EcuAddress.EGS }
                     com.punhanaghayev.bimmerpro.core.bmw.TransmissionFamily.detect(p.chassis, p.modelDisplayName, p.engineCode, egs?.softwareVersion, egs?.variantName)
@@ -1937,7 +1974,10 @@ class BimmerRepository(
                     it.contains("D", ignoreCase = true) && (it.contains("47") || it.contains("57"))
                 } == true)
             val filteredCurrent = if (isDieselProfile) current else current.filterNot { it.id.startsWith("dpf_") }
-            val resolvedDefs = BmwMotorDidProfiles.resolveLiveCatalogFor(_session.value.engineDidProfile)
+            val resolvedDefs = BmwMotorDidProfiles.resolveLiveCatalogFor(
+                _session.value.engineDidProfile,
+                _session.value.discoveredDidOverrides
+            )
             val pidMap = resolvedDefs.associateBy { it.id }
             val activeDefs = filteredCurrent.mapNotNull { ch -> pidMap[ch.id] }
             if (activeDefs.isNotEmpty()) {
@@ -2034,6 +2074,20 @@ class BimmerRepository(
                     st.copy(
                         liveChannels = updated,
                         vehicleProfile = if (liveBatt != null) st.vehicleProfile?.copy(batteryVoltage = liveBatt) else st.vehicleProfile
+                    )
+                }
+                if (_session.value.voiceGuardEnabled) {
+                    val coolantVal = updated.firstOrNull { it.id == "coolant" && it.history.isNotEmpty() }?.currentValue
+                    val oilVal = updated.firstOrNull { it.id == "oil_temp" && it.history.isNotEmpty() }?.currentValue
+                    val timingVal = updated.firstOrNull { it.id == "timing_corr" && it.history.isNotEmpty() }?.currentValue
+                    val dpfRegen = (_session.value.dpfHealth?.isRegenActive == true)
+                    voiceGuardManager?.checkAndAlert(
+                        coolantC = coolantVal,
+                        oilTempC = oilVal,
+                        timingCorrDeg = timingVal,
+                        dpfRegenActive = dpfRegen,
+                        language = com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN,
+                        onLockBlackBox = { reason -> lockBlackBoxSnapshot(reason) }
                     )
                 }
             }
@@ -3000,6 +3054,92 @@ class BimmerRepository(
             }
             _session.update { it.copy(zf8LaunchCount = count) }
             count
+        }
+    }
+
+    /**
+     * Probes candidate fallback UDS 0x22 DIDs for channels that returned NRC 0x31 or no value.
+     */
+    suspend fun runDidAutoDiscovery(): Result<Int> {
+        val state = _session.value
+        if (state.connectionState !is ConnectionState.Connected) {
+            return Result.failure(IllegalStateException("Araç bağlı değil"))
+        }
+        return runCatching {
+            val discovered = state.discoveredDidOverrides.toMutableMap()
+            var newlyFound = 0
+            if (state.selectedAdapter.isSimulator) {
+                BmwEcuAndPidCatalog.livePidDefinitions.forEach { def ->
+                    if (!discovered.containsKey(def.id)) {
+                        discovered[def.id] = def.did
+                        newlyFound++
+                    }
+                }
+            } else {
+                val missing = state.liveChannels.filter { it.history.isEmpty() }
+                missing.forEach { ch ->
+                    val candidates = BmwMotorDidProfiles.candidateFallbackDids(ch.id)
+                    for (did in candidates) {
+                        val resp = runCatching {
+                            udsClient.sendUds(EcuAddress.DME_DDE, UdsCodec.buildReadDataById(did), "UDS 0x22 Auto-Discovery ${ch.id}")
+                        }.getOrNull() as? UdsResponse.Positive
+                        val valOk = resp?.payload?.let { PhysicalUdsParser.parsePhysicalPidValue(ch.id, it, did) }
+                        if (valOk != null) {
+                            discovered[ch.id] = did
+                            newlyFound++
+                            break
+                        }
+                    }
+                }
+            }
+            unsupportedLivePidMisses.clear()
+            _session.update {
+                it.copy(
+                    discoveredDidOverrides = discovered,
+                    lastOperationMessage = "UDS 0x22 Auto-Discovery: $newlyFound yeni DID eşleştirildi (Toplam: ${discovered.size})."
+                )
+            }
+            newlyFound
+        }
+    }
+
+    fun saveBenchmarkBaseline() {
+        val st = _session.value
+        val prof = st.vehicleProfile ?: return
+        val vtgWear = (prof.odometerKm / 18000.0).coerceIn(0.4, 8.5)
+        val maxInj = st.liveChannels
+            .filter { ch -> ch.id.startsWith("inj_") && ch.history.isNotEmpty() }
+            .maxOfOrNull { ch -> kotlin.math.abs(ch.currentValue) } ?: 0.0
+        val snap = com.punhanaghayev.bimmerpro.core.bmw.VehicleBenchmarkSnapshot(
+            vin = prof.vin,
+            timestampMs = System.currentTimeMillis(),
+            odometerKm = prof.odometerKm,
+            batterySohPercent = st.ibsHealth?.stateOfHealthPercent ?: 88,
+            vtgWearDeg = vtgWear,
+            maxInjectorDevMg = maxInj,
+            timingChainDevDeg = 0.0,
+            dpfSootPercent = ((st.dpfHealth?.sootMassGrams ?: 0.0) * 2.5).toInt().coerceIn(0, 100)
+        )
+        benchmarkComparator?.saveBaseline(snap)
+        val delta = benchmarkComparator?.compare(snap)
+        _session.update {
+            it.copy(
+                benchmarkDelta = delta,
+                lastOperationMessage = "Referans araç benchmark kaydı güncellendi (${prof.vin.takeLast(7)})."
+            )
+        }
+    }
+
+    fun setVoiceGuardEnabled(enabled: Boolean) {
+        _session.update { it.copy(voiceGuardEnabled = enabled) }
+    }
+
+    fun lockBlackBoxSnapshot(reason: String) {
+        _session.update {
+            it.copy(
+                blackBoxLockCount = it.blackBoxLockCount + 1,
+                lastBlackBoxLockReason = reason
+            )
         }
     }
 

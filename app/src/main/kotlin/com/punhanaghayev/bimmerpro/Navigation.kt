@@ -184,6 +184,8 @@ private enum class OverlayRoute {
     M_COCKPIT_HUD,
     TRANSMISSION,
     BATTERY_ENERGY,
+    ENGINE_HEALTH,
+    SOUND_EXHAUST,
     UPDATES_RELEASES,
     DEVELOPER_INFO
 }
@@ -907,6 +909,42 @@ fun MainNavigation(
                                                     activeOverlay = OverlayRoute.BATTERY_ENERGY
                                                 }
                                             )
+                                            DropdownMenuItem(
+                                                leadingIcon = { Icon(Icons.Default.Build, contentDescription = null, tint = theme.primaryBright) },
+                                                text = {
+                                                    Text(
+                                                        when (strings.language) {
+                                                            AppLanguage.TR -> "Motor & Güç Sağlığı (DME/DDE)"
+                                                            AppLanguage.AZ -> "Mühərrik & Güc Sağlamlığı"
+                                                            AppLanguage.DE -> "Motor- & Leistungszustand"
+                                                            AppLanguage.RU -> "Двигатель и здоровье (DME)"
+                                                            AppLanguage.EN -> "Engine & Powertrain Health"
+                                                        }
+                                                    )
+                                                },
+                                                onClick = {
+                                                    topMenuExpanded = false
+                                                    activeOverlay = OverlayRoute.ENGINE_HEALTH
+                                                }
+                                            )
+                                            DropdownMenuItem(
+                                                leadingIcon = { Icon(Icons.Default.Tune, contentDescription = null, tint = theme.primaryBright) },
+                                                text = {
+                                                    Text(
+                                                        when (strings.language) {
+                                                            AppLanguage.TR -> "Ses, Egzoz & DSP (ASD)"
+                                                            AppLanguage.AZ -> "Səs, Qazburaxma & DSP"
+                                                            AppLanguage.DE -> "Sound, Abgasklappe & DSP"
+                                                            AppLanguage.RU -> "Звук, выхлоп и DSP (ASD)"
+                                                            AppLanguage.EN -> "Sound, Exhaust & DSP (ASD)"
+                                                        }
+                                                    )
+                                                },
+                                                onClick = {
+                                                    topMenuExpanded = false
+                                                    activeOverlay = OverlayRoute.SOUND_EXHAUST
+                                                }
+                                            )
                                         }
                                         if (isConnected || protocolLogs.isNotEmpty()) {
                                             DropdownMenuItem(
@@ -1125,6 +1163,29 @@ fun MainNavigation(
                                 session.serviceRoutines.firstOrNull {
                                     it.type == com.punhanaghayev.bimmerpro.core.bmw.ServiceRoutineType.HV_BATTERY_CONTACTOR_CHECK
                                 }?.let { viewModel.executeServiceRoutine(it) }
+                            },
+                            onBack = { activeOverlay = null }
+                        )
+
+                        OverlayRoute.ENGINE_HEALTH -> com.punhanaghayev.bimmerpro.ui.screens.EngineHealthScreen(
+                            session = session,
+                            onRunDidAutoDiscovery = viewModel::runDidAutoDiscovery,
+                            onSaveBenchmarkBaseline = viewModel::saveBenchmarkBaseline,
+                            onToggleVoiceGuard = viewModel::setVoiceGuardEnabled,
+                            onRunDpfRegen = {
+                                session.serviceRoutines.firstOrNull {
+                                    it.type == com.punhanaghayev.bimmerpro.core.bmw.ServiceRoutineType.DPF_REGENERATION
+                                }?.let { viewModel.executeServiceRoutine(it) }
+                            },
+                            onBack = { activeOverlay = null }
+                        )
+
+                        OverlayRoute.SOUND_EXHAUST -> com.punhanaghayev.bimmerpro.ui.screens.SoundExhaustScreen(
+                            session = session,
+                            onSetExhaustFlapMode = viewModel::setExhaustFlapMode,
+                            onSetAsdEnabled = viewModel::setAsdEnabled,
+                            onApplyEqPreset = { presetName ->
+                                viewModel.sendManualUdsCommand(0x63, "2EF01001") {}
                             },
                             onBack = { activeOverlay = null }
                         )

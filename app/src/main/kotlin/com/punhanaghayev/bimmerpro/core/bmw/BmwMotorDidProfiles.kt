@@ -137,10 +137,36 @@ object BmwMotorDidProfiles {
     fun overrideDidFor(pidId: String, profile: EngineDidProfile): Int? =
         profileDidOverrides[profile]?.get(pidId)
 
-    fun resolveLiveCatalogFor(profile: EngineDidProfile): List<BmwLivePidDefinition> {
+    /**
+     * Candidate fallback DIDs for UDS 0x22 Auto-Discovery when the primary DID returns NRC 0x31.
+     */
+    fun candidateFallbackDids(pidId: String): List<Int> = when (pidId) {
+        "rpm" -> listOf(0xF40C, 0x420C, 0x5801)
+        "speed" -> listOf(0xF40D, 0x420D, 0x5802)
+        "boost" -> listOf(0xF40B, 0x421B, 0x5812, 0x5841)
+        "turbo_target" -> listOf(0x5840, 0x5813, 0x421C)
+        "coolant" -> listOf(0xF405, 0x4205, 0x5804)
+        "oil_temp" -> listOf(0x5805, 0x4225, 0xF45C)
+        "vanos_in_target" -> listOf(0x586D, 0x5920, 0x5870)
+        "vanos_in" -> listOf(0x5864, 0x5921, 0x5871)
+        "hpfp_target" -> listOf(0x5865, 0x5930, 0x2040, 0x5820)
+        "hpfp_actual" -> listOf(0x5866, 0x5931, 0x2041, 0x5820)
+        "timing_corr" -> listOf(0x5860, 0x5910, 0x2011)
+        "timing_corr_2" -> listOf(0x5868, 0x5911, 0x2012)
+        "timing_corr_3" -> listOf(0x5869, 0x5912, 0x2013)
+        "timing_corr_4" -> listOf(0x586A, 0x5913, 0x2014)
+        "lambda_afr" -> listOf(0x5863, 0x5940, 0xF424)
+        "misfire_total" -> listOf(0x5950, 0x5880, 0x5890)
+        else -> emptyList()
+    }
+
+    fun resolveLiveCatalogFor(
+        profile: EngineDidProfile,
+        discoveredOverrides: Map<String, Int> = emptyMap()
+    ): List<BmwLivePidDefinition> {
         val overrides = profileDidOverrides[profile].orEmpty()
         return BmwEcuAndPidCatalog.livePidDefinitions.map { def ->
-            val mappedDid = overrides[def.id]
+            val mappedDid = discoveredOverrides[def.id] ?: overrides[def.id]
             if (mappedDid != null) def.copy(did = mappedDid) else def
         }
     }

@@ -1009,6 +1009,54 @@ fun DiagnosticsScreen(
             }
         }
 
+        if (selectedDiagTab == 0) session.ewsKeyStatus?.let { ews ->
+            item {
+                var showEwsCard by remember { mutableStateOf(false) }
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+                    border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { showEwsCard = !showEwsCard },
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(ews.localizedTitle(strings.language), fontWeight = FontWeight.Bold, color = theme.textPrimary, fontSize = 13.sp)
+                                Text(ews.localizedSummary(strings.language), color = StatusGreen, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                            Icon(
+                                imageVector = if (showEwsCard) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                contentDescription = null,
+                                tint = theme.primaryBright
+                            )
+                        }
+                        com.punhanaghayev.bimmerpro.ui.components.BmwSmoothExpandable(visible = showEwsCard) {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                ews.slots.filter { it.isProgrammed }.forEach { slot ->
+                                    val statusTxt = if (slot.isEnabled) "ACTIVE" else "DISABLED"
+                                    val kmTxt = slot.lastUsedKm?.let { "%,d km".format(it) } ?: "--"
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text("Key Slot #${slot.slotNumber}", color = theme.textSecondary, fontSize = 11.sp)
+                                        Text(
+                                            text = "$statusTxt • $kmTxt",
+                                            color = if (slot.isEnabled) StatusGreen else StatusRed,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         if (selectedDiagTab == 0) item {
             val errCount = session.dtcs.count { it.memoryType == DtcMemoryType.ERROR_MEMORY }
             val infoCount = session.dtcs.count { it.memoryType == DtcMemoryType.INFO_MEMORY }
