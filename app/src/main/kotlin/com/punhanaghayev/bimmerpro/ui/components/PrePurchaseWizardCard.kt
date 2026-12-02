@@ -94,7 +94,16 @@ fun PrePurchaseWizardCard(
     val ibsSoh = session.ibsHealth?.stateOfHealthPercent ?: 88
     val zfPenalty = ((100 - zfScore) / 3).coerceIn(0, 20)
     val dpfPenalty = if ((session.dpfHealth?.sootMassGrams ?: 0.0) > 35.0) 10 else 0
-    val buyersScore = (100 - tamperPenalty - criticalDtcs * 14 - warnDtcs * 4 - zfPenalty - dpfPenalty).coerceIn(10, 100)
+    val ibsPenalty = if (ibsSoh < 70) 10 else 0
+    val injAvg = session.liveChannels.filter { it.id.startsWith("inj_") && it.hasReading }
+        .map { kotlin.math.abs(it.currentValue) }
+        .takeIf { it.isNotEmpty() }?.average() ?: 0.0
+    val injPenalty = when {
+        injAvg > 3.0 -> 15
+        injAvg > 1.8 -> 7
+        else -> 0
+    }
+    val buyersScore = (100 - tamperPenalty - criticalDtcs * 14 - warnDtcs * 4 - zfPenalty - dpfPenalty - ibsPenalty - injPenalty).coerceIn(10, 100)
 
     val (verdictLabel, verdictColor) = when {
         profile.mileageVerification.status == TamperStatus.SUSPICIOUS_MISMATCH || buyersScore < 55 -> when (strings.language) {

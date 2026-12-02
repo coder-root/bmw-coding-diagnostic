@@ -510,6 +510,55 @@ fun DiagnosticsScreen(
             }
         }
 
+        if (!session.hasCompletedScan && !session.isScanning) {
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+                    border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(18.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = null,
+                            tint = theme.primaryBright,
+                            modifier = Modifier.size(32.dp)
+                        )
+                        Text(
+                            text = when (strings.language) {
+                                AppLanguage.TR -> "Teşhis İçin Önce Tarama Yapın"
+                                AppLanguage.AZ -> "Diaqnostika Üçün Əvvəl Skan Edin"
+                                AppLanguage.DE -> "Für Diagnose zuerst Scan starten"
+                                AppLanguage.RU -> "Сначала выполните сканирование ЭБУ"
+                                AppLanguage.EN -> "Run ECU Scan First"
+                            },
+                            color = theme.textPrimary,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp
+                        )
+                        Text(
+                            text = when (strings.language) {
+                                AppLanguage.TR -> "Arıza kodları, ECU topolojisi, ISTA+ test planları ve ekspertiz araçları yalnızca tarama tamamlandıktan sonra gösterilir."
+                                AppLanguage.AZ -> "Xəta kodları, ECU topologiyası, ISTA+ test planları və ekspertiza alətləri yalnız skan bitdikdən sonra göstərilir."
+                                AppLanguage.DE -> "Fehlercodes, ECU-Topologie, ISTA+ Prüfpläne und Gutachten-Tools werden erst nach dem Scan angezeigt."
+                                AppLanguage.RU -> "Коды ошибок, топология ЭБУ, планы ISTA+ и экспертиза отображаются только после завершения сканирования."
+                                AppLanguage.EN -> "Fault codes, ECU topology, ISTA+ test plans, and inspection tools appear only after scanning."
+                            },
+                            color = theme.textSecondary,
+                            fontSize = 12.sp,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            lineHeight = 16.sp
+                        )
+                    }
+                }
+            }
+            return@LazyColumn
+        }
+
         if (session.isPhysicalSafeMode) {
             item {
                 val safeColor = if (session.isPhysicalWriteUnlocked) StatusRed else StatusAmber

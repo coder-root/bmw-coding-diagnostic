@@ -219,6 +219,9 @@ fun MainNavigation(
     var iconPack by remember {
         mutableStateOf(com.punhanaghayev.bimmerpro.ui.theme.AppIconPackStorage.load(context))
     }
+    var userLevel by remember {
+        mutableStateOf(com.punhanaghayev.bimmerpro.ui.theme.AppUserLevelStorage.load(context))
+    }
     var globalSubRoute by remember {
         mutableStateOf<com.punhanaghayev.bimmerpro.ui.screens.GlobalSubRoute?>(null)
     }
@@ -342,7 +345,8 @@ fun MainNavigation(
             LocalAppStrings provides strings,
             com.punhanaghayev.bimmerpro.ui.theme.LocalDefaultPanelsExpanded provides defaultPanelsExpanded,
             com.punhanaghayev.bimmerpro.ui.theme.LocalAppDesignMode provides designMode,
-            com.punhanaghayev.bimmerpro.ui.theme.LocalAppIconPack provides iconPack
+            com.punhanaghayev.bimmerpro.ui.theme.LocalAppIconPack provides iconPack,
+            com.punhanaghayev.bimmerpro.ui.theme.LocalAppUserLevel provides userLevel
         ) {
             androidx.activity.compose.BackHandler(enabled = activeOverlay != null) {
                 activeOverlay = null
@@ -590,6 +594,11 @@ fun MainNavigation(
                                     iconPack = it
                                     com.punhanaghayev.bimmerpro.ui.theme.AppIconPackStorage.save(context, it)
                                 },
+                                currentUserLevel = userLevel,
+                                onSelectUserLevel = {
+                                    userLevel = it
+                                    com.punhanaghayev.bimmerpro.ui.theme.AppUserLevelStorage.save(context, it)
+                                },
                                 isPhysicalSafeMode = session.isPhysicalSafeMode,
                                 isPhysicalWriteUnlocked = session.isPhysicalWriteUnlocked,
                                 isSimulatorActive = session.selectedAdapter.isSimulator || !isConnected,
@@ -642,19 +651,30 @@ fun MainNavigation(
                                     BmwRoundelLogo(size = 28.dp)
                                     Spacer(Modifier.width(10.dp))
                                     Column {
-                                        Text("BMW Expert PRO", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, lineHeight = 17.sp)
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Text("BMW Expert PRO", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, lineHeight = 17.sp)
+                                            Text(
+                                                text = "v${BuildConfig.VERSION_NAME}",
+                                                color = StatusGreen,
+                                                fontSize = 9.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
+                                            )
+                                        }
+                                        val liveBatt = session.liveChannels.firstOrNull { it.id == "batt" && it.hasReading }?.currentValue
+                                            ?: session.vehicleProfile?.batteryVoltage
+                                        val statusText = session.vehicleProfile?.let { p ->
+                                            val vStr = liveBatt?.let { " • %.1fV".format(it) } ?: ""
+                                            "${p.chassis.code} • ${p.vin.takeLast(7)}$vStr • ${userLevel.localizedTitle(strings.language)}"
+                                        } ?: "${activeTab.label(strings)} • ${userLevel.localizedTitle(strings.language)}"
                                         Text(
-                                            text = "v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})",
-                                            color = StatusGreen,
-                                            fontSize = 9.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-                                            lineHeight = 11.sp
+                                            text = statusText,
+                                            color = theme.primaryBright,
+                                            fontSize = 10.sp,
+                                            lineHeight = 12.sp,
+                                            maxLines = 1,
+                                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                         )
-                                        val sub = session.vehicleProfile?.let {
-                                            "${it.chassis.code} • ${it.vin.takeLast(7)}"
-                                        } ?: activeTab.label(strings)
-                                        Text(sub, color = theme.primaryBright, fontSize = 10.sp, lineHeight = 12.sp)
                                     }
                                 }
                             },
@@ -1145,6 +1165,11 @@ fun MainNavigation(
                                 onSelectIconPack = {
                                     iconPack = it
                                     com.punhanaghayev.bimmerpro.ui.theme.AppIconPackStorage.save(context, it)
+                                },
+                                currentUserLevel = userLevel,
+                                onSelectUserLevel = {
+                                    userLevel = it
+                                    com.punhanaghayev.bimmerpro.ui.theme.AppUserLevelStorage.save(context, it)
                                 },
                                 isPhysicalSafeMode = session.isPhysicalSafeMode,
                                 isPhysicalWriteUnlocked = session.isPhysicalWriteUnlocked,

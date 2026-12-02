@@ -294,7 +294,14 @@ object PdfExpertiseGenerator {
         canvas.drawText("${l.odometerLabel}: %,d km  |  ${l.batteryLabel}: %.2f V  |  ${l.mileageAuditLabel}: ${profile.mileageVerification.status.name}".format(profile.odometerKm, profile.batteryVoltage), MARGIN_X + 10f, y, bodyPaint)
 
         y += 30f
-        val healthScore = (100 - dtcs.size * 8).coerceIn(15, 100)
+        val critDtcs = dtcs.count { it.severity == com.punhanaghayev.bimmerpro.core.bmw.DtcSeverity.CRITICAL }
+        val warnDtcs = dtcs.count { it.severity == com.punhanaghayev.bimmerpro.core.bmw.DtcSeverity.WARNING }
+        val tamperPen = when (profile.mileageVerification.status) {
+            com.punhanaghayev.bimmerpro.core.bmw.TamperStatus.SUSPICIOUS_MISMATCH -> 45
+            com.punhanaghayev.bimmerpro.core.bmw.TamperStatus.MINOR_DRIFT -> 8
+            com.punhanaghayev.bimmerpro.core.bmw.TamperStatus.VERIFIED -> 0
+        }
+        val healthScore = (100 - tamperPen - critDtcs * 14 - warnDtcs * 4).coerceIn(10, 100)
         canvas.drawText("${l.sec2} (${l.healthScoreLabel}: $healthScore / 100)", MARGIN_X, y, sectionPaint)
         y += 10f
         val scorePaint = Paint().apply {

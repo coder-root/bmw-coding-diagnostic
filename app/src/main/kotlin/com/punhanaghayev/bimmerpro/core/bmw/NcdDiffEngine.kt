@@ -74,4 +74,31 @@ object NcdDiffEngine {
 
         return diffs
     }
+
+    /**
+     * Generates an ISTA/E-Sys compatible XML diff report for Secure Coding 2.0 (SFD) locked modules
+     * and offline CAFD dumps so users can audit factory vs current/modified values.
+     */
+    fun exportOfflineNcdDiffXml(
+        vin: String,
+        chassisCode: String,
+        cafds: List<CafdParameter>,
+        diffs: List<NcdByteDiffEntry>
+    ): String {
+        val sb = StringBuilder()
+        sb.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
+        sb.append("<BmwNcdSfdDiff vin=\"$vin\" chassis=\"$chassisCode\" lockedModules=\"${cafds.count { it.isLockedBySecureCoding }}\">\n")
+        sb.append("  <StagedDiffs count=\"${diffs.size}\">\n")
+        diffs.forEach { d ->
+            sb.append("    <Diff ecu=\"${d.ecuName}\" param=\"${d.parameterName}\" offset=\"${d.byteOffsetHex}\" mask=\"${d.bitMaskHex}\" before=\"${d.beforeHex}\" after=\"${d.afterHex}\" />\n")
+        }
+        sb.append("  </StagedDiffs>\n")
+        sb.append("  <CafdSnapshot count=\"${cafds.size}\">\n")
+        cafds.forEach { c ->
+            sb.append("    <Cafd ecu=\"${c.ecuName}\" cafdId=\"${c.cafdFile}\" section=\"${c.section}\" fn=\"${c.functionName}\" current=\"${c.currentHex}\" secureLocked=\"${c.isLockedBySecureCoding}\" />\n")
+        }
+        sb.append("  </CafdSnapshot>\n")
+        sb.append("</BmwNcdSfdDiff>\n")
+        return sb.toString()
+    }
 }

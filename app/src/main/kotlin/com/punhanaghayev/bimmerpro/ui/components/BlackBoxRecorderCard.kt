@@ -84,11 +84,20 @@ fun BlackBoxRecorderCard(
         if (ringBuffer.size > 60) ringBuffer.removeAt(0)
 
         val byId = channels.associateBy { it.id }
+        val coolantCh = byId["coolant"]?.takeIf { it.hasReading }
+        val battCh = byId["batt"]?.takeIf { it.hasReading }
+        val boostCh = byId["boost"]?.takeIf { it.hasReading }
+        val targetBoostCh = byId["turbo_target"]?.takeIf { it.hasReading }
+        val misfireCh = byId["misfire_total"]?.takeIf { it.hasReading }
+        val timingCh = byId["timing_corr"]?.takeIf { it.hasReading }
         val trigger = when {
-            (byId["coolant"]?.currentValue ?: 0.0) > 108.0 -> "Coolant > 108°C"
-            (byId["batt"]?.currentValue ?: 14.0) < 11.8 -> "Battery < 11.8V"
-            (byId["boost"]?.currentValue ?: 0.0) > 1.8 -> "Boost > 1.8 bar"
-            (byId["misfire_total"]?.currentValue ?: 0.0) > 0.0 -> "Misfire Detected"
+            (coolantCh?.currentValue ?: 0.0) > 108.0 -> "Coolant > 108°C"
+            battCh != null && battCh.currentValue < 11.8 -> "Battery < 11.8V"
+            (boostCh?.currentValue ?: 0.0) > 1.8 -> "Boost > 1.8 bar"
+            (misfireCh?.currentValue ?: 0.0) > 0.0 -> "Misfire Detected"
+            (timingCh?.currentValue ?: 0.0) <= -3.0 -> "Knock / Timing Pull (%.1f°)".format(timingCh?.currentValue ?: 0.0)
+            boostCh != null && targetBoostCh != null && targetBoostCh.currentValue > 0.35 && (targetBoostCh.currentValue - boostCh.currentValue) >= 0.40 ->
+                "Boost Drop (-%.2f bar)".format(targetBoostCh.currentValue - boostCh.currentValue)
             else -> null
         }
         if (trigger != null && lockedSnapshots.firstOrNull()?.triggerReason != trigger) {

@@ -292,10 +292,15 @@ object PhysicalUdsParser {
         "iat" -> 0x0F
         "throttle" -> 0x11
         "rail", "hpfp_actual" -> 0x23
-        "lambda_afr" -> 0x24
+        "lambda_afr" -> 0x34
         "batt" -> 0x42
         "oil_temp" -> 0x5C
         else -> null
+    }
+
+    fun obdMode01FallbackPidsFor(pidId: String): List<Int> = when (pidId) {
+        "lambda_afr" -> listOf(0x34, 0x44, 0x24)
+        else -> listOfNotNull(obdMode01PidFor(pidId))
     }
 
     /**
@@ -305,13 +310,14 @@ object PhysicalUdsParser {
         if (raw.size < 2) return null
         val offset = if ((raw[0].toInt() and 0xFF) == 0x41) 1 else 0
         if (raw.size < offset + 2) return null
-        val expectedPid = obdMode01PidFor(pidId) ?: return null
-        if ((raw[offset].toInt() and 0xFF) != expectedPid) return null
+        val allowedPids = obdMode01FallbackPidsFor(pidId)
+        val receivedPid = raw[offset].toInt() and 0xFF
+        if (receivedPid !in allowedPids) return null
         val a = raw[offset + 1].toInt() and 0xFF
         val b = if (raw.size >= offset + 3) raw[offset + 2].toInt() and 0xFF else 0
         val hasTwoBytes = raw.size >= offset + 3
         val u16 = (a shl 8) or b
-        val value = when (expectedPid) {
+        val value = when (receivedPid) {
             0x04, 0x11 -> (a * 100.0) / 255.0
             0x05, 0x0F, 0x5C -> (a - 40).toDouble()
             0x06, 0x07 -> (a - 128) * 100.0 / 128.0
@@ -319,7 +325,7 @@ object PhysicalUdsParser {
             0x0C -> if (hasTwoBytes) u16 / 4.0 else null
             0x0D -> a.toDouble()
             0x23 -> if (hasTwoBytes) u16 * 0.1 else null
-            0x24 -> if (hasTwoBytes) (u16 * 2.0) / 65536.0 else null
+            0x24, 0x34, 0x44 -> if (hasTwoBytes) (u16 * 2.0) / 65536.0 else null
             0x42 -> if (hasTwoBytes) u16 / 1000.0 else null
             else -> null
         } ?: return null

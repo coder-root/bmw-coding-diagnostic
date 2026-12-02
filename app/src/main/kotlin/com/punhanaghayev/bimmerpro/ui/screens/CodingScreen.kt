@@ -860,6 +860,7 @@ fun CodingScreen(
             }
         }
 
+        val currentUserLevel = com.punhanaghayev.bimmerpro.ui.theme.LocalAppUserLevel.current
         LazyColumn(
             modifier = Modifier.fillMaxWidth().weight(1f),
             contentPadding = com.punhanaghayev.bimmerpro.ui.theme.adaptiveListPadding(),
@@ -1645,6 +1646,7 @@ fun CodingScreen(
                         }
                     }
 
+                    if (currentUserLevel != com.punhanaghayev.bimmerpro.ui.theme.AppUserLevel.BASIC) {
                     item {
                         var talCalculated by remember { mutableStateOf(false) }
                         var voCodeAllMsg by remember { mutableStateOf<String?>(null) }
@@ -1749,6 +1751,39 @@ fun CodingScreen(
                                         }
                                     )
                                 }
+                                BmwOutlinedButton(
+                                    text = when (strings.language) {
+                                        AppLanguage.TR -> "SFD / NCD Diff Dışa Aktar (.xml)"
+                                        AppLanguage.AZ -> "SFD / NCD Diff İxrac Et (.xml)"
+                                        AppLanguage.DE -> "SFD / NCD Diff Export (.xml)"
+                                        AppLanguage.RU -> "Экспорт SFD / NCD Diff (.xml)"
+                                        AppLanguage.EN -> "Export SFD / NCD Diff (.xml)"
+                                    },
+                                    icon = Icons.Default.Download,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    onClick = {
+                                        val diffs = com.punhanaghayev.bimmerpro.core.bmw.NcdDiffEngine.computeStagedDiff(
+                                            presets = session.presets,
+                                            cafds = session.cafdParameters,
+                                            stagedPresets = stagedPresets,
+                                            stagedCafds = stagedCafds
+                                        )
+                                        val xml = com.punhanaghayev.bimmerpro.core.bmw.NcdDiffEngine.exportOfflineNcdDiffXml(
+                                            vin = profile.vin,
+                                            chassisCode = profile.chassis.code,
+                                            cafds = session.cafdParameters,
+                                            diffs = diffs
+                                        )
+                                        val fileName = "NCD_SFD_Diff_${profile.vin.takeLast(7)}_${System.currentTimeMillis() / 1000}.xml"
+                                        val savedPath = com.punhanaghayev.bimmerpro.core.backup.PublicExportStorage.saveTextFile(
+                                            context = screenContext,
+                                            fileName = fileName,
+                                            mimeType = "application/xml",
+                                            content = xml
+                                        ).getOrElse { fileName }
+                                        voCodeAllMsg = "✓ SFD/NCD Diff: $savedPath (${diffs.size} diff, ${session.cafdParameters.size} CAFD)"
+                                    }
+                                )
                                 if (talCalculated) {
                                     Column(
                                         modifier = Modifier
@@ -1773,7 +1808,7 @@ fun CodingScreen(
                                                     fontFamily = FontFamily.Monospace
                                                 )
                                                 Text(
-                                                    text = if (cafdOk && cafd != null) {
+                                                    text = if (cafd != null && cafd.isNotBlank()) {
                                                         "CAFD: ${cafd.take(16)} • OK"
                                                     } else {
                                                         when (strings.language) {
@@ -1797,6 +1832,7 @@ fun CodingScreen(
                                 }
                             }
                         }
+                    }
                     }
 
                     item {

@@ -1,0 +1,105 @@
+{
+  "packVersion": "2026.12",
+  "chassisTargets": ["G20_LCI", "G60", "G70", "U11", "I4_IX_MGU21", "BDC3_BDC21"],
+  "entries": [
+    {
+      "id": "dp_bdc3_iconic_glow",
+      "ecuName": "BDC3",
+      "ecuAddress": 16,
+      "cafdId": "CAFD_00007083_032_015",
+      "section": "3070 LciLighting",
+      "functionName": "ICONIC_GLOW_WELCOME_LIGHT",
+      "byteOffset": 18,
+      "bitMask": 3,
+      "defaultHex": "0x01",
+      "options": {
+        "off (0x00)": "0x00",
+        "welcome_pulse (0x01)": "0x01",
+        "welcome_and_drl (0x02)": "0x02"
+      },
+      "isLockedBySecureCoding": true
+    },
+    {
+      "id": "dp_bdc21_comfort_pro",
+      "ecuName": "BDC21",
+      "ecuAddress": 64,
+      "cafdId": "CAFD_00005660_018_004",
+      "section": "3040 ComfortAccess",
+      "functionName": "UWB_DIGITAL_KEY_PLUS_AUTO_UNLOCK",
+      "byteOffset": 12,
+      "bitMask": 1,
+      "defaultHex": "0x01",
+      "options": {
+        "nicht_aktiv (0x00)": "0x00",
+        "aktiv (0x01)": "0x01"
+      },
+      "isLockedBySecureCoding": true
+    },
+    {
+      "id": "dp_mgu21_cluster_sport",
+      "ecuName": "HU_MGU21",
+      "ecuAddress": 99,
+      "cafdId": "CAFD_00006880_011_009",
+      "section": "3005 ID8_Display",
+      "functionName": "M_LAYOUT_INSTRUMENT_CLUSTER",
+      "byteOffset": 36,
+      "bitMask": 7,
+      "defaultHex": "0x00",
+      "options": {
+        "standard (0x00)": "0x00",
+        "m_sport (0x01)": "0x01",
+        "m_track_lci (0x02)": "0x02"
+      },
+      "isLockedBySecureCoding": true
+    },
+    {
+      "id": "dp_mgu22_bw_audio",
+      "ecuName": "HU_MGU22",
+      "ecuAddress": 99,
+      "cafdId": "CAFD_00008410_007_002",
+      "section": "3002 Audio_Profile",
+      "functionName": "BOWERS_WILKINS_DSP_SURROUND",
+      "byteOffset": 24,
+      "bitMask": 3,
+      "defaultHex": "0x00",
+      "options": {
+        "harman_kardon (0x00)": "0x00",
+        "bowers_studio (0x01)": "0x01",
+        "bowers_concert (0x02)": "0x02"
+      },
+      "isLockedBySecureCoding": true
+    },
+    {
+      "id": "dp_g60_highway_assist",
+      "ecuName": "SAS3",
+      "ecuAddress": 89,
+      "cafdId": "CAFD_00007912_009_001",
+      "section": "3010 ADAS_Highway",
+      "functionName": "EYE_ACTIVATED_LANE_CHANGE",
+      "byteOffset": 10,
+      "bitMask": 1,
+      "defaultHex": "0x01",
+      "options": {
+        "nicht_aktiv (0x00)": "0x00",
+        "aktiv_130kmh (0x01)": "0x01"
+      },
+      "isLockedBySecureCoding": true
+    },
+    {
+      "id": "dp_u11_one_pedal",
+      "ecuName": "EME_EDME",
+      "ecuAddress": 110,
+      "cafdId": "CAFD_00007201_005_003",
+      "section": "3020 EDrive_Regen",
+      "functionName": "B_MODE_DEFAULT_REGENERATION",
+      "byteOffset": 8,
+      "bitMask": 3,
+      "defaultHex": "0x01",
+      "options": {
+        "adaptive (0x00)": "0x00",
+        "high_one_pedal (0x01)": "0x01"
+      },
+      "isLockedBySecureCoding": true
+    }
+  ]
+}

@@ -81,6 +81,8 @@ fun DeveloperScreen(
     onSelectDefaultPanelsExpanded: (Boolean) -> Unit = {},
     currentIconPack: com.punhanaghayev.bimmerpro.ui.theme.AppIconPack = com.punhanaghayev.bimmerpro.ui.theme.LocalAppIconPack.current,
     onSelectIconPack: (com.punhanaghayev.bimmerpro.ui.theme.AppIconPack) -> Unit = {},
+    currentUserLevel: com.punhanaghayev.bimmerpro.ui.theme.AppUserLevel = com.punhanaghayev.bimmerpro.ui.theme.LocalAppUserLevel.current,
+    onSelectUserLevel: (com.punhanaghayev.bimmerpro.ui.theme.AppUserLevel) -> Unit = {},
     isPhysicalSafeMode: Boolean,
     isPhysicalWriteUnlocked: Boolean,
     isSimulatorActive: Boolean = true,
@@ -459,6 +461,44 @@ fun DeveloperScreen(
                                 checkedTrackColor = theme.primaryBright
                             )
                         )
+                    }
+
+                    HorizontalDivider(color = theme.outline.copy(alpha = 0.4f))
+
+                    val levelTitle = when (strings.language) {
+                        AppLanguage.EN -> "UI Complexity Mode (3-Tier)"
+                        AppLanguage.DE -> "UI-Komplexitätsmodus (3 Stufen)"
+                        AppLanguage.AZ -> "İnterfeys Səviyyəsi (3 Rejim)"
+                        AppLanguage.RU -> "Режим интерфейса (3 уровня)"
+                        AppLanguage.TR -> "Arayüz Seviyesi (3 Kademeli)"
+                    }
+                    Text(levelTitle, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        com.punhanaghayev.bimmerpro.ui.theme.AppUserLevel.entries.forEach { lvl ->
+                            val selected = currentUserLevel == lvl
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (selected) theme.primary.copy(alpha = 0.18f) else theme.cardElevated)
+                                    .border(
+                                        width = if (selected) 1.5.dp else 1.dp,
+                                        color = if (selected) theme.primaryBright else theme.outline,
+                                        shape = RoundedCornerShape(10.dp)
+                                    )
+                                    .clickable { onSelectUserLevel(lvl) }
+                                    .padding(horizontal = 8.dp, vertical = 9.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = lvl.localizedTitle(strings.language),
+                                    color = if (selected) theme.primaryBright else theme.textPrimary,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1
+                                )
+                            }
+                        }
                     }
                 }
             }

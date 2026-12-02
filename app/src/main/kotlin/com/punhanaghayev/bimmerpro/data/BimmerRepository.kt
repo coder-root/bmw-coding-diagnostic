@@ -174,7 +174,8 @@ data class BimmerSessionState(
     val pendingVoCodingPlan: VoCodingPlan? = null,
     val engineDidProfile: EngineDidProfile = EngineDidProfile.MEVD17_F_PETROL,
     val isXdriveDynoMode: Boolean = false,
-    val zf8LaunchCount: Int? = null
+    val zf8LaunchCount: Int? = null,
+    val hasCompletedScan: Boolean = false
 )
 
 data class ActiveOperationState(
@@ -795,6 +796,7 @@ class BimmerRepository(
             _session.update {
                 it.copy(
                     isScanning = false,
+                    hasCompletedScan = true,
                     scanProgress = 1f,
                     scanStatusText = "Tarama tamamlandı (${refreshedDtcs.size} kayıt)",
                     ecus = simEcus,
@@ -998,6 +1000,7 @@ class BimmerRepository(
         _session.update {
             it.copy(
                 isScanning = false,
+                hasCompletedScan = true,
                 scanProgress = 1f,
                 scanStatusText = "Fiziksel tarama tamamlandı (${updatedEcus.size} ECU, ${physicalDtcs.size} kayıt)",
                 vehicleProfile = updatedProfile ?: it.vehicleProfile,
@@ -1930,12 +1933,7 @@ class BimmerRepository(
                     activeTransport !is BleObdTransportAdapter &&
                     activeTransport !is ClassicBtObdTransportAdapter
                 val coreIds = setOf("rpm", "speed", "boost", "coolant", "load", "throttle", "iat", "batt")
-                val candidateDefs = if (isEnet) {
-                    activeDefs
-                } else {
-                    // On ELM327 / vLinker Wi-Fi / BLE, keep ATSH7DF locked with fast OBD Mode 0x01 PIDs (zero header switching)
-                    activeDefs.filter { PhysicalUdsParser.obdMode01PidFor(it.id) != null }
-                }
+                val candidateDefs = activeDefs
                 val coreDefs = candidateDefs.filter { it.id in coreIds }
                 val extraDefs = candidateDefs.filterNot { it.id in coreIds }
                 val extraBatchSize = 2
@@ -1952,28 +1950,35 @@ class BimmerRepository(
                 lastLivePollTimestampMs = System.currentTimeMillis()
                 try {
                     batch.forEach { def ->
-                        val obdPid = PhysicalUdsParser.obdMode01PidFor(def.id)
+                        val fallbackObdPids = PhysicalUdsParser.obdMode01FallbackPidsFor(def.id)
                         var parsed: Double? = null
-                        if (!isEnet && obdPid != null) {
-                            val obdResp = runCatching {
-                                udsClient.sendUds(EcuAddress.DME_DDE, byteArrayOf(0x01, obdPid.toByte()), "OBD 0x01 Live ${def.id}")
-                            }.getOrNull() as? UdsResponse.Positive
-                            if (obdResp != null && obdResp.serviceId == 0x01) {
-                                parsed = PhysicalUdsParser.parseObdMode01Response(def.id, obdResp.payload)
+                        if (!isEnet && fallbackObdPids.isNotEmpty()) {
+                            for (pidByte in fallbackObdPids) {
+                                val obdResp = runCatching {
+                                    udsClient.sendUds(EcuAddress.DME_DDE, byteArrayOf(0x01, pidByte.toByte()), "OBD 0x01 Live ${def.id}")
+                                }.getOrNull() as? UdsResponse.Positive
+                                if (obdResp != null && obdResp.serviceId == 0x01) {
+                                    parsed = PhysicalUdsParser.parseObdMode01Response(def.id, obdResp.payload)
+                                    if (parsed != null) break
+                                }
                             }
-                        } else if (isEnet) {
+                        }
+                        if (parsed == null) {
                             val resp = runCatching {
                                 udsClient.sendUds(def.ecuAddress, UdsCodec.buildReadDataById(def.did), "UDS 0x22 Live ${def.id}")
                             }.getOrNull() as? UdsResponse.Positive
                             parsed = resp?.payload?.let {
                                 PhysicalUdsParser.parsePhysicalPidValue(def.id, it, def.did)
                             }
-                            if (parsed == null && obdPid != null) {
-                                val obdResp = runCatching {
-                                    udsClient.sendUds(EcuAddress.DME_DDE, byteArrayOf(0x01, obdPid.toByte()), "OBD 0x01 Live ${def.id}")
-                                }.getOrNull() as? UdsResponse.Positive
-                                if (obdResp != null && obdResp.serviceId == 0x01) {
-                                    parsed = PhysicalUdsParser.parseObdMode01Response(def.id, obdResp.payload)
+                            if (parsed == null && isEnet && fallbackObdPids.isNotEmpty()) {
+                                for (pidByte in fallbackObdPids) {
+                                    val obdResp = runCatching {
+                                        udsClient.sendUds(EcuAddress.DME_DDE, byteArrayOf(0x01, pidByte.toByte()), "OBD 0x01 Live ${def.id}")
+                                    }.getOrNull() as? UdsResponse.Positive
+                                    if (obdResp != null && obdResp.serviceId == 0x01) {
+                                        parsed = PhysicalUdsParser.parseObdMode01Response(def.id, obdResp.payload)
+                                        if (parsed != null) break
+                                    }
                                 }
                             }
                         }

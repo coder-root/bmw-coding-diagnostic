@@ -28,6 +28,28 @@ data class ExternalDtcPackDto(
 )
 
 @Serializable
+data class ExternalCafdEntryDto(
+    val id: String,
+    val ecuName: String,
+    val ecuAddress: Int,
+    val cafdId: String,
+    val section: String,
+    val functionName: String,
+    val byteOffset: Int,
+    val bitMask: Int,
+    val defaultHex: String = "0x00",
+    val options: Map<String, String> = emptyMap(),
+    val isLockedBySecureCoding: Boolean = true
+)
+
+@Serializable
+data class ExternalCodingPackDto(
+    val packVersion: String = "2026.12",
+    val chassisTargets: List<String> = emptyList(),
+    val entries: List<ExternalCafdEntryDto> = emptyList()
+)
+
+@Serializable
 data class DataPackMeta(
     val packVersion: String,
     val entryCount: Int,
@@ -74,6 +96,12 @@ object DataPackDownloader {
         val file = File(File(filesDir, "datapacks"), "bmw_dtc_pack.json")
         if (!file.exists()) return null
         return runCatching { json.decodeFromString<ExternalDtcPackDto>(file.readText()) }.getOrNull()
+    }
+
+    fun loadCachedCodingPack(filesDir: File): ExternalCodingPackDto? {
+        val file = File(File(filesDir, "datapacks"), "bmw_lci_cafd_pack.json")
+        if (!file.exists()) return null
+        return runCatching { json.decodeFromString<ExternalCodingPackDto>(file.readText()) }.getOrNull()
     }
 
     fun loadCachedMeta(filesDir: File): DataPackMeta? {

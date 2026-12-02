@@ -72,6 +72,8 @@ import com.punhanaghayev.bimmerpro.core.bmw.SensorIconType
 import com.punhanaghayev.bimmerpro.core.bmw.VehicleProfile
 import com.punhanaghayev.bimmerpro.core.i18n.AppLanguage
 import com.punhanaghayev.bimmerpro.core.i18n.LocalAppStrings
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import com.punhanaghayev.bimmerpro.ui.theme.LocalDefaultPanelsExpanded
 import com.punhanaghayev.bimmerpro.ui.theme.LocalThemeStyle
 import com.punhanaghayev.bimmerpro.ui.theme.StatusAmber
@@ -104,7 +106,15 @@ fun SensorLocatorCard(
     }
     var searchQuery by remember { mutableStateOf("") }
     var liveTestActive by remember { mutableStateOf(false) }
-    var yawDeg by remember { mutableStateOf(-26f) }
+    var yawDeg by remember { mutableStateOf(32f) }
+    var pitchTilt by remember { mutableStateOf(0.56f) }
+    var autoRotate360 by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(autoRotate360) {
+        while (autoRotate360) {
+            kotlinx.coroutines.delay(32L)
+            yawDeg = (yawDeg + 1.4f) % 360f
+        }
+    }
     val detailBringRequester = remember { BringIntoViewRequester() }
     val scrollScope = rememberCoroutineScope()
     val autoScrollOnTap = remember(expanded) {
@@ -194,15 +204,27 @@ fun SensorLocatorCard(
                         Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                     }
 
-                    // Interactive 3D Isometric BMW Chassis Sensor Map (same 3D engine as ECU Topology Map)
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    // Modern 360° Interactive 3D BMW Chassis Sensor Map with Anti-Overlap Badges & Leader Lines
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         BoxWithConstraints(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(250.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(Color(0xFF070C16))
-                                .border(1.dp, theme.outline, RoundedCornerShape(12.dp))
+                                .height(290.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(Color(0xFF050A14), Color(0xFF0B1526), Color(0xFF060B15))
+                                    )
+                                )
+                                .border(1.dp, theme.primaryBright.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
+                                .pointerInput(Unit) {
+                                    detectDragGestures { change, dragAmount ->
+                                        change.consume()
+                                        autoRotate360 = false
+                                        yawDeg = ((yawDeg + dragAmount.x * 0.45f) % 360f + 360f) % 360f
+                                        pitchTilt = (pitchTilt + dragAmount.y * 0.002f).coerceIn(0.30f, 0.85f)
+                                    }
+                                }
                         ) {
                             val boxW = maxWidth
                             val boxH = maxHeight
@@ -215,17 +237,75 @@ fun SensorLocatorCard(
                                 val cy = ny - 0.5f
                                 val rx = cx * cosY - cy * sinY
                                 val ry = cx * sinY + cy * cosY
-                                return Offset(w * (0.5f + rx * 0.72f), h * (0.56f + ry * 0.54f - nz * 0.24f))
+                                return Offset(
+                                    w * (0.5f + rx * 0.68f),
+                                    h * (0.55f + ry * pitchTilt - nz * 0.28f)
+                                )
+                            }
+
+                            // Compute 3D anchor points + collision-free badge positions (in dp space)
+                            val badgeLayout = remember(sensors, yawDeg, pitchTilt, boxW.value, boxH.value) {
+                                val w = boxW.value
+                                val h = boxH.value
+                                val anchors = sensors.mapIndexed { idx, s ->
+                                    val z = if (s.mapY < 0.35f) 0.30f else if (s.mapY > 0.72f) 0.28f else 0.36f
+                                    val pt = project3D(s.mapX, s.mapY, z, w, h)
+                                    Triple(idx, s, pt)
+                                }
+                                val placed = anchors.map { (_, _, pt) -> pt.x to pt.y }.toMutableList()
+                                val minDist = 31f
+                                // Iterative repulsion pass so numbered badges never overlap
+                                repeat(10) {
+                                    for (i in placed.indices) {
+                                        for (j in i + 1 until placed.size) {
+                                            val dx = placed[j].first - placed[i].first
+                                            val dy = placed[j].second - placed[i].second
+                                            val dist = kotlin.math.hypot(dx.toDouble(), dy.toDouble()).toFloat()
+                                            if (dist < minDist) {
+                                                val safeDist = if (dist < 0.1f) 0.1f else dist
+                                                val nx = if (dist < 0.1f) (if (i % 2 == 0) 1f else -1f) else dx / safeDist
+                                                val ny = if (dist < 0.1f) (if (j % 2 == 0) 0.7f else -0.7f) else dy / safeDist
+                                                val push = (minDist - dist) * 0.55f
+                                                placed[i] = (placed[i].first - nx * push).coerceIn(22f, w - 22f) to
+                                                    (placed[i].second - ny * push).coerceIn(36f, h - 42f)
+                                                placed[j] = (placed[j].first + nx * push).coerceIn(22f, w - 22f) to
+                                                    (placed[j].second + ny * push).coerceIn(36f, h - 42f)
+                                            }
+                                        }
+                                    }
+                                }
+                                anchors.mapIndexed { i, (idx, s, anchor) ->
+                                    val badge = Offset(placed[i].first, placed[i].second)
+                                    Triple(idx, s, anchor to badge)
+                                }
                             }
 
                             Canvas(modifier = Modifier.fillMaxSize()) {
                                 val w = size.width
                                 val h = size.height
-                                for (g in 0..4) {
-                                    val t = g / 4f
+                                val densityScale = w / boxW.value.coerceAtLeast(1f)
+
+                                // Perspective Floor Grid
+                                for (g in 0..6) {
+                                    val t = g / 6f
                                     drawLine(Color(0xFF1E293B).copy(alpha = 0.45f), project3D(0.05f, t, 0f, w, h), project3D(0.95f, t, 0f, w, h), strokeWidth = 1f)
                                     drawLine(Color(0xFF1E293B).copy(alpha = 0.45f), project3D(t, 0.05f, 0f, w, h), project3D(t, 0.95f, 0f, w, h), strokeWidth = 1f)
                                 }
+
+                                // 4 Wheels (3D Tire Discs)
+                                listOf(
+                                    0.22f to 0.22f,
+                                    0.78f to 0.22f,
+                                    0.22f to 0.78f,
+                                    0.78f to 0.78f
+                                ).forEach { (wx, wy) ->
+                                    val wPt = project3D(wx, wy, 0.08f, w, h)
+                                    drawCircle(Color(0xFF0F172A), radius = 14f, center = wPt)
+                                    drawCircle(Color(0xFF38BDF8).copy(alpha = 0.55f), radius = 14f, center = wPt, style = Stroke(2f))
+                                    drawCircle(Color(0xFF94A3B8).copy(alpha = 0.5f), radius = 6f, center = wPt)
+                                }
+
+                                // Lower Chassis Body
                                 val bodyPts = listOf(
                                     project3D(0.28f, 0.05f, 0.14f, w, h),
                                     project3D(0.50f, 0.03f, 0.16f, w, h),
@@ -246,17 +326,17 @@ fun SensorLocatorCard(
                                 drawPath(
                                     bodyPath,
                                     Brush.linearGradient(
-                                        colors = listOf(Color(0xFF1E293B).copy(alpha = 0.9f), Color(0xFF0F172A).copy(alpha = 0.85f)),
+                                        colors = listOf(Color(0xFF1E293B).copy(alpha = 0.88f), Color(0xFF0F172A).copy(alpha = 0.85f)),
                                         start = project3D(0.2f, 0.05f, 0.2f, w, h),
                                         end = project3D(0.8f, 0.95f, 0.2f, w, h)
                                     )
                                 )
-                                drawPath(bodyPath, Color(0xFF38BDF8).copy(alpha = 0.65f), style = Stroke(width = 2.0f, join = StrokeJoin.Round))
+                                drawPath(bodyPath, Color(0xFF38BDF8).copy(alpha = 0.70f), style = Stroke(width = 2.2f, join = StrokeJoin.Round))
 
-                                // 3D Roof & Windshield Glass
+                                // 3D Roof & Pillars
                                 val roofPts = listOf(
-                                    project3D(0.32f, 0.30f, 0.56f, w, h),
-                                    project3D(0.68f, 0.30f, 0.56f, w, h),
+                                    project3D(0.32f, 0.32f, 0.56f, w, h),
+                                    project3D(0.68f, 0.32f, 0.56f, w, h),
                                     project3D(0.66f, 0.72f, 0.54f, w, h),
                                     project3D(0.34f, 0.72f, 0.54f, w, h)
                                 )
@@ -266,7 +346,16 @@ fun SensorLocatorCard(
                                     close()
                                 }
                                 drawPath(roofPath, Color(0xFF0EA5E9).copy(alpha = 0.14f))
-                                drawPath(roofPath, Color(0xFF60A5FA).copy(alpha = 0.55f), style = Stroke(1.4f))
+                                drawPath(roofPath, Color(0xFF60A5FA).copy(alpha = 0.65f), style = Stroke(1.6f))
+                                // A & C Pillars
+                                listOf(
+                                    project3D(0.24f, 0.24f, 0.28f, w, h) to roofPts[0],
+                                    project3D(0.76f, 0.24f, 0.28f, w, h) to roofPts[1],
+                                    project3D(0.75f, 0.82f, 0.28f, w, h) to roofPts[2],
+                                    project3D(0.25f, 0.82f, 0.28f, w, h) to roofPts[3]
+                                ).forEach { (base, top) ->
+                                    drawLine(Color(0xFF60A5FA).copy(alpha = 0.45f), base, top, strokeWidth = 1.4f)
+                                }
 
                                 // Glowing Engine Bay Cutaway
                                 val engPts = listOf(
@@ -280,27 +369,37 @@ fun SensorLocatorCard(
                                     for (i in 1 until engPts.size) lineTo(engPts[i].x, engPts[i].y)
                                     close()
                                 }
-                                drawPath(engPath, Color(0xFF10B981).copy(alpha = 0.20f))
-                                drawPath(engPath, Color(0xFF34D399).copy(alpha = 0.7f), style = Stroke(1.5f))
+                                drawPath(engPath, Color(0xFF10B981).copy(alpha = 0.22f))
+                                drawPath(engPath, Color(0xFF34D399).copy(alpha = 0.78f), style = Stroke(1.6f))
+
+                                // Leader lines & exact anchor dots on chassis
+                                badgeLayout.forEach { (_, s, pts) ->
+                                    val isSel = selectedSensor?.id == s.id
+                                    val anchorPx = Offset(pts.first.x * densityScale, pts.first.y * densityScale)
+                                    val badgePx = Offset(pts.second.x * densityScale, pts.second.y * densityScale)
+                                    val lineColor = if (isSel) StatusAmber else Color(0xFF38BDF8).copy(alpha = 0.65f)
+                                    drawLine(lineColor, anchorPx, badgePx, strokeWidth = if (isSel) 2.5f else 1.3f)
+                                    drawCircle(lineColor, radius = if (isSel) 5.5f else 3.5f, center = anchorPx)
+                                }
                             }
 
-                            sensors.forEachIndexed { idx, s ->
+                            // Clickable Collision-Free Numbered Sensor Badges
+                            badgeLayout.forEach { (idx, s, pts) ->
                                 val isSel = selectedSensor?.id == s.id
-                                val pt = project3D(s.mapX, s.mapY, 0.34f, boxW.value, boxH.value)
+                                val badgePt = pts.second
+                                val badgeSize = if (isSel) 30f else 26f
                                 Box(
                                     contentAlignment = Alignment.Center,
                                     modifier = Modifier
-                                        .offset(x = (pt.x - if (isSel) 12f else 9f).dp, y = (pt.y - if (isSel) 12f else 9f).dp)
-                                        .size(if (isSel) 24.dp else 18.dp)
+                                        .offset(x = (badgePt.x - badgeSize / 2f).dp, y = (badgePt.y - badgeSize / 2f).dp)
+                                        .size(badgeSize.dp)
                                         .clip(CircleShape)
-                                        .background(if (isSel) StatusAmber else theme.primaryBright.copy(alpha = 0.88f))
-                                        .border(if (isSel) 2.dp else 1.dp, Color.White, CircleShape)
+                                        .background(if (isSel) StatusAmber else Color(0xFF0F172A).copy(alpha = 0.94f))
+                                        .border(if (isSel) 2.2.dp else 1.4.dp, if (isSel) Color.White else theme.primaryBright, CircleShape)
                                         .clickable {
                                             onSelectSensorId(s.id)
                                             liveTestActive = false
-                                            val autoScroll = context.getSharedPreferences("bimmer_pro_settings", Context.MODE_PRIVATE)
-                                                .getBoolean("auto_scroll_sensor", true)
-                                            if (autoScroll) {
+                                            if (autoScrollOnTap) {
                                                 scrollScope.launch { detailBringRequester.bringIntoView() }
                                             }
                                         }
@@ -308,28 +407,88 @@ fun SensorLocatorCard(
                                     Text(
                                         text = "${idx + 1}",
                                         color = if (isSel) Color.Black else Color.White,
-                                        fontSize = if (isSel) 9.sp else 8.sp,
+                                        fontSize = if (isSel) 11.sp else 10.sp,
                                         fontWeight = FontWeight.ExtraBold
                                     )
                                 }
                             }
-                            Text(
-                                text = "3D MAP • ${profile.chassis.code} ${profile.engineCode}",
-                                color = Color(0xFF38BDF8),
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Bold,
-                                fontFamily = FontFamily.Monospace,
-                                modifier = Modifier
-                                    .padding(8.dp)
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(Color(0xCC0A1220))
-                                    .padding(horizontal = 6.dp, vertical = 3.dp)
-                            )
+
+                            // Top-left 360° badge + Top-right Auto-360 / Reset controls
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "360° 3D • ${profile.chassis.code} • ${yawDeg.toInt()}°",
+                                    color = Color(0xFF38BDF8),
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = FontFamily.Monospace,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(Color(0xCC0A1220))
+                                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(
+                                        text = if (autoRotate360) "⏸ 360°" else "▶ 360°",
+                                        color = if (autoRotate360) StatusAmber else Color.White,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(Color(0xCC0A1220))
+                                            .border(1.dp, if (autoRotate360) StatusAmber else theme.outline, RoundedCornerShape(6.dp))
+                                            .clickable { autoRotate360 = !autoRotate360 }
+                                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
+                                    Text(
+                                        text = "↺",
+                                        color = Color.White,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(Color(0xCC0A1220))
+                                            .border(1.dp, theme.outline, RoundedCornerShape(6.dp))
+                                            .clickable {
+                                                autoRotate360 = false
+                                                yawDeg = 32f
+                                                pitchTilt = 0.56f
+                                            }
+                                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
+
+                            // Bottom floating selected sensor tooltip
+                            selectedSensor?.let { sel ->
+                                val selIdx = sensors.indexOfFirst { it.id == sel.id } + 1
+                                Text(
+                                    text = "#$selIdx • ${sel.localizedName(lang)} (${sel.oemPartNumber})",
+                                    color = Color.White,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .padding(8.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(Color(0xDD0A1220))
+                                        .border(1.dp, StatusAmber.copy(alpha = 0.7f), RoundedCornerShape(8.dp))
+                                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
                         }
                         androidx.compose.material3.Slider(
                             value = yawDeg,
-                            onValueChange = { yawDeg = it },
-                            valueRange = -70f..70f,
+                            onValueChange = {
+                                autoRotate360 = false
+                                yawDeg = it
+                            },
+                            valueRange = 0f..360f,
                             modifier = Modifier.fillMaxWidth().height(26.dp)
                         )
                     }

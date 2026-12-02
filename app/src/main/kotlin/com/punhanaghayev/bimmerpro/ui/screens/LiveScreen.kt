@@ -358,7 +358,8 @@ fun LiveScreen(
         )
     }
 
-    var selectedLiveTab by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val userLevel = com.punhanaghayev.bimmerpro.ui.theme.LocalAppUserLevel.current
+    var selectedLiveTab by remember(userLevel) { androidx.compose.runtime.mutableIntStateOf(0) }
     val liveTabs = when (strings.language) {
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> listOf("Canlı PID & Gövde", "Osiloskop & Loglar", "Motor & CAN-Bus")
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> listOf("Canlı PID & Gövdə", "Osiloskop & Loqlar", "Mühərrik & CAN-Bus")
@@ -368,6 +369,7 @@ fun LiveScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
+        if (userLevel != com.punhanaghayev.bimmerpro.ui.theme.AppUserLevel.BASIC) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -408,6 +410,7 @@ fun LiveScreen(
                 },
                 modifier = Modifier.fillMaxWidth()
             )
+        }
         }
 
         LazyColumn(
