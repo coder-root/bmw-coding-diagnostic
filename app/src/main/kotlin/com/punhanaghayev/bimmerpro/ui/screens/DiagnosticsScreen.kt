@@ -608,7 +608,7 @@ fun DiagnosticsScreen(
                                     )
                                     Spacer(Modifier.width(8.dp))
                                     Text(
-                                        text = ecuDef.shortName,
+                                        text = ecuDef.shortName.replace("_", " "),
                                         color = theme.textPrimary,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 11.sp,
@@ -617,7 +617,7 @@ fun DiagnosticsScreen(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = GlobalTextLocalizer.localize(ecuDef.fullName, strings.language),
+                                        text = GlobalTextLocalizer.localize(ecuDef.fullName, strings.language).replace("_", " "),
                                         color = theme.textSecondary,
                                         fontSize = 11.sp,
                                         maxLines = 1,
@@ -885,25 +885,21 @@ fun DiagnosticsScreen(
                         }
                         com.punhanaghayev.bimmerpro.ui.components.BmwSmoothExpandable(visible = showOfflineHealth) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.End
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(overallColor.copy(alpha = 0.16f))
+                                        .padding(horizontal = 10.dp, vertical = 5.dp)
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(overallColor.copy(alpha = 0.15f))
-                                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                                    ) {
-                                        Text(
-                                            text = "${healthReport.overallScore} / 100",
-                                            color = overallColor,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            fontSize = 13.sp,
-                                            maxLines = 1,
-                                            softWrap = false
-                                        )
-                                    }
+                                    Text(
+                                        text = "${healthReport.overallScore} / 100",
+                                        color = overallColor,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 13.sp,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
                                 }
                                 healthReport.subsystemScores.forEach { sub ->
                                     val subColor = when {
@@ -1339,148 +1335,103 @@ fun DiagnosticsScreen(
             val infoCount = session.dtcs.count { it.memoryType == DtcMemoryType.INFO_MEMORY }
             val permCount = session.dtcs.count { it.memoryType == DtcMemoryType.PERMANENT_MEMORY }
             var memoryDropdownExpanded by remember { mutableStateOf(false) }
+            var filterDropdownExpanded by remember { mutableStateOf(false) }
             val currentMemoryLabel = when (selectedMemoryTab) {
                 null -> "${strings.filterAll} (${session.dtcs.size})"
                 DtcMemoryType.ERROR_MEMORY -> "${strings.dtcMemoryErrorLabel} ($errCount)"
                 DtcMemoryType.INFO_MEMORY -> "${strings.dtcMemoryInfoLabel} ($infoCount)"
                 DtcMemoryType.PERMANENT_MEMORY -> "${strings.dtcMemoryPermanentLabel} ($permCount)"
             }
-            val clearMemBtnLabel = when (selectedMemoryTab) {
-                DtcMemoryType.INFO_MEMORY -> when (strings.language) {
-                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Info Temizle"
-                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Info Təmizlə"
-                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Info Löschen"
-                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Очист. Info"
-                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Clear Info"
-                }
-                DtcMemoryType.ERROR_MEMORY -> when (strings.language) {
-                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Error Temizle"
-                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Error Təmizlə"
-                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Fehler Löschen"
-                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Очист. Error"
-                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Clear Error"
-                }
-                else -> when (strings.language) {
-                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Tümünü Temizle"
-                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Hamısını Təmizlə"
-                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Alle Löschen"
-                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Очистить все"
-                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Clear All"
-                }
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-            Box(modifier = Modifier.weight(1.25f)) {
-                OutlinedButton(
-                    onClick = { memoryDropdownExpanded = true },
-                    modifier = Modifier.fillMaxWidth().height(40.dp),
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                ) {
-                    Icon(Icons.Default.FilterList, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(currentMemoryLabel, fontSize = 11.sp, maxLines = 1, modifier = Modifier.weight(1f))
-                    Icon(Icons.Default.ArrowDropDown, contentDescription = null, modifier = Modifier.size(18.dp))
-                }
-                DropdownMenu(
-                    expanded = memoryDropdownExpanded,
-                    onDismissRequest = { memoryDropdownExpanded = false }
-                ) {
-                    DropdownMenuItem(
-                        text = { Text("${strings.filterAll} (${session.dtcs.size})", fontSize = 12.sp) },
-                        onClick = {
-                            selectedMemoryTab = null
-                            memoryDropdownExpanded = false
-                        }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("${strings.dtcMemoryErrorLabel} ($errCount)", fontSize = 12.sp) },
-                        onClick = {
-                            selectedMemoryTab = DtcMemoryType.ERROR_MEMORY
-                            memoryDropdownExpanded = false
-                        }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("${strings.dtcMemoryInfoLabel} ($infoCount)", fontSize = 12.sp) },
-                        onClick = {
-                            selectedMemoryTab = DtcMemoryType.INFO_MEMORY
-                            memoryDropdownExpanded = false
-                        }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("${strings.dtcMemoryPermanentLabel} ($permCount)", fontSize = 12.sp) },
-                        onClick = {
-                            selectedMemoryTab = DtcMemoryType.PERMANENT_MEMORY
-                            memoryDropdownExpanded = false
-                        }
-                    )
-                }
-            }
-            if (selectedMemoryTab != DtcMemoryType.PERMANENT_MEMORY && session.dtcs.isNotEmpty()) {
-                OutlinedButton(
-                    onClick = {
-                        pendingClearScope = selectedMemoryTab to null
-                        showClearDialog = true
-                    },
-                    modifier = Modifier.weight(0.85f).height(40.dp),
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
-                ) {
-                    Text(clearMemBtnLabel, fontSize = 11.sp, color = StatusRed, fontWeight = FontWeight.Bold, maxLines = 1)
-                }
-            }
-            }
-        }
-
-        if (selectedDiagTab == 0) item {
-            var filterDropdownExpanded by remember { mutableStateOf(false) }
             val currentFilterLabel = when (filterMode) {
                 DtcFilterMode.ALL -> strings.filterAll
                 DtcFilterMode.ACTIVE_AND_WARN -> strings.filterWarn
                 DtcFilterMode.SHADOW_ONLY -> strings.filterShadow
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box {
-                    OutlinedButton(
-                        onClick = { filterDropdownExpanded = true },
-                        modifier = Modifier.height(36.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp),
-                        shape = RoundedCornerShape(10.dp)
-                    ) {
-                        Icon(Icons.Default.FilterList, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(currentFilterLabel, fontSize = 12.sp, maxLines = 1)
-                        Spacer(Modifier.width(4.dp))
-                        Icon(Icons.Default.ArrowDropDown, contentDescription = null, modifier = Modifier.size(16.dp))
-                    }
-                    DropdownMenu(
-                        expanded = filterDropdownExpanded,
-                        onDismissRequest = { filterDropdownExpanded = false }
-                    ) {
-                        DtcFilterMode.entries.forEach { mode ->
-                            val label = when (mode) {
-                                DtcFilterMode.ALL -> strings.filterAll
-                                DtcFilterMode.ACTIVE_AND_WARN -> strings.filterWarn
-                                DtcFilterMode.SHADOW_ONLY -> strings.filterShadow
-                            }
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(modifier = Modifier.weight(1f)) {
+                        OutlinedButton(
+                            onClick = { memoryDropdownExpanded = true },
+                            modifier = Modifier.fillMaxWidth().height(40.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                        ) {
+                            Icon(Icons.Default.FilterList, contentDescription = null, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.width(5.dp))
+                            Text(currentMemoryLabel, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            Icon(Icons.Default.ArrowDropDown, contentDescription = null, modifier = Modifier.size(16.dp))
+                        }
+                        DropdownMenu(
+                            expanded = memoryDropdownExpanded,
+                            onDismissRequest = { memoryDropdownExpanded = false }
+                        ) {
                             DropdownMenuItem(
-                                text = { Text(label, fontSize = 12.sp) },
+                                text = { Text("${strings.filterAll} (${session.dtcs.size})", fontSize = 12.sp) },
                                 onClick = {
-                                    filterMode = mode
-                                    filterDropdownExpanded = false
+                                    selectedMemoryTab = null
+                                    memoryDropdownExpanded = false
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("${strings.dtcMemoryErrorLabel} ($errCount)", fontSize = 12.sp) },
+                                onClick = {
+                                    selectedMemoryTab = DtcMemoryType.ERROR_MEMORY
+                                    memoryDropdownExpanded = false
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("${strings.dtcMemoryInfoLabel} ($infoCount)", fontSize = 12.sp) },
+                                onClick = {
+                                    selectedMemoryTab = DtcMemoryType.INFO_MEMORY
+                                    memoryDropdownExpanded = false
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("${strings.dtcMemoryPermanentLabel} ($permCount)", fontSize = 12.sp) },
+                                onClick = {
+                                    selectedMemoryTab = DtcMemoryType.PERMANENT_MEMORY
+                                    memoryDropdownExpanded = false
                                 }
                             )
                         }
                     }
+                    Box(modifier = Modifier.weight(1f)) {
+                        OutlinedButton(
+                            onClick = { filterDropdownExpanded = true },
+                            modifier = Modifier.fillMaxWidth().height(40.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Icon(Icons.Default.FilterList, contentDescription = null, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.width(5.dp))
+                            Text(currentFilterLabel, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            Icon(Icons.Default.ArrowDropDown, contentDescription = null, modifier = Modifier.size(16.dp))
+                        }
+                        DropdownMenu(
+                            expanded = filterDropdownExpanded,
+                            onDismissRequest = { filterDropdownExpanded = false }
+                        ) {
+                            DtcFilterMode.entries.forEach { mode ->
+                                val label = when (mode) {
+                                    DtcFilterMode.ALL -> strings.filterAll
+                                    DtcFilterMode.ACTIVE_AND_WARN -> strings.filterWarn
+                                    DtcFilterMode.SHADOW_ONLY -> strings.filterShadow
+                                }
+                                DropdownMenuItem(
+                                    text = { Text(label, fontSize = 12.sp) },
+                                    onClick = {
+                                        filterMode = mode
+                                        filterDropdownExpanded = false
+                                    }
+                                )
+                            }
+                        }
+                    }
                 }
-
                 Text(
                     text = "${filteredDtcs.size} ${strings.statusFault}",
                     color = theme.textSecondary,
@@ -1539,30 +1490,44 @@ fun DiagnosticsScreen(
                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "With Errors ($errorEcusCount)"
             }
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "${strings.scannedEcusTitle} (${displayedEcus.size})",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = theme.textSecondary,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         FilterChip(
                             selected = !showOnlyErrorEcus,
                             onClick = { showOnlyErrorEcus = false },
-                            label = { Text(strings.filterAll, fontSize = 10.sp) }
+                            modifier = Modifier.weight(1f),
+                            label = {
+                                Text(
+                                    text = strings.filterAll,
+                                    fontSize = 11.sp,
+                                    maxLines = 1,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
                         )
                         FilterChip(
                             selected = showOnlyErrorEcus,
                             onClick = { showOnlyErrorEcus = true },
-                            label = { Text(withErrorLabel, fontSize = 10.sp) }
+                            modifier = Modifier.weight(1f),
+                            label = {
+                                Text(
+                                    text = withErrorLabel,
+                                    fontSize = 11.sp,
+                                    maxLines = 1,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
                         )
                     }
+                    Text(
+                        text = "${strings.scannedEcusTitle} (${displayedEcus.size})",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = theme.textSecondary,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             }
 
@@ -1635,12 +1600,18 @@ private fun ExpandableEcuCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        "${ecu.shortName} (${ecu.addressHex}) • ${GlobalTextLocalizer.localize(ecu.fullName, strings.language)}",
+                        "${ecu.shortName.replace("_", " ")} (${ecu.addressHex})",
                         color = theme.textPrimary,
                         fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        GlobalTextLocalizer.localize(ecu.fullName, strings.language).replace("_", " "),
+                        color = theme.textPrimary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium
                     )
                     Text(
                         "${ecu.softwareVersion}" +
@@ -1906,6 +1877,30 @@ private fun ExpandableDtcCard(
         shape = RoundedCornerShape(12.dp)
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            val memLabel = when (dtc.memoryType) {
+                DtcMemoryType.ERROR_MEMORY -> strings.dtcMemoryErrorLabel
+                DtcMemoryType.INFO_MEMORY -> strings.dtcMemoryInfoLabel
+                DtcMemoryType.PERMANENT_MEMORY -> strings.dtcMemoryPermanentLabel
+            }
+            val isClearable = dtc.memoryType != DtcMemoryType.PERMANENT_MEMORY
+            val clearBadgeText = if (isClearable) {
+                when (strings.language) {
+                    AppLanguage.TR -> "Silinebilir"
+                    AppLanguage.AZ -> "Silinə bilər"
+                    AppLanguage.DE -> "Löschbar"
+                    AppLanguage.RU -> "Удаляемая"
+                    AppLanguage.EN -> "Clearable"
+                }
+            } else {
+                when (strings.language) {
+                    AppLanguage.TR -> "Silinemez – Kendi Düzelmeli"
+                    AppLanguage.AZ -> "Silinməz – Özü Düzəlməli"
+                    AppLanguage.DE -> "Nicht löschbar – Selbstheilung"
+                    AppLanguage.RU -> "Неудаляемая (Permanent)"
+                    AppLanguage.EN -> "Non-Clearable – Self-Heal"
+                }
+            }
+            val clearBadgeColor = if (isClearable) StatusGreen else StatusAmber
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1920,34 +1915,7 @@ private fun ExpandableDtcCard(
                     ) {
                         Text(dtc.code, color = severityColor, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     }
-                    val memLabel = when (dtc.memoryType) {
-                        DtcMemoryType.ERROR_MEMORY -> strings.dtcMemoryErrorLabel
-                        DtcMemoryType.INFO_MEMORY -> strings.dtcMemoryInfoLabel
-                        DtcMemoryType.PERMANENT_MEMORY -> strings.dtcMemoryPermanentLabel
-                    }
-                    val isClearable = dtc.memoryType != DtcMemoryType.PERMANENT_MEMORY
-                    val clearBadgeText = if (isClearable) {
-                        when (strings.language) {
-                            AppLanguage.TR -> "Silinebilir"
-                            AppLanguage.AZ -> "Silinə bilər"
-                            AppLanguage.DE -> "Löschbar"
-                            AppLanguage.RU -> "Удаляемая"
-                            AppLanguage.EN -> "Clearable"
-                        }
-                    } else {
-                        when (strings.language) {
-                            AppLanguage.TR -> "Silinemez – Kendi Düzelmeli"
-                            AppLanguage.AZ -> "Silinməz – Özü Düzəlməli"
-                            AppLanguage.DE -> "Nicht löschbar – Selbstheilung"
-                            AppLanguage.RU -> "Неудаляемая (Permanent)"
-                            AppLanguage.EN -> "Non-Clearable – Self-Heal"
-                        }
-                    }
-                    val clearBadgeColor = if (isClearable) StatusGreen else StatusAmber
-                    Column {
-                        Text("${dtc.ecuName} • ${dtc.status.localized(strings)} • $memLabel", color = theme.textSecondary, fontSize = 10.sp)
-                        Text(clearBadgeText, color = clearBadgeColor, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    }
+                    Text(clearBadgeText, color = clearBadgeColor, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
                 Icon(
                     imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
@@ -1955,6 +1923,11 @@ private fun ExpandableDtcCard(
                     tint = theme.textSecondary
                 )
             }
+            Text(
+                text = "${dtc.ecuName.replace("_", " ")} • ${dtc.status.localized(strings)} • $memLabel",
+                color = theme.textSecondary,
+                fontSize = 11.sp
+            )
             Text(
                 GlobalTextLocalizer.localize(dtc.localizedTitle(strings), strings.language),
                 color = theme.textPrimary,
