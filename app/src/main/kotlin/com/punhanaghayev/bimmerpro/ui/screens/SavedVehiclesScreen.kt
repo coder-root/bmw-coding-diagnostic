@@ -97,7 +97,7 @@ fun SavedVehiclesScreen(
                 }
             }
             val importLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-                androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+                com.punhanaghayev.bimmerpro.core.backup.PublicExportStorage.OpenBmwExpertDocument()
             ) { uri ->
                 if (uri != null) {
                     val res = com.punhanaghayev.bimmerpro.core.backup.BimmerVaultManager.importFromUri(

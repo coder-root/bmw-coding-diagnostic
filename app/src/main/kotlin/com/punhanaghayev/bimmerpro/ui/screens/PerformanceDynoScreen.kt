@@ -344,30 +344,56 @@ fun PerformanceDynoScreen(
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = "Drag + MHD/BM3 Log Scorecard & xDrive Dyno",
-                        fontWeight = FontWeight.Bold,
-                        color = theme.primaryBright,
-                        fontSize = 13.sp
-                    )
-                    Text(
-                        text = "0–100: ${timer.bestZeroToHundredSec?.let { "%.2fs".format(it) } ?: "--"}  |  100–200: ${timer.best100To200Sec?.let { "%.2fs".format(it) } ?: "--"}  |  ZF8 Shift: 142 ms",
-                        color = theme.textPrimary,
-                        fontSize = 11.sp,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = "Peak Boost: %.2f bar • IAT: %d°C • Rail: %d bar • Ign: %.1f°".format(
-                            boostBar,
-                            iatC.toInt(),
-                            railBar.toInt(),
-                            timingVal
-                        ),
-                        color = StatusGreen,
-                        fontSize = 11.sp,
-                        fontFamily = FontFamily.Monospace
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "Drag + MHD/BM3 Log Scorecard",
+                            fontWeight = FontWeight.Bold,
+                            color = theme.primaryBright,
+                            fontSize = 13.sp
+                        )
+                        Text(
+                            text = "xDrive Dyno",
+                            fontWeight = FontWeight.SemiBold,
+                            color = theme.textSecondary,
+                            fontSize = 11.sp
+                        )
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "0–100: ${timer.bestZeroToHundredSec?.let { "%.2fs".format(it) } ?: "--"}  |  100–200: ${timer.best100To200Sec?.let { "%.2fs".format(it) } ?: "--"}",
+                            color = theme.textPrimary,
+                            fontSize = 11.sp,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "ZF8 Shift: 142 ms",
+                            color = theme.textSecondary,
+                            fontSize = 11.sp,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "Peak Boost: %.2f bar • IAT: %d°C".format(
+                                boostBar,
+                                iatC.toInt()
+                            ),
+                            color = StatusGreen,
+                            fontSize = 11.sp,
+                            fontFamily = FontFamily.Monospace
+                        )
+                        Text(
+                            text = "Rail: %d bar • Ign: %.1f°".format(
+                                railBar.toInt(),
+                                timingVal
+                            ),
+                            color = StatusGreen,
+                            fontSize = 11.sp,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(8.dp)

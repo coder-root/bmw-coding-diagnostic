@@ -77,7 +77,9 @@ fun DatalogReplayCard(
     var isPlaying by remember { mutableStateOf(false) }
     var loadedFileName by remember { mutableStateOf<String?>(null) }
 
-    val csvLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+    val csvLauncher = rememberLauncherForActivityResult(
+        com.punhanaghayev.bimmerpro.core.backup.PublicExportStorage.OpenBmwExpertDocument()
+    ) { uri ->
         if (uri != null) {
             runCatching {
                 context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }

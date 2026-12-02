@@ -410,12 +410,17 @@ fun DeveloperScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(iconPackTitle, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         com.punhanaghayev.bimmerpro.ui.theme.AppIconPack.entries.forEach { pack ->
                             val selected = currentIconPack == pack
-                            Column(
+                            val previewColor = when (pack) {
+                                com.punhanaghayev.bimmerpro.ui.theme.AppIconPack.CLASSIC_OUTLINED -> theme.textSecondary
+                                com.punhanaghayev.bimmerpro.ui.theme.AppIconPack.COLORFUL_ICONS -> Color(0xFF38BDF8)
+                                com.punhanaghayev.bimmerpro.ui.theme.AppIconPack.MINIMAL_ROUNDED -> theme.primaryBright
+                            }
+                            Row(
                                 modifier = Modifier
-                                    .weight(1f)
+                                    .fillMaxWidth()
                                     .clip(RoundedCornerShape(10.dp))
                                     .background(if (selected) theme.primary.copy(alpha = 0.18f) else theme.cardElevated)
                                     .border(
@@ -424,17 +429,36 @@ fun DeveloperScreen(
                                         shape = RoundedCornerShape(10.dp)
                                     )
                                     .clickable { onSelectIconPack(pack) }
-                                    .padding(horizontal = 8.dp, vertical = 10.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
+                                    .padding(horizontal = 12.dp, vertical = 11.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    text = pack.localizedTitle(strings.language),
-                                    color = if (selected) theme.primaryBright else theme.textPrimary,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 2,
-                                    lineHeight = 14.sp
-                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(10.dp)
+                                            .clip(CircleShape)
+                                            .background(previewColor)
+                                    )
+                                    Text(
+                                        text = pack.localizedTitle(strings.language),
+                                        color = if (selected) theme.primaryBright else theme.textPrimary,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1
+                                    )
+                                }
+                                if (selected) {
+                                    Icon(
+                                        imageVector = Icons.Default.CheckCircle,
+                                        contentDescription = null,
+                                        tint = StatusGreen,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
                             }
                         }
                     }

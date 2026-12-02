@@ -6,7 +6,7 @@ import com.punhanaghayev.bimmerpro.core.i18n.AppLanguage
 
 enum class AppIconPack(val id: String) {
     CLASSIC_OUTLINED("classic_outlined"),
-    MODERN_FILLED("modern_filled"),
+    COLORFUL_ICONS("colorful_icons"),
     MINIMAL_ROUNDED("minimal_rounded");
 
     fun localizedTitle(lang: AppLanguage): String = when (this) {
@@ -17,12 +17,12 @@ enum class AppIconPack(val id: String) {
             AppLanguage.RU -> "Классические (Контур)"
             AppLanguage.EN -> "Classic Outlined"
         }
-        MODERN_FILLED -> when (lang) {
-            AppLanguage.TR -> "Modern Dolgulu"
-            AppLanguage.AZ -> "Müasir Dolu"
-            AppLanguage.DE -> "Modern Gefüllt"
-            AppLanguage.RU -> "Современные (Заливка)"
-            AppLanguage.EN -> "Modern Filled"
+        COLORFUL_ICONS -> when (lang) {
+            AppLanguage.TR -> "Renkli İkonlar"
+            AppLanguage.AZ -> "Rəngli İkonlar"
+            AppLanguage.DE -> "Farbige Icons"
+            AppLanguage.RU -> "Цветные иконки"
+            AppLanguage.EN -> "Colorful Icons"
         }
         MINIMAL_ROUNDED -> when (lang) {
             AppLanguage.TR -> "Minimal Yuvarlak"

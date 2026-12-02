@@ -164,7 +164,7 @@ fun CodingScreen(
     val screenContext = androidx.compose.ui.platform.LocalContext.current
 
     val faXmlImportLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+        com.punhanaghayev.bimmerpro.core.backup.PublicExportStorage.OpenBmwExpertDocument()
     ) { uri ->
         if (uri != null) {
             runCatching {
@@ -181,7 +181,7 @@ fun CodingScreen(
     }
 
     val oemFscImportLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+        com.punhanaghayev.bimmerpro.core.backup.PublicExportStorage.OpenBmwExpertDocument()
     ) { uri ->
         if (uri != null) {
             val fileName = uri.lastPathSegment?.substringAfterLast('/') ?: "oem_cert.fsc"

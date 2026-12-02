@@ -2,9 +2,13 @@ package com.punhanaghayev.bimmerpro.core.backup
 
 import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.provider.DocumentsContract
 import android.provider.MediaStore
+import androidx.activity.result.contract.ActivityResultContracts
 import java.io.File
 
 /**
@@ -14,6 +18,25 @@ import java.io.File
 object PublicExportStorage {
 
     private const val SUBFOLDER_NAME = "BMW Expert PRO"
+
+    fun defaultFolderUri(): Uri? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        runCatching {
+            DocumentsContract.buildDocumentUri(
+                "com.android.externalstorage.documents",
+                "primary:Download/$SUBFOLDER_NAME"
+            )
+        }.getOrNull()
+    } else null
+
+    class OpenBmwExpertDocument : ActivityResultContracts.OpenDocument() {
+        override fun createIntent(context: Context, input: Array<String>): Intent {
+            val intent = super.createIntent(context, input)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                defaultFolderUri()?.let { intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, it) }
+            }
+            return intent
+        }
+    }
 
     fun saveTextFile(
         context: Context,

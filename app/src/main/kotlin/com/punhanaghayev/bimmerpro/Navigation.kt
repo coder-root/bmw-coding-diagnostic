@@ -141,7 +141,7 @@ enum class BimmerTab(val icon: ImageVector) {
             SERVICE -> Icons.Outlined.Tune
             DEVELOPER -> Icons.Outlined.Settings
         }
-        com.punhanaghayev.bimmerpro.ui.theme.AppIconPack.MODERN_FILLED -> icon
+        com.punhanaghayev.bimmerpro.ui.theme.AppIconPack.COLORFUL_ICONS -> icon
         com.punhanaghayev.bimmerpro.ui.theme.AppIconPack.MINIMAL_ROUNDED -> when (this) {
             GARAGE -> Icons.Rounded.DirectionsCar
             DIAGNOSTICS -> Icons.Rounded.Build
@@ -151,6 +151,18 @@ enum class BimmerTab(val icon: ImageVector) {
             DEVELOPER -> Icons.Rounded.Settings
         }
     }
+
+    fun colorFor(pack: com.punhanaghayev.bimmerpro.ui.theme.AppIconPack): Color? =
+        if (pack == com.punhanaghayev.bimmerpro.ui.theme.AppIconPack.COLORFUL_ICONS) {
+            when (this) {
+                GARAGE -> Color(0xFF38BDF8)
+                DIAGNOSTICS -> Color(0xFFF59E0B)
+                CODING -> Color(0xFFA855F7)
+                LIVE -> Color(0xFF10B981)
+                SERVICE -> Color(0xFFEF4444)
+                DEVELOPER -> Color(0xFF06B6D4)
+            }
+        } else null
 
     fun label(strings: AppStrings): String = when (this) {
         GARAGE -> strings.tabGarage
@@ -260,7 +272,7 @@ fun MainNavigation(
     }
 
     val importJsonLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
+        contract = com.punhanaghayev.bimmerpro.core.backup.PublicExportStorage.OpenBmwExpertDocument()
     ) { uri ->
         if (uri != null) {
             val text = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
@@ -945,7 +957,14 @@ fun MainNavigation(
                                     activeOverlay = null
                                     activeTab = tab
                                 },
-                                icon = { Icon(tab.iconFor(activeIconPack), contentDescription = tabLabel) },
+                                icon = {
+                                    val customTint = tab.colorFor(activeIconPack)
+                                    if (customTint != null) {
+                                        Icon(tab.iconFor(activeIconPack), contentDescription = tabLabel, tint = customTint)
+                                    } else {
+                                        Icon(tab.iconFor(activeIconPack), contentDescription = tabLabel)
+                                    }
+                                },
                                 label = {
                                     Text(
                                         text = tabLabel,
