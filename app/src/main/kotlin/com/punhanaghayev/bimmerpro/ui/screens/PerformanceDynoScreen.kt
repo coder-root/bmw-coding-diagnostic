@@ -453,6 +453,53 @@ fun PerformanceDynoScreen(
                 }
             }
         }
+
+        // 6. Road Test: Boost & Fuel Health Summary Card
+        item {
+            val targetBoostCh = session.liveChannels.firstOrNull { it.id == "turbo_target" && it.hasReading }
+            val actualBoostCh = session.liveChannels.firstOrNull { it.id == "boost" && it.hasReading }
+            val railCh = session.liveChannels.firstOrNull { (it.id == "hpfp_actual" || it.id == "rail") && it.hasReading }
+            val timingCh = session.liveChannels.firstOrNull { it.id == "timing_corr" && it.hasReading }
+            val boostDelta = if (targetBoostCh != null && actualBoostCh != null) targetBoostCh.currentValue - actualBoostCh.currentValue else 0.0
+            val timingPull = timingCh?.currentValue ?: 0.0
+            val fuelHealthy = (railCh?.currentValue ?: 100.0) >= 45.0
+            val boostHealthy = kotlin.math.abs(boostDelta) < 0.25
+            val timingHealthy = timingPull > -2.5
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+                border = BorderStroke(1.dp, if (fuelHealthy && boostHealthy && timingHealthy) StatusGreen.copy(alpha = 0.55f) else StatusAmber),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = when (strings.language) {
+                            AppLanguage.TR -> "Yol Testi: Boost, HPFP Yakıt & Avans Sağlığı"
+                            AppLanguage.AZ -> "Yol Testi: Boost, HPFP Yanacaq & Avans Sağlamlığı"
+                            AppLanguage.DE -> "Straßentest: Ladedruck, HPFP & Zündwinkel"
+                            AppLanguage.RU -> "Дорожный тест: Наддув, ТНВД и УОЗ"
+                            AppLanguage.EN -> "Road Test: Boost, HPFP Fuel & Timing Health"
+                        },
+                        color = theme.primaryBright,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp
+                    )
+                    Text(
+                        text = "Boost Δ: %.2f bar (%s)  •  HPFP: %s  •  Timing Pull: %.1f°".format(
+                            boostDelta,
+                            if (boostHealthy) "SEALED" else "LEAK/LAG",
+                            railCh?.let { "${it.currentValue.toInt()} bar" } ?: "--",
+                            timingPull
+                        ),
+                        color = if (fuelHealthy && boostHealthy && timingHealthy) StatusGreen else StatusAmber,
+                        fontSize = 11.sp,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        }
     }
 }
 

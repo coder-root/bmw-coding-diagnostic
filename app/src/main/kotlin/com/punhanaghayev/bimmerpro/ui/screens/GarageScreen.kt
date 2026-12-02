@@ -847,13 +847,22 @@ fun GarageScreen(
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Medium
                             )
-                            Text(
-                                text = "Auto-Tuner: ${report.targetLiveFpsHz} Hz FPS • ATST${report.recommendedAtstHex} • ${report.recommendedStpxProfile}",
-                                color = theme.primaryBright,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                fontFamily = FontFamily.Monospace
-                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = "Auto-Tuner: ${report.targetLiveFpsHz} Hz FPS • ATST${report.recommendedAtstHex}",
+                                    color = theme.primaryBright,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                                Text(
+                                    text = report.recommendedStpxProfile,
+                                    color = theme.textSecondary,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                            }
                         }
 
                         com.punhanaghayev.bimmerpro.ui.components.BmwOutlinedButton(

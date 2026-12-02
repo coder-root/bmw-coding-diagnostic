@@ -123,6 +123,7 @@ import com.punhanaghayev.bimmerpro.ui.theme.BimmerProTheme
 import com.punhanaghayev.bimmerpro.ui.theme.LocalThemeStyle
 import com.punhanaghayev.bimmerpro.ui.theme.StatusGreen
 import com.punhanaghayev.bimmerpro.ui.theme.StatusRed
+import kotlinx.coroutines.launch
 
 enum class BimmerTab(val icon: ImageVector) {
     GARAGE(Icons.Default.DirectionsCar),
@@ -181,6 +182,8 @@ private enum class OverlayRoute {
     WORKSHOP_BRANDING,
     PERFORMANCE_DYNO,
     M_COCKPIT_HUD,
+    TRANSMISSION,
+    BATTERY_ENERGY,
     UPDATES_RELEASES,
     DEVELOPER_INFO
 }
@@ -295,7 +298,9 @@ fun MainNavigation(
         viewModel.scanHardware()
     }
 
+    val snackbarScope = androidx.compose.runtime.rememberCoroutineScope()
     LaunchedEffect(Unit) {
+        var snackbarDismissJob: kotlinx.coroutines.Job? = null
         viewModel.uiEvents.collect { event ->
             when (event) {
                 is UiEvent.Snackbar -> {
@@ -303,8 +308,21 @@ fun MainNavigation(
                         event.message,
                         viewModel.appLanguage.value
                     )
+                    snackbarDismissJob?.cancel()
                     snackbarHostState.currentSnackbarData?.dismiss()
-                    snackbarHostState.showSnackbar(localizedMsg)
+                    val durMs = context.getSharedPreferences("bimmer_pro_settings", android.content.Context.MODE_PRIVATE)
+                        .getInt("banner_duration_sec", 5).coerceIn(2, 15) * 1000L
+                    snackbarDismissJob = snackbarScope.launch {
+                        val showJob = snackbarScope.launch {
+                            snackbarHostState.showSnackbar(
+                                message = localizedMsg,
+                                duration = androidx.compose.material3.SnackbarDuration.Indefinite
+                            )
+                        }
+                        kotlinx.coroutines.delay(durMs)
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                        showJob.cancel()
+                    }
                 }
                 is UiEvent.ShareFile -> {
                     runCatching {
@@ -853,6 +871,42 @@ fun MainNavigation(
                                                     activeOverlay = OverlayRoute.M_COCKPIT_HUD
                                                 }
                                             )
+                                            DropdownMenuItem(
+                                                leadingIcon = { Icon(Icons.Default.Build, contentDescription = null, tint = theme.primaryBright) },
+                                                text = {
+                                                    Text(
+                                                        when (strings.language) {
+                                                            AppLanguage.TR -> "Şanzıman & Aktarma (ZF8/xDrive)"
+                                                            AppLanguage.AZ -> "Sürətlər Qutusu (ZF8/xDrive)"
+                                                            AppLanguage.DE -> "Getriebe & Antrieb (ZF8/xDrive)"
+                                                            AppLanguage.RU -> "КПП и Трансмиссия (ZF8/xDrive)"
+                                                            AppLanguage.EN -> "Transmission (ZF8 / xDrive)"
+                                                        }
+                                                    )
+                                                },
+                                                onClick = {
+                                                    topMenuExpanded = false
+                                                    activeOverlay = OverlayRoute.TRANSMISSION
+                                                }
+                                            )
+                                            DropdownMenuItem(
+                                                leadingIcon = { Icon(Icons.Default.Tune, contentDescription = null, tint = StatusGreen) },
+                                                text = {
+                                                    Text(
+                                                        when (strings.language) {
+                                                            AppLanguage.TR -> "Akü, IBS & Yüksek Voltaj (HV)"
+                                                            AppLanguage.AZ -> "Akkumulyator, IBS & HV"
+                                                            AppLanguage.DE -> "Batterie, IBS & Hochvolt (HV)"
+                                                            AppLanguage.RU -> "АКБ, IBS и HV Батарея"
+                                                            AppLanguage.EN -> "Battery, IBS & HV Energy"
+                                                        }
+                                                    )
+                                                },
+                                                onClick = {
+                                                    topMenuExpanded = false
+                                                    activeOverlay = OverlayRoute.BATTERY_ENERGY
+                                                }
+                                            )
                                         }
                                         if (isConnected || protocolLogs.isNotEmpty()) {
                                             DropdownMenuItem(
@@ -1039,6 +1093,36 @@ fun MainNavigation(
 
                         OverlayRoute.M_COCKPIT_HUD -> com.punhanaghayev.bimmerpro.ui.screens.MCockpitHudScreen(
                             session = session,
+                            onBack = { activeOverlay = null }
+                        )
+
+                        OverlayRoute.TRANSMISSION -> com.punhanaghayev.bimmerpro.ui.screens.TransmissionScreen(
+                            session = session,
+                            onToggleXdriveDyno = viewModel::setXdriveDynoMode,
+                            onResetVtgOil = {
+                                session.serviceRoutines.firstOrNull {
+                                    it.type == com.punhanaghayev.bimmerpro.core.bmw.ServiceRoutineType.VTG_TRANSFER_CASE_RESET
+                                }?.let { viewModel.executeServiceRoutine(it) }
+                            },
+                            onResetZf8Adaptation = {
+                                viewModel.sendManualUdsCommand(0x18, "31010F0A") {}
+                            },
+                            onRefreshLaunchCounter = viewModel::refreshZf8LaunchCounter,
+                            onBack = { activeOverlay = null }
+                        )
+
+                        OverlayRoute.BATTERY_ENERGY -> com.punhanaghayev.bimmerpro.ui.screens.BatteryEnergyScreen(
+                            session = session,
+                            onRegisterBattery = { _, _ ->
+                                session.serviceRoutines.firstOrNull {
+                                    it.type == com.punhanaghayev.bimmerpro.core.bmw.ServiceRoutineType.BATTERY_REGISTRATION
+                                }?.let { viewModel.executeServiceRoutine(it) }
+                            },
+                            onRunHvContactorCheck = {
+                                session.serviceRoutines.firstOrNull {
+                                    it.type == com.punhanaghayev.bimmerpro.core.bmw.ServiceRoutineType.HV_BATTERY_CONTACTOR_CHECK
+                                }?.let { viewModel.executeServiceRoutine(it) }
+                            },
                             onBack = { activeOverlay = null }
                         )
 

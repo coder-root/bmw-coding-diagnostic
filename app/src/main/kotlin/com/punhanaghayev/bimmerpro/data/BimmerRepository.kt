@@ -1912,10 +1912,13 @@ class BimmerRepository(
         }
     }
 
+    private val unsupportedLivePidMisses = mutableMapOf<String, Int>()
+
     suspend fun stepLiveTelemetry() {
         val current = _session.value.liveChannels
         if (current.isEmpty()) return
         telemetryTick++
+        if (telemetryTick <= 1L) unsupportedLivePidMisses.clear()
 
         val sim = activeTransport as? SimulatorTransportAdapter
         if (sim == null) {
@@ -1935,7 +1938,7 @@ class BimmerRepository(
                 val coreIds = setOf("rpm", "speed", "boost", "coolant", "load", "throttle", "iat", "batt")
                 val candidateDefs = activeDefs
                 val coreDefs = candidateDefs.filter { it.id in coreIds }
-                val extraDefs = candidateDefs.filterNot { it.id in coreIds }
+                val extraDefs = candidateDefs.filterNot { it.id in coreIds || (unsupportedLivePidMisses[it.id] ?: 0) >= 3 }
                 val extraBatchSize = 2
                 val extraBatch = if (extraDefs.isEmpty()) {
                     emptyList()
@@ -1984,6 +1987,9 @@ class BimmerRepository(
                         }
                         if (parsed != null) {
                             polledValues[def.id] = parsed
+                            unsupportedLivePidMisses[def.id] = 0
+                        } else if (def.id !in coreIds) {
+                            unsupportedLivePidMisses[def.id] = (unsupportedLivePidMisses[def.id] ?: 0) + 1
                         }
                     }
                 } finally {

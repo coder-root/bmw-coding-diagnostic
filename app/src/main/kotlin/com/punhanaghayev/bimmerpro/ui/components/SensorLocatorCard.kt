@@ -372,6 +372,31 @@ fun SensorLocatorCard(
                                 drawPath(engPath, Color(0xFF10B981).copy(alpha = 0.22f))
                                 drawPath(engPath, Color(0xFF34D399).copy(alpha = 0.78f), style = Stroke(1.6f))
 
+                                // BMW Angel-Eye Headlights (Front) & L-Shape Taillights (Rear) + Side Mirrors
+                                val hlLeft = project3D(0.32f, 0.05f, 0.16f, w, h)
+                                val hlRight = project3D(0.68f, 0.05f, 0.16f, w, h)
+                                drawCircle(Color(0xFFBAE6FD), radius = 4.5f, center = hlLeft)
+                                drawCircle(Color(0xFFBAE6FD), radius = 4.5f, center = hlRight)
+                                val tlLeft = project3D(0.32f, 0.94f, 0.23f, w, h)
+                                val tlRight = project3D(0.68f, 0.94f, 0.23f, w, h)
+                                drawCircle(Color(0xFFEF4444), radius = 4.5f, center = tlLeft)
+                                drawCircle(Color(0xFFEF4444), radius = 4.5f, center = tlRight)
+                                // Side Mirrors
+                                drawCircle(Color(0xFF38BDF8), radius = 3.5f, center = project3D(0.18f, 0.34f, 0.32f, w, h))
+                                drawCircle(Color(0xFF38BDF8), radius = 3.5f, center = project3D(0.82f, 0.34f, 0.32f, w, h))
+
+                                // Front Direction Arrow on 3D Floor
+                                val arrowTip = project3D(0.50f, -0.02f, 0.02f, w, h)
+                                val arrowBaseL = project3D(0.44f, 0.02f, 0.02f, w, h)
+                                val arrowBaseR = project3D(0.56f, 0.02f, 0.02f, w, h)
+                                val arrowPath = Path().apply {
+                                    moveTo(arrowTip.x, arrowTip.y)
+                                    lineTo(arrowBaseL.x, arrowBaseL.y)
+                                    lineTo(arrowBaseR.x, arrowBaseR.y)
+                                    close()
+                                }
+                                drawPath(arrowPath, Color(0xFF34D399).copy(alpha = 0.85f))
+
                                 // Leader lines & exact anchor dots on chassis
                                 badgeLayout.forEach { (_, s, pts) ->
                                     val isSel = selectedSensor?.id == s.id
@@ -462,7 +487,47 @@ fun SensorLocatorCard(
                                 }
                             }
 
-                            // Bottom floating selected sensor tooltip
+                            // 3D Projected FRONT / REAR Orientation Badges
+                            val frontPt = project3D(0.50f, 0.01f, 0.04f, boxW.value, boxH.value)
+                            val rearPt = project3D(0.50f, 0.99f, 0.04f, boxW.value, boxH.value)
+                            val frontLabel = when (lang) {
+                                AppLanguage.TR -> "ÖN ▲"
+                                AppLanguage.AZ -> "ÖN ▲"
+                                AppLanguage.DE -> "VORNE ▲"
+                                AppLanguage.RU -> "ПЕРЕД ▲"
+                                AppLanguage.EN -> "FRONT ▲"
+                            }
+                            val rearLabel = when (lang) {
+                                AppLanguage.TR -> "ARKA ▼"
+                                AppLanguage.AZ -> "ARXA ▼"
+                                AppLanguage.DE -> "HINTEN ▼"
+                                AppLanguage.RU -> "ЗАД ▼"
+                                AppLanguage.EN -> "REAR ▼"
+                            }
+                            Text(
+                                text = frontLabel,
+                                color = Color(0xFF34D399),
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                modifier = Modifier
+                                    .offset(x = (frontPt.x - 24f).coerceIn(6f, boxW.value - 54f).dp, y = (frontPt.y - 10f).coerceIn(32f, boxH.value - 64f).dp)
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(Color(0xBB050A14))
+                                    .padding(horizontal = 5.dp, vertical = 2.dp)
+                            )
+                            Text(
+                                text = rearLabel,
+                                color = Color(0xFFF87171),
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                modifier = Modifier
+                                    .offset(x = (rearPt.x - 24f).coerceIn(6f, boxW.value - 54f).dp, y = (rearPt.y - 10f).coerceIn(32f, boxH.value - 64f).dp)
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(Color(0xBB050A14))
+                                    .padding(horizontal = 5.dp, vertical = 2.dp)
+                            )
+
+                            // Bottom floating selected sensor tooltip (2-line wrapped so long sensor names never truncate)
                             selectedSensor?.let { sel ->
                                 val selIdx = sensors.indexOfFirst { it.id == sel.id } + 1
                                 Text(
@@ -470,15 +535,18 @@ fun SensorLocatorCard(
                                     color = Color.White,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
+                                    lineHeight = 13.sp,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                     modifier = Modifier
                                         .align(Alignment.BottomCenter)
-                                        .padding(8.dp)
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 8.dp, vertical = 6.dp)
                                         .clip(RoundedCornerShape(8.dp))
                                         .background(Color(0xDD0A1220))
                                         .border(1.dp, StatusAmber.copy(alpha = 0.7f), RoundedCornerShape(8.dp))
-                                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                                        .padding(horizontal = 10.dp, vertical = 5.dp)
                                 )
                             }
                         }

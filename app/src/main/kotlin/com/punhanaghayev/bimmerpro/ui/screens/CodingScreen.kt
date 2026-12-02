@@ -666,16 +666,15 @@ fun CodingScreen(
             profile.chassis.name.contains("F70", ignoreCase = true) ||
             profile.chassis.name.contains("F74", ignoreCase = true)
 
-        val showInfoBanners = remember {
-            ctx.getSharedPreferences("bimmer_pro_settings", android.content.Context.MODE_PRIVATE)
-                .getBoolean("show_info_banners", true)
-        }
+        val prefs = remember { ctx.getSharedPreferences("bimmer_pro_settings", android.content.Context.MODE_PRIVATE) }
+        val showInfoBanners = remember { prefs.getBoolean("show_info_banners", true) }
+        val bannerDurationMs = remember { prefs.getInt("banner_duration_sec", 5).coerceIn(2, 15) * 1000L }
         var showSecureBanner by remember(profile.vin, isSecureCodingVehicle, showInfoBanners) {
             mutableStateOf(isSecureCodingVehicle && showInfoBanners)
         }
-        LaunchedEffect(profile.vin, isSecureCodingVehicle, showInfoBanners) {
+        LaunchedEffect(profile.vin, isSecureCodingVehicle, showInfoBanners, bannerDurationMs) {
             if (isSecureCodingVehicle && showInfoBanners) {
-                kotlinx.coroutines.delay(5000L)
+                kotlinx.coroutines.delay(bannerDurationMs)
                 showSecureBanner = false
             }
         }
@@ -871,6 +870,103 @@ fun CodingScreen(
                     val showModuleList = selectedEasyModule == null && easySearchQuery.isBlank() && selectedCategory == null
                     if (showModuleList) {
                         val easyModules = session.presets.groupBy { it.targetEcu }
+                        item {
+                            val battV = session.liveChannels.firstOrNull { it.id == "batt" && it.hasReading }?.currentValue
+                                ?: profile.batteryVoltage
+                            val rpmNow = session.liveChannels.firstOrNull { it.id == "rpm" && it.hasReading }?.currentValue ?: 0.0
+                            val voltOk = battV >= 12.5
+                            val engineOffOk = rpmNow < 100.0
+                            val backupOk = session.backups.isNotEmpty()
+                            var showChecklist by remember { mutableStateOf(false) }
+                            var showRetrofitGuide by remember { mutableStateOf(false) }
+                            var selectedRetrofitIdx by remember { mutableStateOf(0) }
+
+                            Card(
+                                colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+                                border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().clickable { showChecklist = !showChecklist },
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = when (strings.language) {
+                                                AppLanguage.TR -> "Ön-Kodlama Güvenlik & Retrofit Rehberi"
+                                                AppLanguage.AZ -> "Kodlama Öncəsi Təhlükəsizlik & Retrofit"
+                                                AppLanguage.DE -> "Pre-Coding Sicherheits- & Retrofit-Guide"
+                                                AppLanguage.RU -> "Чеклист безопасности и дооснащения"
+                                                AppLanguage.EN -> "Pre-Coding Safety & Retrofit Guide"
+                                            },
+                                            color = theme.primaryBright,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 12.sp
+                                        )
+                                        Text(
+                                            text = if (voltOk && engineOffOk) "READY ✓" else "CHECK ⚠",
+                                            color = if (voltOk && engineOffOk) StatusGreen else StatusAmber,
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.ExtraBold
+                                        )
+                                    }
+                                    if (showChecklist) {
+                                        Text(
+                                            text = "• Voltage ≥ 12.5V: %.2f V (%s)".format(battV, if (voltOk) "OK" else "LOW — Charger Recommended"),
+                                            color = if (voltOk) StatusGreen else StatusAmber,
+                                            fontSize = 11.sp
+                                        )
+                                        Text(
+                                            text = "• Engine Off / KL15 Ignition On: ${if (engineOffOk) "OK (0 rpm)" else "STOP ENGINE"}",
+                                            color = if (engineOffOk) StatusGreen else StatusAmber,
+                                            fontSize = 11.sp
+                                        )
+                                        Text(
+                                            text = "• Auto-NCD Backup Lock: ${if (backupOk) "LOCKED (${session.backups.size} snapshots)" else "AUTO-ON BEFORE WRITE"}",
+                                            color = StatusGreen,
+                                            fontSize = 11.sp
+                                        )
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth().clickable { showRetrofitGuide = !showRetrofitGuide },
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Text("Retrofit Guide (CarPlay / 2TB / 6WB / Iconic Glow)", color = theme.primaryBright, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                            Text(if (showRetrofitGuide) "▲" else "▼", color = theme.primaryBright, fontSize = 11.sp)
+                                        }
+                                        if (showRetrofitGuide) {
+                                            val retrofits = listOf(
+                                                Triple("CarPlay Fullscreen", "HU_NBT2 (ID5/6) or HU_MGU", "VO 6CP + FSC 0x0143 / 0x0176 • KAFAS not required"),
+                                                Triple("2TB Sport Auto + LC", "EGS ZF8HP + DSC/ICM", "VO 2TB + FDL SPORTSCHALTER = aktiv • No FSC needed"),
+                                                Triple("6WB / MGU Cluster", "KOMBI + HU_NBT/MGU + MOST", "VO 6WB + VIN/KM virginize if used unit • ENET recommended"),
+                                                Triple("G-Series Iconic Glow", "BDC3 + FLM2 Headlights", "VO 3DN + BDC3 3070 ICONIC_GLOW • Secure Coding 2.0 on LCI")
+                                            )
+                                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                retrofits.forEachIndexed { idx, (name, _, _) ->
+                                                    val sel = selectedRetrofitIdx == idx
+                                                    Text(
+                                                        text = name.substringBefore(" "),
+                                                        color = if (sel) theme.primaryBright else theme.textSecondary,
+                                                        fontSize = 10.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        modifier = Modifier
+                                                            .weight(1f)
+                                                            .clip(RoundedCornerShape(6.dp))
+                                                            .background(if (sel) theme.primary.copy(alpha = 0.18f) else theme.cardElevated)
+                                                            .clickable { selectedRetrofitIdx = idx }
+                                                            .padding(vertical = 5.dp),
+                                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                                    )
+                                                }
+                                            }
+                                            val (_, hw, req) = retrofits[selectedRetrofitIdx]
+                                            Text("HW: $hw", color = theme.textPrimary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                                            Text("Req: $req", color = theme.textSecondary, fontSize = 10.sp)
+                                        }
+                                    }
+                                }
+                            }
+                        }
                         item {
                             // Pro Coding Studios Quick-Launch 2x2 Template Grid
                             Column(

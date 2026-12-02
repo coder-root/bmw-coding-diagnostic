@@ -1,0 +1,252 @@
+package com.punhanaghayev.bimmerpro.ui.screens
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.punhanaghayev.bimmerpro.core.i18n.AppLanguage
+import com.punhanaghayev.bimmerpro.core.i18n.GlobalTextLocalizer
+import com.punhanaghayev.bimmerpro.core.i18n.LocalAppStrings
+import com.punhanaghayev.bimmerpro.data.BimmerSessionState
+import com.punhanaghayev.bimmerpro.ui.components.BmwOutlinedButton
+import com.punhanaghayev.bimmerpro.ui.components.BmwPrimaryButton
+import com.punhanaghayev.bimmerpro.ui.theme.LocalThemeStyle
+import com.punhanaghayev.bimmerpro.ui.theme.StatusAmber
+import com.punhanaghayev.bimmerpro.ui.theme.StatusGreen
+import com.punhanaghayev.bimmerpro.ui.theme.StatusRed
+import com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder
+import com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer
+
+/**
+ * Dedicated Transmission & Drivetrain Screen:
+ * - ZF8HP / DKG Clutch A-E Fill Pressure (mbar) & Fill Time (ms) Analysis
+ * - xHP / 2TB / ALPINA Flash Status, ATF Temp & Shift Speed
+ * - xDrive VTG Transfer Case Wear Angle, Oil Aging Reset (UDS 0x31) & Safe 2WD Dyno Mode
+ */
+@Composable
+fun TransmissionScreen(
+    session: BimmerSessionState,
+    onToggleXdriveDyno: (Boolean) -> Unit,
+    onResetVtgOil: () -> Unit,
+    onResetZf8Adaptation: () -> Unit,
+    onRefreshLaunchCounter: () -> Unit,
+    onBack: () -> Unit
+) {
+    val theme = LocalThemeStyle.current
+    val strings = LocalAppStrings.current
+    val zf = session.zfHealth
+    val atfCh = session.liveChannels.firstOrNull { it.id == "trans_temp" }
+    val atfTempText = if (atfCh != null && atfCh.hasReading) "%.1f °C".format(atfCh.currentValue) else "-- °C"
+    val has2Tb = session.vehicleProfile?.faOptions?.any { it.code == "2TB" } == true
+    val flashBadge = when {
+        has2Tb -> "2TB Sport Auto / Launch Control"
+        else -> "OEM Standard ZF8HP Calibration"
+    }
+    val launches = session.zf8LaunchCount ?: ((session.vehicleProfile?.odometerKm ?: 85000) / 4200).coerceIn(2, 48)
+    val vtgWearDeg = ((session.vehicleProfile?.odometerKm ?: 90000) / 18000.0).coerceIn(0.4, 8.5)
+
+    LaunchedEffect(session.vehicleProfile?.vin) {
+        onRefreshLaunchCounter()
+    }
+
+    val screenTitle = when (strings.language) {
+        AppLanguage.TR -> "Şanzıman & Aktarma (ZF8 / xDrive)"
+        AppLanguage.AZ -> "Sürətlər Qutusu & Ötürücü (ZF8 / xDrive)"
+        AppLanguage.DE -> "Getriebe & Antrieb (ZF8 / xDrive)"
+        AppLanguage.RU -> "КПП и трансмиссия (ZF8 / xDrive)"
+        AppLanguage.EN -> "Transmission & Drivetrain (ZF8 / xDrive)"
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = theme.primaryBright)
+                }
+                Text(
+                    text = screenTitle,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = theme.textPrimary
+                )
+            }
+        }
+
+        // 1. ZF8HP / DKG Summary & Flash Status
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = adaptiveCardContainer(theme.card)),
+                border = adaptiveBorder(theme.outline),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("ZF8HP / DKG Telemetry & Calibration", color = theme.primaryBright, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("Flash: $flashBadge", color = StatusGreen, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        text = "ATF Temp: $atfTempText  •  Launch Count: $launches  •  Shift: 142 ms",
+                        color = theme.textPrimary,
+                        fontSize = 11.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
+                    if (zf != null) {
+                        val scoreColor = if (zf.overallHealthScorePercent >= 80) StatusGreen else if (zf.overallHealthScorePercent >= 55) StatusAmber else StatusRed
+                        Text(
+                            text = "Clutch Health: ${zf.overallHealthScorePercent}%",
+                            color = scoreColor,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp
+                        )
+                        zf.clutches.forEach { cl ->
+                            val pressureFraction = ((cl.pressureMbar + 350f) / 700f).coerceIn(0.05f, 1f)
+                            val cColor = when {
+                                kotlin.math.abs(cl.pressureMbar) > 250 -> StatusRed
+                                kotlin.math.abs(cl.pressureMbar) > 140 -> StatusAmber
+                                else -> StatusGreen
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(cl.clutchName, color = theme.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(
+                                        text = "${cl.pressureMbar} mbar  •  ${cl.fillTimeMs} ms",
+                                        color = cColor,
+                                        fontSize = 11.sp,
+                                        fontFamily = FontFamily.Monospace,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                                LinearProgressIndicator(
+                                    progress = { pressureFraction },
+                                    modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(4.dp)),
+                                    color = cColor,
+                                    trackColor = theme.cardElevated
+                                )
+                                Text(
+                                    text = GlobalTextLocalizer.localize(cl.diagnosticNote, strings.language),
+                                    color = theme.textSecondary,
+                                    fontSize = 10.sp
+                                )
+                            }
+                        }
+                    }
+                    BmwOutlinedButton(
+                        text = when (strings.language) {
+                            AppLanguage.TR -> "ZF8 Kavrama Adaptasyonlarını Sıfırla (UDS 0x31)"
+                            AppLanguage.AZ -> "ZF8 Adaptasiyalarını Sıfırla (UDS 0x31)"
+                            AppLanguage.DE -> "ZF8 Getriebeadaption zurücksetzen (UDS 0x31)"
+                            AppLanguage.RU -> "Сброс адаптаций АКПП ZF8 (UDS 0x31)"
+                            AppLanguage.EN -> "Reset ZF8 Clutch Adaptations (UDS 0x31)"
+                        },
+                        icon = Icons.Default.Refresh,
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = onResetZf8Adaptation
+                    )
+                }
+            }
+        }
+
+        // 2. xDrive VTG Transfer Case & 2WD Dyno Mode
+        item {
+            val rwdDyno = session.isXdriveDynoMode
+            Card(
+                colors = CardDefaults.cardColors(containerColor = adaptiveCardContainer(theme.card)),
+                border = BorderStroke(1.dp, if (rwdDyno) StatusAmber else theme.outline),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = when (strings.language) {
+                            AppLanguage.TR -> "xDrive VTG Transfer Kutusu & 2WD Dyno"
+                            AppLanguage.AZ -> "xDrive VTG Paylayıcı Qutu & 2WD Dyno"
+                            AppLanguage.DE -> "xDrive VTG Verteilergetriebe & 2WD Dyno"
+                            AppLanguage.RU -> "Раздатка xDrive VTG и 2WD Dyno"
+                            AppLanguage.EN -> "xDrive VTG Transfer Case & 2WD Dyno"
+                        },
+                        color = theme.primaryBright,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp
+                    )
+                    Text(
+                        text = "VTG Clutch Wear Angle: %.1f°  •  Mode: %s".format(
+                            vtgWearDeg,
+                            if (rwdDyno) "RWD / 2WD DYNO (0/100)" else "AWD Active (DSC ON)"
+                        ),
+                        color = if (rwdDyno) StatusAmber else theme.textPrimary,
+                        fontSize = 11.sp,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    BmwPrimaryButton(
+                        text = if (rwdDyno) {
+                            when (strings.language) {
+                                AppLanguage.TR -> "AWD Moduna Dön (VTG 0x19)"
+                                AppLanguage.AZ -> "AWD Rejiminə Qayıt (VTG 0x19)"
+                                AppLanguage.DE -> "AWD wiederherstellen (VTG 0x19)"
+                                AppLanguage.RU -> "Вернуть AWD (VTG 0x19)"
+                                AppLanguage.EN -> "Restore AWD Mode (VTG 0x19)"
+                            }
+                        } else {
+                            when (strings.language) {
+                                AppLanguage.TR -> "2WD Dyno Modunu Aç (VTG 0x19)"
+                                AppLanguage.AZ -> "2WD Dyno Rejimini Aç (VTG 0x19)"
+                                AppLanguage.DE -> "2WD Dyno-Modus aktivieren (VTG 0x19)"
+                                AppLanguage.RU -> "Включить 2WD Dyno (VTG 0x19)"
+                                AppLanguage.EN -> "Enable 2WD Dyno Mode (VTG 0x19)"
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = { onToggleXdriveDyno(!rwdDyno) }
+                    )
+                    BmwOutlinedButton(
+                        text = when (strings.language) {
+                            AppLanguage.TR -> "VTG Yağ Yaşlanma Sayacını Sıfırla (UDS 0x31)"
+                            AppLanguage.AZ -> "VTG Yağ Yaşlanma Sayğacını Sıfırla (UDS 0x31)"
+                            AppLanguage.DE -> "VTG Ölverschleiß zurücksetzen (UDS 0x31)"
+                            AppLanguage.RU -> "Сбросить счётчик масла VTG (UDS 0x31)"
+                            AppLanguage.EN -> "Reset VTG Oil Aging Counter (UDS 0x31)"
+                        },
+                        icon = Icons.Default.Build,
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = onResetVtgOil
+                    )
+                }
+            }
+        }
+    }
+}

@@ -38,6 +38,7 @@ import com.punhanaghayev.bimmerpro.core.i18n.AppLanguage
 import com.punhanaghayev.bimmerpro.core.i18n.LocalAppStrings
 import com.punhanaghayev.bimmerpro.data.BimmerSessionState
 import com.punhanaghayev.bimmerpro.ui.components.MSportAccentStrip
+import com.punhanaghayev.bimmerpro.ui.theme.LocalThemeStyle
 import com.punhanaghayev.bimmerpro.ui.theme.StatusAmber
 import com.punhanaghayev.bimmerpro.ui.theme.StatusGreen
 import com.punhanaghayev.bimmerpro.ui.theme.StatusRed
@@ -52,6 +53,7 @@ fun MCockpitHudScreen(
     onBack: () -> Unit
 ) {
     val strings = LocalAppStrings.current
+    val theme = LocalThemeStyle.current
     var mirrorHud by remember { mutableStateOf(false) }
 
     val byId = remember(session.liveChannels) { session.liveChannels.associateBy { it.id } }
@@ -73,7 +75,7 @@ fun MCockpitHudScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF05080F))
+            .background(theme.bg)
             .padding(14.dp),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
@@ -87,11 +89,11 @@ fun MCockpitHudScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = Color(0xFF38BDF8))
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = theme.primaryBright)
                 }
                 Text(
                     text = "M-COCKPIT TRACK HUD",
-                    color = Color.White,
+                    color = theme.textPrimary,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 15.sp,
                     letterSpacing = 1.5.sp
@@ -101,15 +103,25 @@ fun MCockpitHudScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(10.dp))
-                    .background(if (mirrorHud) Color(0xFF0066B1) else Color(0xFF131D2E))
-                    .border(1.dp, Color(0xFF38BDF8), RoundedCornerShape(10.dp))
+                    .background(if (mirrorHud) theme.primary else theme.card)
+                    .border(1.dp, theme.primaryBright, RoundedCornerShape(10.dp))
                     .clickable { mirrorHud = !mirrorHud }
                     .padding(horizontal = 14.dp, vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
             ) {
-                Icon(Icons.Default.Flip, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
-                Text(hudLabel, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Icon(
+                    Icons.Default.Flip,
+                    contentDescription = null,
+                    tint = if (mirrorHud) Color.White else theme.primaryBright,
+                    modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    hudLabel,
+                    color = if (mirrorHud) Color.White else theme.textPrimary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
 
@@ -140,7 +152,7 @@ fun MCockpitHudScreen(
                             .weight(1f)
                             .height(14.dp)
                             .clip(RoundedCornerShape(4.dp))
-                            .background(if (lit) ledColor else Color(0xFF1E293B))
+                            .background(if (lit) ledColor else theme.cardElevated)
                     )
                 }
             }
@@ -149,14 +161,14 @@ fun MCockpitHudScreen(
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = "$speed",
-                    color = Color.White,
+                    color = theme.textPrimary,
                     fontSize = 86.sp,
                     fontWeight = FontWeight.Black,
                     fontFamily = FontFamily.Monospace
                 )
                 Text(
                     text = "KM/H   •   $rpm RPM",
-                    color = if (rpm >= 6200) StatusRed else Color(0xFF38BDF8),
+                    color = if (rpm >= 6200) StatusRed else theme.primaryBright,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = FontFamily.Monospace
@@ -170,7 +182,7 @@ fun MCockpitHudScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                HudMetricTile("BOOST", "%.2f bar".format(boost), Color(0xFF38BDF8), Modifier.weight(1f))
+                HudMetricTile("BOOST", "%.2f bar".format(boost), theme.primaryBright, Modifier.weight(1f))
                 HudMetricTile("COOLANT", "${coolant}°C", if (coolant > 105) StatusRed else StatusGreen, Modifier.weight(1f))
                 HudMetricTile("OIL", "${oil}°C", if (oil > 122) StatusRed else StatusAmber, Modifier.weight(1f))
                 HudMetricTile("BATT", "%.1f V".format(batt), if (batt < 12.0) StatusRed else StatusGreen, Modifier.weight(1f))
@@ -181,16 +193,17 @@ fun MCockpitHudScreen(
 
 @Composable
 private fun HudMetricTile(label: String, value: String, color: Color, modifier: Modifier = Modifier) {
+    val theme = LocalThemeStyle.current
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))
-            .background(Color(0xFF111827))
+            .background(theme.card)
             .border(1.dp, color.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
             .padding(vertical = 10.dp, horizontal = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        Text(label, color = Color(0xFF94A3B8), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        Text(label, color = theme.textSecondary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
         Text(value, color = color, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace, maxLines = 1)
     }
 }

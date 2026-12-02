@@ -387,6 +387,7 @@ fun DeveloperScreen(
             val ctx = androidx.compose.ui.platform.LocalContext.current
             val prefs = remember { ctx.getSharedPreferences("bimmer_pro_settings", android.content.Context.MODE_PRIVATE) }
             var showInfoBanners by remember { mutableStateOf(prefs.getBoolean("show_info_banners", true)) }
+            var bannerDurationSec by remember { mutableStateOf(prefs.getInt("banner_duration_sec", 5).coerceIn(2, 15)) }
 
             val iconPackTitle = when (strings.language) {
                 AppLanguage.EN -> "Icon Pack Style"
@@ -491,6 +492,28 @@ fun DeveloperScreen(
                                 checkedThumbColor = Color.White,
                                 checkedTrackColor = theme.primaryBright
                             )
+                        )
+                    }
+
+                    val durLabel = when (strings.language) {
+                        AppLanguage.EN -> "Notification & Banner Duration: ${bannerDurationSec}s"
+                        AppLanguage.DE -> "Benachrichtigungsdauer: ${bannerDurationSec}s"
+                        AppLanguage.AZ -> "Bildiriş Müddəti: ${bannerDurationSec} san"
+                        AppLanguage.RU -> "Длительность уведомлений: ${bannerDurationSec}с"
+                        AppLanguage.TR -> "Bildirim Görünme Süresi: ${bannerDurationSec} sn"
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(durLabel, color = theme.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        androidx.compose.material3.Slider(
+                            value = bannerDurationSec.toFloat(),
+                            onValueChange = { v ->
+                                val sec = v.toInt().coerceIn(2, 15)
+                                bannerDurationSec = sec
+                                prefs.edit().putInt("banner_duration_sec", sec).apply()
+                            },
+                            valueRange = 2f..15f,
+                            steps = 12,
+                            modifier = Modifier.fillMaxWidth().height(28.dp)
                         )
                     }
 
