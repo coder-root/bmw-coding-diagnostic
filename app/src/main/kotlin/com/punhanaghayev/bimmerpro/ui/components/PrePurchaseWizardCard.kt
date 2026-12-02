@@ -194,15 +194,7 @@ fun PrePurchaseWizardCard(
         ) {
             Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Default.VerifiedUser, contentDescription = null, tint = if (completedStep == 5) verdictColor else theme.primaryBright, modifier = Modifier.size(18.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(title, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    Text(
-                        text = if (completedStep == 5) "$buyersScore/100 • $verdictLabel" else verdictLabel,
-                        color = verdictColor,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
+                Text(title, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
             }
             Spacer(Modifier.width(6.dp))
             Row(
@@ -225,6 +217,12 @@ fun PrePurchaseWizardCard(
 
         BmwSmoothExpandable(visible = expanded) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = if (completedStep == 5) "$buyersScore/100 • $verdictLabel" else verdictLabel,
+                    color = verdictColor,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
                 if (isRunning || completedStep > 0) {
                     LinearProgressIndicator(
                         progress = { completedStep / 5f },

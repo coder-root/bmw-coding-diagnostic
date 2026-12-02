@@ -225,10 +225,25 @@ private fun BoostMetricPill(label: String, value: String, color: Color, modifier
         modifier = modifier
             .clip(RoundedCornerShape(8.dp))
             .background(theme.surface)
-            .padding(horizontal = 6.dp, vertical = 5.dp),
+            .padding(horizontal = 4.dp, vertical = 5.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(label, color = theme.textSecondary, fontSize = 9.sp)
-        Text(value, color = color, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+        Text(
+            text = label,
+            color = theme.textSecondary,
+            fontSize = 9.sp,
+            maxLines = 1,
+            softWrap = false
+        )
+        Text(
+            text = value,
+            color = color,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = FontFamily.Monospace,
+            letterSpacing = (-0.3).sp,
+            maxLines = 1,
+            softWrap = false
+        )
     }
 }

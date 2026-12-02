@@ -689,22 +689,6 @@ fun DiagnosticsScreen(
                                 fontSize = 14.sp,
                                 modifier = Modifier.weight(1f)
                             )
-                            Spacer(Modifier.width(8.dp))
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(overallColor.copy(alpha = 0.15f))
-                                    .padding(horizontal = 8.dp, vertical = 4.dp)
-                            ) {
-                                Text(
-                                    text = "${healthReport.overallScore} / 100",
-                                    color = overallColor,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 13.sp,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                            }
                             Spacer(Modifier.width(6.dp))
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -731,6 +715,26 @@ fun DiagnosticsScreen(
                         }
                         com.punhanaghayev.bimmerpro.ui.components.BmwSmoothExpandable(visible = showOfflineHealth) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.End
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(overallColor.copy(alpha = 0.15f))
+                                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                                    ) {
+                                        Text(
+                                            text = "${healthReport.overallScore} / 100",
+                                            color = overallColor,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontSize = 13.sp,
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
+                                    }
+                                }
                                 healthReport.subsystemScores.forEach { sub ->
                                     val subColor = when {
                                         sub.scorePercent >= 85 -> StatusGreen
@@ -1053,7 +1057,6 @@ fun DiagnosticsScreen(
                                 } else {
                                     Text(strings.mileageCheckTitle, fontWeight = FontWeight.Bold, color = theme.textPrimary, fontSize = 14.sp)
                                 }
-                                Text(mv.status.localized(strings), color = badgeColor, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                             }
                         }
                         Spacer(Modifier.width(6.dp))
@@ -1082,6 +1085,7 @@ fun DiagnosticsScreen(
                     }
                     com.punhanaghayev.bimmerpro.ui.components.BmwSmoothExpandable(visible = showMileageCheck) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(mv.status.localized(strings), color = badgeColor, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                             Text(mv.localizedSummary(strings), color = theme.textSecondary, fontSize = 12.sp)
                             mv.readings.forEach { reading ->
                                 Row(
