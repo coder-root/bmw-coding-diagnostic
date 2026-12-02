@@ -110,10 +110,100 @@ object BmwDtcDictionary {
             guidance = "Vakum hatları, boost selenoidleri ve charge-pipe bağlantısını kontrol edin."
         ),
         "B7F8C3" to DtcCatalogEntry(
-            title = "RAM / TCB Acil Çağrı Anteni Yüksek Empedans",
-            detail = "Telematik anten devresinde açık devre veya yüksek direnç.",
+            title = "CID Ekranı Yanıt Vermiyor (Haberleşme / Donanım Hatası)",
+            detail = "Headunit (HU_NBT/CIC) ile Merkezi Bilgi Ekranı (CID) arasında LVDS/APIX haberleşme hatası.",
             severity = DtcSeverity.WARNING,
-            guidance = "Tavan anteni su sızdırmazlığını ve TCB yedek bataryasını kontrol edin."
+            guidance = "CID ekran güç beslemesini ve HU-CID arası LVDS video kablosunu kontrol edin."
+        ),
+        "B7F850" to DtcCatalogEntry(
+            title = "Headunit - Mikrofon 2 Bağlantısı: Hat Kopukluğu",
+            detail = "Headunit ile 2. mikrofon arasındaki ses hattında açık devre tespit edildi.",
+            severity = DtcSeverity.INFO,
+            guidance = "Tavan modülü (FZD) mikrofon soketini ve kablo tesisatını kontrol edin."
+        ),
+        "801A4C" to DtcCatalogEntry(
+            title = "SINE Alarm Sireni: Dahili Besleme Düşük Voltajı",
+            detail = "FZD / SINE alarm sireninin dahili yedek bataryası veya besleme voltajı düşük.",
+            severity = DtcSeverity.WARNING,
+            guidance = "SINE siren yedek pilini ve FZD sigorta/besleme hattını kontrol edin."
+        ),
+        "801A4A" to DtcCatalogEntry(
+            title = "İç Mekan & Eğim Sensörü Müşteri Tarafından Devre Dışı",
+            detail = "IRS ve eğim sensörü uzaktan kumanda çift kilitleme ile geçici olarak devre dışı bırakıldı.",
+            severity = DtcSeverity.INFO,
+            guidance = "Bilgilendirme kaydıdır; arıza yoksa temizlenebilir."
+        ),
+        "C90D60" to DtcCatalogEntry(
+            title = "K-LIN_6 xAUC Sensörü: Dahili Sensör Hatası",
+            detail = "Otomatik hava sirkülasyonu (AUC) kalite sensörü dahili arıza bildirdi.",
+            severity = DtcSeverity.INFO,
+            guidance = "IHKA klima AUC sensör soketini kontrol edin veya sensörü değiştirin."
+        ),
+        "9307C2" to DtcCatalogEntry(
+            title = "Start-Stop Düğmesi (SST): Hatalı / Eğik Basma",
+            detail = "CAS/FEM Start-Stop butonunda eğik basma veya kontak sıkışması algılandı.",
+            severity = DtcSeverity.INFO,
+            guidance = "Start-Stop buton mekaniğini kontrol edin."
+        ),
+        "8053A5" to DtcCatalogEntry(
+            title = "ASD Ekolayzır Kodlama Verisi Geçersiz",
+            detail = "Active Sound Design (ASD) modülünde geçersiz veya uyumsuz EQ kodlama verisi.",
+            severity = DtcSeverity.WARNING,
+            guidance = "ASD modülünü araç FA/VO donanımına göre yeniden kodlayın."
+        ),
+        "805390" to DtcCatalogEntry(
+            title = "ASD Ön Sol Hoparlör Kanalı Hatası (Açık Devre / Kısa Devre)",
+            detail = "ASD ön sol hoparlör çıkışında açık devre veya şase/artı kısa devresi.",
+            severity = DtcSeverity.INFO,
+            guidance = "ASD amfi çıkış soketini ve ön sol hoparlör hattını kontrol edin."
+        ),
+        "805391" to DtcCatalogEntry(
+            title = "ASD Ön Sağ Hoparlör Kanalı Hatası (Açık Devre / Kısa Devre)",
+            detail = "ASD ön sağ hoparlör çıkışında açık devre veya şase/artı kısa devresi.",
+            severity = DtcSeverity.INFO,
+            guidance = "ASD amfi çıkış soketini ve ön sağ hoparlör hattını kontrol edin."
+        ),
+        "805392" to DtcCatalogEntry(
+            title = "ASD Arka Sol Hoparlör Kanalı Hatası (Açık Devre / Kısa Devre)",
+            detail = "ASD arka sol hoparlör çıkışında hat kesintisi veya kısa devre.",
+            severity = DtcSeverity.INFO,
+            guidance = "ASD amfi çıkış soketini ve arka sol hoparlör hattını kontrol edin."
+        ),
+        "805393" to DtcCatalogEntry(
+            title = "ASD Arka Sağ Hoparlör Kanalı Hatası (Açık Devre / Kısa Devre)",
+            detail = "ASD arka sağ hoparlör çıkışında açık devre veya kısa devre.",
+            severity = DtcSeverity.INFO,
+            guidance = "ASD amfi çıkış soketini ve arka sağ hoparlör hattını kontrol edin."
+        ),
+        "800F92" to DtcCatalogEntry(
+            title = "FRM: Karşılama Işığı (Welcome Light) Tekrar Kilidi Aktif",
+            detail = "Aşırı akım/kısa devre koruması nedeniyle FRM karşılama ışığı çıkışını geçici kilitledi.",
+            severity = DtcSeverity.INFO,
+            guidance = "Ampul/LED tesisatını kontrol edip FRM kısa devre sayacını sıfırlayın."
+        ),
+        "800F93" to DtcCatalogEntry(
+            title = "FRM: Eve Geliş Işığı (Home Lighting) Tekrar Kilidi Aktif",
+            detail = "Koruma devresi nedeniyle Home Lighting çıkış kilidi devreye girdi.",
+            severity = DtcSeverity.INFO,
+            guidance = "Far tesisatını kontrol edip FRM kısa devre sayacını sıfırlayın."
+        ),
+        "E58D60" to DtcCatalogEntry(
+            title = "FRM K_LIN_8 Veri Yolu: Yetkisiz Başlatma Sayısı Aşıldı",
+            detail = "LIN-8 hattındaki modülde iletişim zaman aşımı / yetkisiz uyandırma algılandı.",
+            severity = DtcSeverity.INFO,
+            guidance = "LIN-8 hattı (ayna/anahtar paneli) bağlantılarını kontrol edin."
+        ),
+        "E58522" to DtcCatalogEntry(
+            title = "Sol Far Sürücü Modülü (TMS3): Durum Mesajı Zaman Aşımı",
+            detail = "Sol far TMS3 modülünden ST_LP_EX_FE_1_LH (1E0h) durum mesajı alınamıyor.",
+            severity = DtcSeverity.WARNING,
+            guidance = "Sol far TMS modülü soketinde nem/oksitlenme ve LIN haberleşmesini kontrol edin."
+        ),
+        "E58523" to DtcCatalogEntry(
+            title = "Sağ Far Sürücü Modülü (TMS3): Durum Mesajı Zaman Aşımı",
+            detail = "Sağ far TMS3 modülünden ST_LP_EX_FE_1_RH (1E0h) durum mesajı alınamıyor.",
+            severity = DtcSeverity.WARNING,
+            guidance = "Sağ far TMS modülü soketinde nem/oksitlenme ve LIN haberleşmesini kontrol edin."
         ),
         "278F00" to DtcCatalogEntry(
             title = "Alternatör Haberleşme / BSD Veri Yolu Hatası",

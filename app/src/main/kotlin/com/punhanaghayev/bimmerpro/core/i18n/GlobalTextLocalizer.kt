@@ -69,7 +69,7 @@ object GlobalTextLocalizer {
             }
         }
 
-        val physReadMatch = Regex("""^Fiziksel ECU üzerinden UDS 0x19 ile okundu \(Status=([^,]+), ([^)]+)\)\.$""").find(text)
+        val physReadMatch = Regex("""^Fiziksel ECU üzerinden UDS 0x19 ile okundu \(Status=([^,]+), (.+)\)\.$""").find(text)
         if (physReadMatch != null) {
             val status = physReadMatch.groupValues[1]
             val mem = physReadMatch.groupValues[2]

@@ -3,5 +3,6 @@
     <cache-path name="inspection_reports" path="reports/" />
     <cache-path name="ota_updates" path="updates/" />
     <cache-path name="traces" path="traces/" />
+    <cache-path name="support_bundles" path="support/" />
     <files-path name="coding_backups" path="backups/" />
 </paths>

@@ -3120,18 +3120,41 @@ class BimmerRepository(
                     }
                 }
             } else {
+                // Unlock Extended Diagnostic Session (0x10 0x03) on DME/DDE before probing DIDs
+                runCatching {
+                    udsClient.sendUds(EcuAddress.DME_DDE, byteArrayOf(0x10, 0x03), "UDS 0x10 0x03 Extended Session (DME)")
+                }
                 val missing = state.liveChannels.filter { it.history.isEmpty() }
                 missing.forEach { ch ->
-                    val candidates = BmwMotorDidProfiles.candidateFallbackDids(ch.id)
-                    for (did in candidates) {
-                        val resp = runCatching {
-                            udsClient.sendUds(EcuAddress.DME_DDE, UdsCodec.buildReadDataById(did), "UDS 0x22 Auto-Discovery ${ch.id}")
+                    var found = false
+                    // 1. Try OBD Mode 0x01 fallback PIDs first
+                    val obdPids = PhysicalUdsParser.obdMode01FallbackPidsFor(ch.id)
+                    for (pidByte in obdPids) {
+                        val obdResp = runCatching {
+                            udsClient.sendUds(EcuAddress.DME_DDE, byteArrayOf(0x01, pidByte.toByte()), "OBD 0x01 Auto-Discovery ${ch.id}")
                         }.getOrNull() as? UdsResponse.Positive
-                        val valOk = resp?.payload?.let { PhysicalUdsParser.parsePhysicalPidValue(ch.id, it, did) }
+                        val valOk = if (obdResp != null && obdResp.serviceId == 0x01) {
+                            PhysicalUdsParser.parseObdMode01Response(ch.id, obdResp.payload)
+                        } else null
                         if (valOk != null) {
-                            discovered[ch.id] = did
                             newlyFound++
+                            found = true
                             break
+                        }
+                    }
+                    // 2. Probe candidate UDS 0x22 DIDs
+                    if (!found) {
+                        val candidates = BmwMotorDidProfiles.candidateFallbackDids(ch.id)
+                        for (did in candidates) {
+                            val resp = runCatching {
+                                udsClient.sendUds(EcuAddress.DME_DDE, UdsCodec.buildReadDataById(did), "UDS 0x22 Auto-Discovery ${ch.id}")
+                            }.getOrNull() as? UdsResponse.Positive
+                            val valOk = resp?.payload?.let { PhysicalUdsParser.parsePhysicalPidValue(ch.id, it, did) }
+                            if (valOk != null) {
+                                discovered[ch.id] = did
+                                newlyFound++
+                                break
+                            }
                         }
                     }
                 }
