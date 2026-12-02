@@ -880,7 +880,9 @@ private fun ModeSelectorCard(
 ) {
     val theme = LocalThemeStyle.current
     Card(
-        modifier = modifier.clickable(onClick = onClick),
+        modifier = modifier
+            .height(54.dp)
+            .clickable(onClick = onClick),
         colors = CardDefaults.cardColors(
             containerColor = if (selected) theme.primary.copy(alpha = 0.22f) else theme.card
         ),
@@ -891,9 +893,11 @@ private fun ModeSelectorCard(
         shape = RoundedCornerShape(14.dp)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = if (subtitle != null) 12.dp else 14.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Icon(
                 imageVector = icon,

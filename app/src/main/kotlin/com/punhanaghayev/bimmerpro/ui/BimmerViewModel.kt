@@ -420,6 +420,7 @@ class BimmerViewModel(
                         workshopProfile = workshopProfile.value
                     )
                 }
+                _uiEvents.emit(UiEvent.Snackbar("✓ Download/BMW Expert PRO/${file.name}"))
                 _uiEvents.emit(UiEvent.ShareFile(file, "application/pdf", "BMW Expert PRO PDF Report"))
             }.onFailure { err ->
                 _uiEvents.emit(UiEvent.Snackbar("PDF Error: ${err.message ?: "Unknown"}"))
@@ -504,6 +505,10 @@ class BimmerViewModel(
         repository.removeSavedVehicle(vin)
     }
 
+    fun clearAllSavedVehicles() {
+        repository.clearAllSavedVehicles()
+    }
+
     fun reloadSavedVehicles() {
         repository.reloadSavedVehicles()
     }
@@ -519,6 +524,19 @@ class BimmerViewModel(
         viewModelScope.launch {
             val file = withContext(Dispatchers.IO) {
                 repository.exportBackupsJson(context.cacheDir)
+            }
+            val savedPath = withContext(Dispatchers.IO) {
+                runCatching {
+                    com.punhanaghayev.bimmerpro.core.backup.PublicExportStorage.saveTextFile(
+                        context = context,
+                        fileName = file.name,
+                        mimeType = "application/json",
+                        content = file.readText()
+                    ).getOrNull()
+                }.getOrNull()
+            }
+            if (savedPath != null) {
+                _uiEvents.emit(UiEvent.Snackbar("✓ $savedPath"))
             }
             _uiEvents.emit(UiEvent.ShareFile(file, "application/json", "Kodlama Yedeklerini JSON Paylaş"))
         }

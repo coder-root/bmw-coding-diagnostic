@@ -226,88 +226,95 @@ fun DeveloperScreen(
 
         // Compact App Theme & Dual UI Layout Style Selector
         item {
-            com.punhanaghayev.bimmerpro.ui.components.BmwSectionSurface {
-                com.punhanaghayev.bimmerpro.ui.components.BmwCompactDropdown(
-                    label = strings.themeTitle,
-                    selectedLabel = currentTheme.displayName,
-                    leadingIcon = Icons.Default.Palette,
-                    items = AppThemeStyle.entries.filter { it != AppThemeStyle.GLOBAL_OLED },
-                    itemLabel = { it.displayName },
-                    itemLeadingContent = { style ->
-                        Box(
-                            modifier = Modifier
-                                .size(14.dp)
-                                .clip(CircleShape)
-                                .background(style.primaryBright)
-                        )
-                    },
-                    onSelect = onSelectTheme
-                )
-
-                HorizontalDivider(color = theme.outline.copy(alpha = 0.35f))
-
-                val layoutSectionLabel = when (strings.language) {
-                    AppLanguage.EN, AppLanguage.DE -> "UI Layout Style"
-                    AppLanguage.AZ -> "İnterfeys Dizayn Üslubu"
-                    AppLanguage.RU -> "Стиль интерфейса"
-                    AppLanguage.TR -> "Arayüz Tasarım Stili"
-                }
-                Text(
-                    text = layoutSectionLabel,
-                    color = theme.textSecondary,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    com.punhanaghayev.bimmerpro.ui.theme.UiLayoutStyle.entries.forEach { style ->
-                        val selected = currentLayoutStyle == style
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (selected) theme.primary.copy(alpha = 0.18f) else theme.cardElevated)
-                                .border(
-                                    width = if (selected) 1.5.dp else 1.dp,
-                                    color = if (selected) theme.primaryBright else theme.outline,
-                                    shape = RoundedCornerShape(10.dp)
-                                )
-                                .clickable { onSelectLayoutStyle(style) }
-                                .padding(horizontal = 10.dp, vertical = 9.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = style.localizedTitle(strings.language),
-                                    color = if (selected) theme.primaryBright else theme.textPrimary,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                if (selected) {
-                                    Icon(
-                                        imageVector = Icons.Default.CheckCircle,
-                                        contentDescription = null,
-                                        tint = StatusGreen,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                }
-                            }
-                            Text(
-                                text = style.localizedSubtitle(strings.language),
-                                color = theme.textSecondary,
-                                fontSize = 10.sp,
-                                maxLines = 2,
-                                lineHeight = 13.sp
+            Card(
+                colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+                border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    com.punhanaghayev.bimmerpro.ui.components.BmwCompactDropdown(
+                        label = strings.themeTitle,
+                        selectedLabel = currentTheme.displayName,
+                        leadingIcon = Icons.Default.Palette,
+                        items = AppThemeStyle.entries.filter { it != AppThemeStyle.GLOBAL_OLED },
+                        itemLabel = { it.displayName },
+                        itemLeadingContent = { style ->
+                            Box(
+                                modifier = Modifier
+                                    .size(14.dp)
+                                    .clip(CircleShape)
+                                    .background(style.primaryBright)
                             )
+                        },
+                        onSelect = onSelectTheme
+                    )
+
+                    HorizontalDivider(color = theme.outline.copy(alpha = 0.35f))
+
+                    val layoutSectionLabel = when (strings.language) {
+                        AppLanguage.EN, AppLanguage.DE -> "UI Layout Style"
+                        AppLanguage.AZ -> "İnterfeys Dizayn Üslubu"
+                        AppLanguage.RU -> "Стиль интерфейса"
+                        AppLanguage.TR -> "Arayüz Tasarım Stili"
+                    }
+                    Text(
+                        text = layoutSectionLabel,
+                        color = theme.textSecondary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        com.punhanaghayev.bimmerpro.ui.theme.UiLayoutStyle.entries.forEach { style ->
+                            val selected = currentLayoutStyle == style
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (selected) theme.primary.copy(alpha = 0.18f) else theme.cardElevated)
+                                    .border(
+                                        width = if (selected) 1.5.dp else 1.dp,
+                                        color = if (selected) theme.primaryBright else theme.outline,
+                                        shape = RoundedCornerShape(10.dp)
+                                    )
+                                    .clickable { onSelectLayoutStyle(style) }
+                                    .padding(horizontal = 8.dp, vertical = 9.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = style.localizedTitle(strings.language),
+                                        color = if (selected) theme.primaryBright else theme.textPrimary,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    if (selected) {
+                                        Icon(
+                                            imageVector = Icons.Default.CheckCircle,
+                                            contentDescription = null,
+                                            tint = StatusGreen,
+                                            modifier = Modifier.size(13.dp)
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = style.localizedSubtitle(strings.language),
+                                    color = theme.textSecondary,
+                                    fontSize = 9.sp,
+                                    maxLines = 2,
+                                    lineHeight = 12.sp,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
                     }
                 }

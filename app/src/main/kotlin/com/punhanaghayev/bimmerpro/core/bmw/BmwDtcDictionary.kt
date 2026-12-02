@@ -218,15 +218,19 @@ object BmwDtcDictionary {
         return externalEntries[key] ?: entries[key]
     }
 
-    fun search(query: String): List<Pair<String, DtcCatalogEntry>> {
+    fun search(query: String, language: com.punhanaghayev.bimmerpro.core.i18n.AppLanguage = com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR): List<Pair<String, DtcCatalogEntry>> {
         val q = query.trim()
         if (q.isBlank()) return emptyList()
         val combined = entries + externalEntries
         return combined.entries
             .filter { (code, entry) ->
+                val locTitle = com.punhanaghayev.bimmerpro.core.i18n.GlobalTextLocalizer.localize(entry.title, language)
+                val locDetail = com.punhanaghayev.bimmerpro.core.i18n.GlobalTextLocalizer.localize(entry.detail, language)
                 code.contains(q, ignoreCase = true) ||
                     entry.title.contains(q, ignoreCase = true) ||
-                    entry.detail.contains(q, ignoreCase = true)
+                    entry.detail.contains(q, ignoreCase = true) ||
+                    locTitle.contains(q, ignoreCase = true) ||
+                    locDetail.contains(q, ignoreCase = true)
             }
             .map { it.key to it.value }
             .take(10)

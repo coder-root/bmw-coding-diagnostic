@@ -283,43 +283,6 @@ fun CanBusSnifferCard(
                     }
                     Spacer(Modifier.weight(1f))
                     OutlinedButton(
-                        onClick = {
-                            val csv = buildString {
-                                appendLine("CAN_ID,Bus,Hz,HexBytes,DecodedSignal")
-                                filtered.forEach { f ->
-                                    val hex = f.bytes.joinToString(" ") { "%02X".format(it) }
-                                    val sig = f.decodedSignal.replace(",", ";")
-                                    appendLine("${f.idHex},${f.bus},${f.hz},\"$hex\",\"$sig\"")
-                                }
-                            }
-                            val fileName = "CAN_Sniffer_${System.currentTimeMillis() / 1000}.csv"
-                            exportStatus = com.punhanaghayev.bimmerpro.core.backup.PublicExportStorage.saveTextFile(
-                                context = context,
-                                fileName = fileName,
-                                mimeType = "text/csv",
-                                content = csv
-                            ).fold(
-                                onSuccess = { path -> "✓ $path" },
-                                onFailure = { err -> "Error: ${err.message}" }
-                            )
-                        },
-                        border = BorderStroke(1.dp, theme.primaryBright),
-                        modifier = Modifier.height(28.dp),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
-                    ) {
-                        Text(
-                            text = when (strings.language) {
-                                AppLanguage.TR -> "Dışa Aktar"
-                                AppLanguage.AZ -> "İxrac"
-                                AppLanguage.DE -> "Export"
-                                AppLanguage.RU -> "Экспорт"
-                                AppLanguage.EN -> "Export"
-                            },
-                            fontSize = 10.sp,
-                            color = theme.primaryBright
-                        )
-                    }
-                    OutlinedButton(
                         onClick = { isPaused = !isPaused },
                         border = BorderStroke(1.dp, if (isPaused) StatusAmber else StatusGreen),
                         modifier = Modifier.height(28.dp),
@@ -332,6 +295,37 @@ fun CanBusSnifferCard(
                         )
                     }
                 }
+
+                BmwOutlinedButton(
+                    text = when (strings.language) {
+                        AppLanguage.TR -> "CAN-Bus & DBC Verilerini Dışa Aktar (CSV)"
+                        AppLanguage.AZ -> "CAN-Bus & DBC Məlumatlarını İxrac Et (CSV)"
+                        AppLanguage.DE -> "CAN-Bus & DBC Daten Exportieren (CSV)"
+                        AppLanguage.RU -> "Экспорт CAN-Bus и DBC (CSV)"
+                        AppLanguage.EN -> "Export CAN-Bus & DBC Data (CSV)"
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        val csv = buildString {
+                            appendLine("CAN_ID,Bus,Hz,HexBytes,DecodedSignal")
+                            filtered.forEach { f ->
+                                val hex = f.bytes.joinToString(" ") { "%02X".format(it) }
+                                val sig = f.decodedSignal.replace(",", ";")
+                                appendLine("${f.idHex},${f.bus},${f.hz},\"$hex\",\"$sig\"")
+                            }
+                        }
+                        val fileName = "CAN_Sniffer_${System.currentTimeMillis() / 1000}.csv"
+                        exportStatus = com.punhanaghayev.bimmerpro.core.backup.PublicExportStorage.saveTextFile(
+                            context = context,
+                            fileName = fileName,
+                            mimeType = "text/csv",
+                            content = csv
+                        ).fold(
+                            onSuccess = { path -> "✓ $path" },
+                            onFailure = { err -> "Error: ${err.message}" }
+                        )
+                    }
+                )
 
                 exportStatus?.let { msg ->
                     Text(

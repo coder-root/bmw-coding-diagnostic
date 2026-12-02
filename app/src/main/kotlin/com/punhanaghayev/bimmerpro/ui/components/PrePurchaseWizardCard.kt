@@ -264,19 +264,26 @@ fun PrePurchaseWizardCard(
                         )
                     }
                 }
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     BmwPrimaryButton(
                         text = startBtn,
                         icon = Icons.Default.PlayArrow,
                         enabled = !isRunning,
-                        modifier = Modifier.weight(1.2f),
+                        modifier = Modifier.fillMaxWidth(),
                         onClick = { isRunning = true }
                     )
                     if (completedStep == 5) {
+                        val pdfBtnLabel = when (strings.language) {
+                            AppLanguage.TR -> "Ekspertiz PDF Oluştur & Paylaş"
+                            AppLanguage.AZ -> "Ekspertiz PDF Yarat & Paylaş"
+                            AppLanguage.DE -> "Gutachten-PDF erstellen & teilen"
+                            AppLanguage.RU -> "Создать и отправить PDF"
+                            AppLanguage.EN -> "Generate & Share Expertise PDF"
+                        }
                         BmwOutlinedButton(
-                            text = "PDF",
+                            text = pdfBtnLabel,
                             icon = Icons.Default.PictureAsPdf,
-                            modifier = Modifier.weight(0.6f),
+                            modifier = Modifier.fillMaxWidth(),
                             onClick = onExportPdf
                         )
                     }

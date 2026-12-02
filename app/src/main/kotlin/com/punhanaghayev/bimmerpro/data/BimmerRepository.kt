@@ -2392,6 +2392,12 @@ class BimmerRepository(
         _session.update { it.copy(savedVehicles = updated) }
     }
 
+    fun clearAllSavedVehicles() {
+        val allVins = _session.value.savedVehicles.map { it.vin }
+        allVins.forEach { garageHistoryStorage?.removeVehicle(it) }
+        _session.update { it.copy(savedVehicles = emptyList()) }
+    }
+
     fun reloadSavedVehicles() {
         val reloaded = garageHistoryStorage?.loadVehicles() ?: return
         _session.update { it.copy(savedVehicles = reloaded) }

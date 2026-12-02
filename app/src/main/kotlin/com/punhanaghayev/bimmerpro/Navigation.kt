@@ -567,6 +567,7 @@ fun MainNavigation(
                                     globalSubRoute = null
                                 },
                                 onRemoveSavedVehicle = viewModel::removeSavedVehicle,
+                                onClearAllSavedVehicles = viewModel::clearAllSavedVehicles,
                                 onReloadSavedVehicles = viewModel::reloadSavedVehicles,
                                 onBack = { globalSubRoute = null }
                             )
@@ -1000,6 +1001,7 @@ fun MainNavigation(
                                 viewModel.connect(adapter, "", null, session.connectionPurpose)
                             },
                             onRemoveSavedVehicle = viewModel::removeSavedVehicle,
+                            onClearAllSavedVehicles = viewModel::clearAllSavedVehicles,
                             onReloadSavedVehicles = viewModel::reloadSavedVehicles,
                             onBack = { activeOverlay = null }
                         )

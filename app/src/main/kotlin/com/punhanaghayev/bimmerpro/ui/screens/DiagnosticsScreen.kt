@@ -149,7 +149,7 @@ fun DiagnosticsScreen(
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Скрыть"
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Gizle"
     }
-    val lookupResults = remember(dtcLookupQuery) { BmwDtcDictionary.search(dtcLookupQuery) }
+    val lookupResults = remember(dtcLookupQuery, strings.language) { BmwDtcDictionary.search(dtcLookupQuery, strings.language) }
 
     val filteredDtcs = remember(session.dtcs, filterMode, selectedMemoryTab, dtcLookupQuery) {
         val query = dtcLookupQuery.trim()

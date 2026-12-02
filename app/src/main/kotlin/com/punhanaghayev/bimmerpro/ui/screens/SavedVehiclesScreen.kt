@@ -48,6 +48,7 @@ fun SavedVehiclesScreen(
     savedVehicles: List<SavedVehicleRecord>,
     onConnectSaved: (AdapterType) -> Unit,
     onRemoveSavedVehicle: (String) -> Unit,
+    onClearAllSavedVehicles: () -> Unit = {},
     onReloadSavedVehicles: () -> Unit = {},
     onBack: () -> Unit
 ) {
@@ -75,6 +76,22 @@ fun SavedVehiclesScreen(
                     color = theme.textPrimary,
                     modifier = Modifier.weight(1f)
                 )
+                if (savedVehicles.isNotEmpty()) {
+                    TextButton(onClick = onClearAllSavedVehicles) {
+                        Text(
+                            text = when (strings.language) {
+                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Hepsini Sil"
+                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Hamısını Sil"
+                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Alle löschen"
+                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Удалить все"
+                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Delete All"
+                            },
+                            color = com.punhanaghayev.bimmerpro.ui.theme.StatusRed,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
             }
         }
 

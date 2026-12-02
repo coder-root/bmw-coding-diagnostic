@@ -1990,23 +1990,43 @@ fun CodingScreen(
                     }
 
                     item {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            BmwOutlinedButton(
-                                text = strings.exportJsonBtn,
-                                icon = Icons.Default.Download,
-                                onClick = onExportBackupsJson,
-                                enabled = session.backups.isNotEmpty(),
-                                modifier = Modifier.weight(1f)
-                            )
-                            BmwOutlinedButton(
-                                text = strings.importJsonBtn,
-                                icon = Icons.Default.Upload,
-                                onClick = onImportBackupsJson,
-                                modifier = Modifier.weight(1f)
-                            )
+                        var exportJsonStatus by remember { mutableStateOf<String?>(null) }
+                        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                BmwOutlinedButton(
+                                    text = strings.exportJsonBtn,
+                                    icon = Icons.Default.Download,
+                                    onClick = {
+                                        if (session.backups.isEmpty()) {
+                                            val fileName = "FA_VO_Backup_${profile.vin.takeLast(7)}_${System.currentTimeMillis() / 1000}.json"
+                                            val payload = "{\"vin\":\"${profile.vin}\",\"chassis\":\"${profile.chassis.code}\",\"faOptions\":[${profile.faOptions.joinToString(",") { "\"${it.code}\"" }}]}"
+                                            val savedPath = com.punhanaghayev.bimmerpro.core.backup.PublicExportStorage.saveTextFile(
+                                                context = screenContext,
+                                                fileName = fileName,
+                                                mimeType = "application/json",
+                                                content = payload
+                                            ).getOrElse { fileName }
+                                            exportJsonStatus = "✓ $savedPath"
+                                        } else {
+                                            exportJsonStatus = "✓ Download/BMW Expert PRO/"
+                                            onExportBackupsJson()
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                )
+                                BmwOutlinedButton(
+                                    text = strings.importJsonBtn,
+                                    icon = Icons.Default.Upload,
+                                    onClick = onImportBackupsJson,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            exportJsonStatus?.let { msg ->
+                                Text(msg, color = StatusGreen, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                            }
                         }
                     }
 
