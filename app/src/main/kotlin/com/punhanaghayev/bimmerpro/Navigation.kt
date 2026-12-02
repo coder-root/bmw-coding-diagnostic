@@ -175,6 +175,12 @@ fun MainNavigation(
     var layoutStyle by remember {
         mutableStateOf(com.punhanaghayev.bimmerpro.ui.theme.UiLayoutStorage.load(context))
     }
+    var designMode by remember {
+        mutableStateOf(com.punhanaghayev.bimmerpro.ui.theme.AppDesignStorage.load(context))
+    }
+    var globalSubRoute by remember {
+        mutableStateOf<com.punhanaghayev.bimmerpro.ui.screens.GlobalSubRoute?>(null)
+    }
 
     // Keep activeTab valid when visibleTabs changes (e.g. on disconnect or purpose change)
     LaunchedEffect(visibleTabs) {
@@ -384,6 +390,179 @@ fun MainNavigation(
                 )
             }
 
+            if (designMode == com.punhanaghayev.bimmerpro.ui.theme.AppDesignMode.DESIGN_GLOBAL && activeOverlay == null) {
+                com.punhanaghayev.bimmerpro.ui.screens.GlobalDesignShell(
+                    session = session,
+                    snackbarHostState = snackbarHostState,
+                    onRunScan = { selected -> viewModel.runFullScan(selected) },
+                    onClearAllDtcs = viewModel::clearAllDtcs,
+                    onSwitchDesignMode = { newMode ->
+                        designMode = newMode
+                        com.punhanaghayev.bimmerpro.ui.theme.AppDesignStorage.save(context, newMode)
+                        globalSubRoute = null
+                    },
+                    onOpenSubRoute = { route -> globalSubRoute = route },
+                    activeSubRoute = globalSubRoute,
+                    onCloseSubRoute = { globalSubRoute = null },
+                    subRouteContent = {
+                        when (globalSubRoute) {
+                            com.punhanaghayev.bimmerpro.ui.screens.GlobalSubRoute.GARAGE -> GarageScreen(
+                                session = session,
+                                onConnect = { adapter, host, port, purpose ->
+                                    if (adapter == AdapterType.USB_KDCAN) {
+                                        HardwarePermissionHelper.requestUsbKdcanPermissionIfNeeded(context)
+                                    }
+                                    viewModel.connect(adapter, host, port, purpose)
+                                },
+                                onDisconnect = viewModel::disconnect,
+                                onSwitchPurpose = viewModel::switchConnectionPurpose,
+                                onAdjustSimVoltage = viewModel::adjustSimulatedVoltage,
+                                onScanHardware = {
+                                    val missingBt = HardwarePermissionHelper.requiredBluetoothPermissions()
+                                    if (missingBt.isNotEmpty() && !HardwarePermissionHelper.hasAllBluetoothPermissions(context)) {
+                                        btPermissionLauncher.launch(missingBt)
+                                    } else {
+                                        HardwarePermissionHelper.requestUsbKdcanPermissionIfNeeded(context)
+                                        viewModel.scanHardware()
+                                    }
+                                },
+                                onSelectBleDevice = viewModel::selectBleDevice,
+                                onNavigateToTab = { globalSubRoute = null },
+                                onRunAdapterHealthCheck = viewModel::runAdapterHealthCheck
+                            )
+                            com.punhanaghayev.bimmerpro.ui.screens.GlobalSubRoute.CODING -> CodingScreen(
+                                session = session,
+                                onApplyPreset = viewModel::applyPresetCoding,
+                                onApplyCafd = viewModel::applyCafdParameter,
+                                onApplyBatchCoding = viewModel::applyBatchCoding,
+                                onRestoreBackup = viewModel::restoreBackup,
+                                onCreateFullNcdSnapshot = viewModel::createFullNcdSnapshot,
+                                onReadLiveCafdNcd = { addr, name -> viewModel.readAndExportCafdNcd(context, addr, name) },
+                                onExportBackupsJson = { viewModel.exportBackupsJson(context) },
+                                onImportBackupsJson = { importJsonLauncher.launch(arrayOf("application/json", "*/*")) },
+                                onAddVoOption = viewModel::addVehicleOrderOption,
+                                onPreviewVoCoding = viewModel::previewVoCodingPlan,
+                                onDismissVoPlan = viewModel::dismissVoCodingPlan,
+                                onApplyVoPlan = viewModel::applyVoCodingPlan,
+                                onReadFsc = viewModel::readFscCertificates,
+                                onImportOemFsc = viewModel::importOemFscCertificate,
+                                onWriteStudioCoding = viewModel::writeStudioCoding,
+                                onGoToGarage = { globalSubRoute = com.punhanaghayev.bimmerpro.ui.screens.GlobalSubRoute.GARAGE }
+                            )
+                            com.punhanaghayev.bimmerpro.ui.screens.GlobalSubRoute.LIVE -> LiveScreen(
+                                session = session,
+                                isLiveStreamRunning = isLiveRunning,
+                                availableLiveChannels = viewModel.availableLiveChannels(),
+                                onToggleLiveStream = viewModel::toggleLiveTelemetry,
+                                onTogglePerformanceRun = viewModel::togglePerformanceRun,
+                                onExportCsv = { viewModel.exportTelemetryCsv(context) },
+                                onSetSelectedPids = viewModel::setSelectedLivePids,
+                                onSetAndroidAutoPids = viewModel::setAndroidAutoPids,
+                                onMoveLiveChannel = viewModel::moveLiveChannel,
+                                onSelectDragMode = viewModel::setDragMode,
+                                onRunVirtualDynoPull = viewModel::runVirtualDynoPull,
+                                onOpenPerformanceDyno = { globalSubRoute = com.punhanaghayev.bimmerpro.ui.screens.GlobalSubRoute.PERFORMANCE },
+                                onGoToGarage = { globalSubRoute = com.punhanaghayev.bimmerpro.ui.screens.GlobalSubRoute.GARAGE }
+                            )
+                            com.punhanaghayev.bimmerpro.ui.screens.GlobalSubRoute.SERVICE -> ServiceScreen(
+                                session = session,
+                                onExecuteRoutine = viewModel::executeServiceRoutine,
+                                onRunActuatorTest = viewModel::runActuatorTest,
+                                onResetShortCircuitChannel = viewModel::resetShortCircuitChannel,
+                                onSetExhaustFlapMode = viewModel::setExhaustFlapMode,
+                                onSetAsdState = viewModel::setAsdState,
+                                onSetEpbServiceMode = viewModel::setEpbServiceMode,
+                                onWriteServiceHistory = viewModel::writeServiceHistory,
+                                onWriteInjectorCode = viewModel::writeInjectorCode,
+                                onResetZfAdaptations = viewModel::resetZfAdaptations,
+                                onSendEcuReset = viewModel::sendEcuReset,
+                                onSetVehicleMode = viewModel::setVehicleOperationalMode,
+                                onGoToGarage = { globalSubRoute = com.punhanaghayev.bimmerpro.ui.screens.GlobalSubRoute.GARAGE }
+                            )
+                            com.punhanaghayev.bimmerpro.ui.screens.GlobalSubRoute.TOPOLOGY_SENSORS -> DiagnosticsScreen(
+                                session = session,
+                                onRunScan = { selected -> viewModel.runFullScan(selected) },
+                                onClearAllDtcs = viewModel::clearAllDtcs,
+                                onClearEcuDtcs = viewModel::clearEcuDtcs,
+                                onSendEcuReset = viewModel::sendEcuReset,
+                                onFetchFreezeFrame = viewModel::fetchDtcFreezeFrame,
+                                onExportPdf = { viewModel.generateInspectionPdf(context) },
+                                onJumpToLiveSensors = { pidIds ->
+                                    if (pidIds.isNotEmpty()) viewModel.setSelectedLivePids(pidIds)
+                                    viewModel.startLiveTelemetry()
+                                    globalSubRoute = com.punhanaghayev.bimmerpro.ui.screens.GlobalSubRoute.LIVE
+                                },
+                                onGoToGarage = { globalSubRoute = com.punhanaghayev.bimmerpro.ui.screens.GlobalSubRoute.GARAGE }
+                            )
+                            com.punhanaghayev.bimmerpro.ui.screens.GlobalSubRoute.PERFORMANCE -> PerformanceDynoScreen(
+                                session = session,
+                                onTogglePerformanceRun = viewModel::togglePerformanceRun,
+                                onSelectDragMode = viewModel::setDragMode,
+                                onRunVirtualDynoPull = viewModel::runVirtualDynoPull,
+                                onBack = { globalSubRoute = null }
+                            )
+                            com.punhanaghayev.bimmerpro.ui.screens.GlobalSubRoute.SAVED_VEHICLES -> SavedVehiclesScreen(
+                                savedVehicles = session.savedVehicles,
+                                onConnectSaved = { adapter ->
+                                    viewModel.connect(adapter, "", null, session.connectionPurpose)
+                                    globalSubRoute = null
+                                },
+                                onRemoveSavedVehicle = viewModel::removeSavedVehicle,
+                                onReloadSavedVehicles = viewModel::reloadSavedVehicles,
+                                onBack = { globalSubRoute = null }
+                            )
+                            com.punhanaghayev.bimmerpro.ui.screens.GlobalSubRoute.PACKET_INSPECTOR -> PacketInspectorScreen(
+                                protocolLogs = protocolLogs,
+                                isConnected = isConnected,
+                                onSendManualUds = { addr, hex, cb -> viewModel.sendManualUdsCommand(addr, hex, cb) },
+                                onExportSupportBundle = { viewModel.exportSupportBundle(context) },
+                                onExportTrace = { viewModel.exportSessionTrace(context) },
+                                onImportAndReplayTrace = { importTraceLauncher.launch(arrayOf("text/*", "*/*")) },
+                                onClearLogs = viewModel::clearProtocolLogs,
+                                onBack = { globalSubRoute = null }
+                            )
+                            com.punhanaghayev.bimmerpro.ui.screens.GlobalSubRoute.SETTINGS -> DeveloperScreen(
+                                otaState = otaState,
+                                dataPackStatus = session.dataPackStatus,
+                                currentLanguage = appLanguage,
+                                currentTheme = themeStyle,
+                                currentDesignMode = designMode,
+                                onSelectDesignMode = { newMode ->
+                                    designMode = newMode
+                                    com.punhanaghayev.bimmerpro.ui.theme.AppDesignStorage.save(context, newMode)
+                                    globalSubRoute = null
+                                },
+                                currentLayoutStyle = layoutStyle,
+                                onSelectLayoutStyle = {
+                                    layoutStyle = it
+                                    com.punhanaghayev.bimmerpro.ui.theme.UiLayoutStorage.save(context, it)
+                                },
+                                defaultPanelsExpanded = defaultPanelsExpanded,
+                                onSelectDefaultPanelsExpanded = {
+                                    defaultPanelsExpanded = it
+                                    com.punhanaghayev.bimmerpro.ui.theme.PanelDefaultStorage.save(context, it)
+                                },
+                                isPhysicalSafeMode = session.isPhysicalSafeMode,
+                                isPhysicalWriteUnlocked = session.isPhysicalWriteUnlocked,
+                                isSimulatorActive = session.selectedAdapter.isSimulator || !isConnected,
+                                dtcDictionaryCount = session.dtcDictionaryCount,
+                                onSelectLanguage = viewModel::setAppLanguage,
+                                onSelectTheme = viewModel::setThemeStyle,
+                                onCheckOta = { viewModel.checkForOtaUpdates(silent = false) },
+                                onDownloadOta = { release -> viewModel.downloadAndInstallOta(context, release) },
+                                onTogglePhysicalWriteUnlock = viewModel::setPhysicalWriteUnlocked,
+                                onDownloadDataPack = viewModel::downloadDataPack,
+                                onExportSupportBundle = { viewModel.exportSupportBundle(context) },
+                                onOpenUpdatesAndReleases = { activeOverlay = OverlayRoute.UPDATES_RELEASES },
+                                onOpenDeveloperInfo = { activeOverlay = OverlayRoute.DEVELOPER_INFO },
+                                workshopProfile = workshopProfile,
+                                onSaveWorkshopProfile = viewModel::saveWorkshopProfile
+                            )
+                            null -> Unit
+                        }
+                    }
+                )
+            } else {
             Scaffold(
                 containerColor = theme.bg,
                 snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -880,6 +1059,11 @@ fun MainNavigation(
                                 dataPackStatus = session.dataPackStatus,
                                 currentLanguage = appLanguage,
                                 currentTheme = themeStyle,
+                                currentDesignMode = designMode,
+                                onSelectDesignMode = { newMode ->
+                                    designMode = newMode
+                                    com.punhanaghayev.bimmerpro.ui.theme.AppDesignStorage.save(context, newMode)
+                                },
                                 currentLayoutStyle = layoutStyle,
                                 onSelectLayoutStyle = {
                                     layoutStyle = it
@@ -909,6 +1093,7 @@ fun MainNavigation(
                         }
                     }
                 }
+            }
             }
         }
     }
