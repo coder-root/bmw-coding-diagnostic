@@ -267,7 +267,7 @@ fun DiagnosticsScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 4.dp),
+                .padding(horizontal = 16.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1447,21 +1447,22 @@ private fun ExpandableEcuCard(
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        verticalAlignment = Alignment.CenterVertically
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalAlignment = Alignment.Top
                                     ) {
                                         Text(
                                             text = d.code,
                                             color = dColor,
                                             fontWeight = FontWeight.Bold,
                                             fontFamily = FontFamily.Monospace,
-                                            fontSize = 11.sp
+                                            fontSize = 11.sp,
+                                            modifier = Modifier.width(56.dp)
                                         )
                                         Text(
-                                            text = "• ${GlobalTextLocalizer.localize(d.localizedTitle(strings), strings.language)}",
+                                            text = GlobalTextLocalizer.localize(d.localizedTitle(strings), strings.language),
                                             color = theme.textPrimary,
                                             fontSize = 11.sp,
-                                            maxLines = 2,
+                                            maxLines = 3,
                                             overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier.weight(1f)
                                         )

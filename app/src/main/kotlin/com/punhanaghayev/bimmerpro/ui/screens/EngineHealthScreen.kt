@@ -75,7 +75,7 @@ fun EngineHealthScreen(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
             Row(
@@ -267,7 +267,7 @@ fun EngineHealthScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(Icons.Default.RecordVoiceOver, contentDescription = null, tint = theme.primaryBright)
-                            Column(modifier = Modifier.weight(1f)) {
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(
                                     text = when (strings.language) {
                                         AppLanguage.TR -> "Sürüş Sesli Uyarı (Voice Guard)"
@@ -281,21 +281,26 @@ fun EngineHealthScreen(
                                     fontSize = 13.sp
                                 )
                                 Text(
-                                    text = "Coolant > 108°C • Oil > 125°C • Knock < -3.0°",
+                                    text = "Coolant > 108°C • Oil > 125°C",
                                     color = theme.textSecondary,
                                     fontSize = 10.sp
+                                )
+                                Text(
+                                    text = "Knock < -3.0°",
+                                    color = theme.textSecondary,
+                                    fontSize = 10.sp
+                                )
+                                Text(
+                                    text = "Black-Box Auto-Locks: ${session.blackBoxLockCount}" +
+                                        (session.lastBlackBoxLockReason?.let { " • Last: $it" } ?: ""),
+                                    color = theme.textSecondary,
+                                    fontSize = 10.sp,
+                                    fontFamily = FontFamily.Monospace
                                 )
                             }
                         }
                         Switch(checked = session.voiceGuardEnabled, onCheckedChange = onToggleVoiceGuard)
                     }
-                    Text(
-                        text = "Black-Box Auto-Locks: ${session.blackBoxLockCount}" +
-                            (session.lastBlackBoxLockReason?.let { " • Last: $it" } ?: ""),
-                        color = theme.textSecondary,
-                        fontSize = 11.sp,
-                        fontFamily = FontFamily.Monospace
-                    )
                 }
             }
         }
@@ -328,12 +333,20 @@ fun EngineHealthScreen(
                             fontSize = 11.sp,
                             fontFamily = FontFamily.Monospace
                         )
-                        Text(
-                            text = "VTG Wear: %+.2f°  •  Inj Max: %+.2f mg/hub".format(delta.vtgWearDiff, delta.injectorDiff),
-                            color = theme.textSecondary,
-                            fontSize = 11.sp,
-                            fontFamily = FontFamily.Monospace
-                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = "VTG Wear: %+.2f°".format(delta.vtgWearDiff),
+                                color = theme.textSecondary,
+                                fontSize = 11.sp,
+                                fontFamily = FontFamily.Monospace
+                            )
+                            Text(
+                                text = "Inj Max: %+.2f mg/hub".format(delta.injectorDiff),
+                                color = theme.textSecondary,
+                                fontSize = 11.sp,
+                                fontFamily = FontFamily.Monospace
+                            )
+                        }
                     } else {
                         Text(
                             text = when (strings.language) {

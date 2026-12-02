@@ -212,7 +212,12 @@ fun TransmissionScreen(
                             }
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text(cl.clutchName, color = theme.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(
+                                        text = GlobalTextLocalizer.localize(cl.clutchName, strings.language),
+                                        color = theme.textPrimary,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
                                     Text(
                                         text = "${cl.pressureMbar} mbar  •  ${cl.fillTimeMs} ms",
                                         color = cColor,

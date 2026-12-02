@@ -151,7 +151,8 @@ fun SoundExhaustScreen(
                         ) {
                             Icon(Icons.Default.VolumeUp, contentDescription = null, tint = theme.primaryBright)
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("Active Sound Design (ASD 0x3F)", color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                Text("Active Sound Design", color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                Text("(ASD 0x3F)", color = theme.primaryBright, fontWeight = FontWeight.SemiBold, fontSize = 11.sp)
                                 Text(
                                     text = if (sound.asdEnabled) "Active (${sound.asdVolumePercent}%)" else "Disabled",
                                     color = if (sound.asdEnabled) StatusGreen else theme.textSecondary,
