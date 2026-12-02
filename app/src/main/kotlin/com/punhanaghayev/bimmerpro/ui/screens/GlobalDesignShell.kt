@@ -3,10 +3,12 @@ package com.punhanaghayev.bimmerpro.ui.screens
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.graphics.BitmapFactory
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -82,11 +84,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -186,6 +196,14 @@ fun GlobalDesignShell(
     }
 
     if (activeSubRoute != null) {
+        val hasOwnTopBar = activeSubRoute in setOf(
+            GlobalSubRoute.PERFORMANCE,
+            GlobalSubRoute.SAVED_VEHICLES,
+            GlobalSubRoute.PACKET_INSPECTOR,
+            GlobalSubRoute.SUPPORTED_BMW,
+            GlobalSubRoute.UPDATES,
+            GlobalSubRoute.ABOUT
+        )
         val routeTitle = when (activeSubRoute) {
             GlobalSubRoute.GARAGE -> "Connect & Adapter"
             GlobalSubRoute.CODING -> "One-Click Apps & Coding"
@@ -206,22 +224,29 @@ fun GlobalDesignShell(
             containerColor = GlobalBg,
             snackbarHost = { SnackbarHost(snackbarHostState) },
             topBar = {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(GlobalCard)
-                        .statusBarsPadding()
-                        .padding(horizontal = 8.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = onCloseSubRoute) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = GlobalTextPrimary)
+                if (!hasOwnTopBar) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(GlobalCard)
+                            .statusBarsPadding()
+                            .padding(horizontal = 8.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = onCloseSubRoute) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = GlobalTextPrimary)
+                        }
+                        Text(routeTitle, color = GlobalTextPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     }
-                    Text(routeTitle, color = GlobalTextPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 }
             }
         ) { innerPadding ->
-            Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+            val subMod = if (hasOwnTopBar) {
+                Modifier.fillMaxSize().statusBarsPadding().padding(innerPadding)
+            } else {
+                Modifier.fillMaxSize().padding(innerPadding)
+            }
+            Box(modifier = subMod) {
                 when (activeSubRoute) {
                     GlobalSubRoute.GARAGE -> GlobalConnectScreen(
                         session = session,
@@ -344,7 +369,6 @@ private fun GlobalHeaderBar(
     onConnectClick: () -> Unit
 ) {
     val profile = session.vehicleProfile
-    val healthScore = session.offlineReport?.overallScore ?: (100 - session.dtcs.size * 6).coerceIn(25, 100)
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -365,110 +389,122 @@ private fun GlobalHeaderBar(
             )
         }
         Spacer(Modifier.height(4.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = profile?.modelDisplayName ?: "BMW Expert PRO",
-                color = GlobalTextPrimary,
-                fontWeight = FontWeight.Bold,
-                fontSize = 20.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                GlobalPillBadge(icon = Icons.Default.Favorite, text = "$healthScore", tint = GlobalTextPrimary)
-                GlobalPillBadge(
-                    icon = Icons.Default.Speed,
-                    text = profile?.let { "%.1fV".format(it.batteryVoltage) } ?: "--",
-                    tint = GlobalGreen
-                )
-            }
+        Text(
+            text = profile?.modelDisplayName ?: "BMW Expert PRO",
+            color = GlobalTextPrimary,
+            fontWeight = FontWeight.Bold,
+            fontSize = 20.sp,
+            lineHeight = 24.sp,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+private fun resolveBmwModelFamily(modelName: String, chassisCode: String): String {
+    val m = "$modelName $chassisCode".uppercase()
+    return when {
+        m.contains("X5") || m.contains("F15") || m.contains("G05") || m.contains("E70") -> "x5"
+        m.contains("X3") || m.contains("F25") || m.contains("G01") -> "x3"
+        m.contains("X6") || m.contains("F16") || m.contains("G06") -> "x6"
+        m.contains("X1") || m.contains("F48") || m.contains("U11") -> "x1"
+        m.contains("7") && (m.contains("730") || m.contains("740") || m.contains("750") || m.contains("G11") || m.contains("F01") || m.contains("G70")) -> "7-series"
+        m.contains("5") || m.contains("F10") || m.contains("G30") || m.contains("E60") || m.contains("G60") -> "5-series"
+        m.contains("4") || m.contains("F32") || m.contains("F36") || m.contains("G22") || m.contains("G26") -> "4-series"
+        m.contains("3") || m.contains("F30") || m.contains("G20") || m.contains("E90") || m.contains("E46") -> "3-series"
+        m.contains("1") || m.contains("F20") || m.contains("F40") -> "1-series"
+        m.contains("I4") -> "i4"
+        m.contains("IX") || m.contains("I20") -> "ix"
+        else -> "5-series"
+    }
+}
+
+@Composable
+private fun GlobalCarSideSilhouette(
+    modelName: String,
+    chassisCode: String,
+    productionYear: Int
+) {
+    val context = LocalContext.current
+    val family = remember(modelName, chassisCode) { resolveBmwModelFamily(modelName, chassisCode) }
+    val year = remember(productionYear) { productionYear.coerceIn(2005, 2026) }
+    var carBitmap by remember(family, year) { mutableStateOf<ImageBitmap?>(null) }
+
+    LaunchedEffect(family, year) {
+        carBitmap = withContext(Dispatchers.IO) {
+            runCatching {
+                val cacheFile = File(context.cacheDir, "bmw_studio_${family}_${year}.png")
+                if (!cacheFile.exists() || cacheFile.length() < 1024L) {
+                    val url = URL("https://cdn.imagin.studio/getimage?customer=img&make=bmw&modelFamily=$family&modelYear=$year&angle=23")
+                    val conn = (url.openConnection() as HttpURLConnection).apply {
+                        connectTimeout = 5000
+                        readTimeout = 5000
+                        instanceFollowRedirects = true
+                    }
+                    if (conn.responseCode == 200) {
+                        conn.inputStream.use { inp ->
+                            cacheFile.outputStream().use { out -> inp.copyTo(out) }
+                        }
+                    }
+                    conn.disconnect()
+                }
+                if (cacheFile.exists() && cacheFile.length() > 1024L) {
+                    BitmapFactory.decodeFile(cacheFile.absolutePath)?.asImageBitmap()
+                } else null
+            }.getOrNull()
         }
     }
-}
 
-@Composable
-private fun GlobalPillBadge(icon: ImageVector, text: String, tint: Color) {
-    Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .background(GlobalCardElevated)
-            .border(1.dp, GlobalBorder, RoundedCornerShape(50))
-            .padding(horizontal = 10.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(12.dp))
-        Text(text, color = GlobalTextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-    }
-}
-
-@Composable
-private fun GlobalCarSideSilhouette(chassisCode: String) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(92.dp),
+            .height(126.dp),
         contentAlignment = Alignment.Center
     ) {
-        Canvas(modifier = Modifier.fillMaxWidth(0.82f).height(84.dp)) {
-            val w = size.width
-            val h = size.height
-            // Studio shadow
-            drawOval(
-                brush = Brush.radialGradient(
-                    colors = listOf(Color(0xFF3B82F6).copy(alpha = 0.22f), Color.Transparent),
-                    center = Offset(w * 0.5f, h * 0.85f),
-                    radius = w * 0.45f
-                ),
-                topLeft = Offset(w * 0.05f, h * 0.72f),
-                size = androidx.compose.ui.geometry.Size(w * 0.9f, h * 0.22f)
+        val bmp = carBitmap
+        if (bmp != null) {
+            Image(
+                bitmap = bmp,
+                contentDescription = modelName,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxWidth(0.92f).height(118.dp)
             )
-            // Sleek BMW Sedan side profile
-            val carBody = Path().apply {
-                moveTo(w * 0.08f, h * 0.68f)
-                lineTo(w * 0.09f, h * 0.52f)
-                lineTo(w * 0.30f, h * 0.43f)
-                lineTo(w * 0.46f, h * 0.22f)
-                lineTo(w * 0.74f, h * 0.22f)
-                lineTo(w * 0.88f, h * 0.41f)
-                lineTo(w * 0.93f, h * 0.46f)
-                lineTo(w * 0.91f, h * 0.68f)
-                close()
-            }
-            drawPath(
-                path = carBody,
-                brush = Brush.verticalGradient(listOf(Color(0xFF334155), Color(0xFF1E293B), Color(0xFF0F172A)))
-            )
-            drawPath(carBody, Color(0xFF94A3B8).copy(alpha = 0.85f), style = Stroke(width = 2.2f, join = StrokeJoin.Round))
-            // Side window greenhouse
-            val window = Path().apply {
-                moveTo(w * 0.35f, h * 0.41f)
-                lineTo(w * 0.47f, h * 0.26f)
-                lineTo(w * 0.72f, h * 0.26f)
-                lineTo(w * 0.82f, h * 0.41f)
-                close()
-            }
-            drawPath(window, Color(0xFF0A0F1A))
-            drawPath(window, Color(0xFF60A5FA).copy(alpha = 0.55f), style = Stroke(1.5f))
-            // Wheels
-            listOf(w * 0.24f, w * 0.76f).forEach { cx ->
-                drawCircle(Color(0xFF05070B), radius = h * 0.17f, center = Offset(cx, h * 0.69f))
-                drawCircle(Color(0xFFCBD5E1), radius = h * 0.17f, center = Offset(cx, h * 0.69f), style = Stroke(2.4f))
-                drawCircle(Color(0xFF3B82F6), radius = h * 0.08f, center = Offset(cx, h * 0.69f), style = Stroke(2f))
+        } else {
+            Canvas(modifier = Modifier.fillMaxWidth(0.82f).height(88.dp)) {
+                val w = size.width
+                val h = size.height
+                drawOval(
+                    brush = Brush.radialGradient(
+                        colors = listOf(Color(0xFF3B82F6).copy(alpha = 0.22f), Color.Transparent),
+                        center = Offset(w * 0.5f, h * 0.85f),
+                        radius = w * 0.45f
+                    ),
+                    topLeft = Offset(w * 0.05f, h * 0.72f),
+                    size = androidx.compose.ui.geometry.Size(w * 0.9f, h * 0.22f)
+                )
+                val carBody = Path().apply {
+                    moveTo(w * 0.08f, h * 0.68f)
+                    lineTo(w * 0.09f, h * 0.52f)
+                    lineTo(w * 0.30f, h * 0.43f)
+                    lineTo(w * 0.46f, h * 0.22f)
+                    lineTo(w * 0.74f, h * 0.22f)
+                    lineTo(w * 0.88f, h * 0.41f)
+                    lineTo(w * 0.93f, h * 0.46f)
+                    lineTo(w * 0.91f, h * 0.68f)
+                    close()
+                }
+                drawPath(
+                    path = carBody,
+                    brush = Brush.verticalGradient(listOf(Color(0xFF334155), Color(0xFF1E293B), Color(0xFF0F172A)))
+                )
+                drawPath(carBody, Color(0xFF94A3B8).copy(alpha = 0.85f), style = Stroke(width = 2.2f, join = StrokeJoin.Round))
+                listOf(w * 0.24f, w * 0.76f).forEach { cx ->
+                    drawCircle(Color(0xFF05070B), radius = h * 0.17f, center = Offset(cx, h * 0.69f))
+                    drawCircle(Color(0xFFCBD5E1), radius = h * 0.17f, center = Offset(cx, h * 0.69f), style = Stroke(2.4f))
+                }
             }
         }
-        Text(
-            text = chassisCode,
-            color = GlobalTextMuted.copy(alpha = 0.6f),
-            fontSize = 10.sp,
-            fontFamily = FontFamily.Monospace,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 8.dp)
-        )
     }
 }
 
@@ -501,7 +537,11 @@ private fun GlobalHomeTab(
         }
 
         item {
-            GlobalCarSideSilhouette(chassisCode = session.vehicleProfile?.chassis?.code ?: "BMW")
+            GlobalCarSideSilhouette(
+                modelName = session.vehicleProfile?.modelDisplayName ?: "BMW 5 Series",
+                chassisCode = session.vehicleProfile?.chassis?.code ?: "F10",
+                productionYear = session.vehicleProfile?.productionYear ?: 2015
+            )
         }
 
         // 5 Circular Subsystem Status Icons
@@ -805,6 +845,14 @@ private fun GlobalVehicleTab(
             GlobalHeaderBar(session = session, isConnected = session.connectionState is ConnectionState.Connected, onConnectClick = { onOpenSubRoute(GlobalSubRoute.GARAGE) })
         }
 
+        item {
+            GlobalCarSideSilhouette(
+                modelName = profile?.modelDisplayName ?: "BMW 5 Series",
+                chassisCode = profile?.chassis?.code ?: "F10",
+                productionYear = profile?.productionYear ?: 2015
+            )
+        }
+
         // Vehicle Details Card
         item {
             Card(
@@ -827,9 +875,24 @@ private fun GlobalVehicleTab(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(k, color = GlobalTextMuted, fontSize = 13.sp)
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(v, color = GlobalTextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = if (k == "VIN") FontFamily.Monospace else FontFamily.Default)
+                            Text(k, color = GlobalTextMuted, fontSize = 13.sp, modifier = Modifier.padding(end = 12.dp))
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                horizontalArrangement = Arrangement.End,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = v,
+                                    color = GlobalTextPrimary,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontFamily = if (k == "VIN") FontFamily.Monospace else FontFamily.Default,
+                                    textAlign = TextAlign.End,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
+                                )
+                                Spacer(Modifier.width(6.dp))
                                 Icon(Icons.Default.ContentCopy, contentDescription = null, tint = GlobalTextMuted, modifier = Modifier.size(14.dp))
                             }
                         }
@@ -906,7 +969,7 @@ private fun GlobalFeatureTile(
 ) {
     Column(
         modifier = modifier
-            .height(96.dp)
+            .height(104.dp)
             .clip(RoundedCornerShape(16.dp))
             .background(Brush.verticalGradient(listOf(Color(0xFF141E30), GlobalCard)))
             .border(1.dp, GlobalBorder, RoundedCornerShape(16.dp))
@@ -914,8 +977,16 @@ private fun GlobalFeatureTile(
             .padding(14.dp),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
-        Icon(icon, contentDescription = title, tint = GlobalBlue, modifier = Modifier.size(24.dp))
-        Text(title, color = GlobalTextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Icon(icon, contentDescription = title, tint = GlobalBlue, modifier = Modifier.size(22.dp))
+        Text(
+            text = title,
+            color = GlobalTextPrimary,
+            fontWeight = FontWeight.Bold,
+            fontSize = 12.sp,
+            lineHeight = 15.sp,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
