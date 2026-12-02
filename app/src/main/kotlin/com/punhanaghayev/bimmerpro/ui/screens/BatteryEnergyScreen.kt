@@ -116,9 +116,26 @@ fun BatteryEnergyScreen(
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("12V IBS Energy History", color = theme.primaryBright, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     Text(
-                        text = "Voltage: %.2f V  •  SOC: %d%%  •  SOH: %d%%".format(liveBatt, soc, soh),
+                        text = when (strings.language) {
+                            AppLanguage.TR -> "12V IBS Enerji Geçmişi"
+                            AppLanguage.AZ -> "12V IBS Enerji Tarixçəsi"
+                            AppLanguage.DE -> "12V IBS Energieverlauf"
+                            AppLanguage.RU -> "История энергии 12В IBS"
+                            AppLanguage.EN -> "12V IBS Energy History"
+                        },
+                        color = theme.primaryBright,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp
+                    )
+                    Text(
+                        text = when (strings.language) {
+                            AppLanguage.TR -> "Voltaj: %.2f V  •  SOC: %d%%  •  SOH: %d%%".format(liveBatt, soc, soh)
+                            AppLanguage.AZ -> "Gərginlik: %.2f V  •  SOC: %d%%  •  SOH: %d%%".format(liveBatt, soc, soh)
+                            AppLanguage.DE -> "Spannung: %.2f V  •  SOC: %d%%  •  SOH: %d%%".format(liveBatt, soc, soh)
+                            AppLanguage.RU -> "Напряжение: %.2f В  •  SOC: %d%%  •  SOH: %d%%".format(liveBatt, soc, soh)
+                            AppLanguage.EN -> "Voltage: %.2f V  •  SOC: %d%%  •  SOH: %d%%".format(liveBatt, soc, soh)
+                        },
                         color = theme.textPrimary,
                         fontSize = 12.sp,
                         fontFamily = FontFamily.Monospace,
@@ -131,7 +148,13 @@ fun BatteryEnergyScreen(
                         trackColor = theme.cardElevated
                     )
                     Text(
-                        text = "5-Day Sleep Current (mA): " + sleepDays.joinToString(" • ") { "${it}mA" },
+                        text = (when (strings.language) {
+                            AppLanguage.TR -> "5 Günlük Uyku Akımı (mA): "
+                            AppLanguage.AZ -> "5 Günlük Yuxu Cərəyanı (mA): "
+                            AppLanguage.DE -> "5-Tage-Ruhestrom (mA): "
+                            AppLanguage.RU -> "Ток покоя за 5 дней (мА): "
+                            AppLanguage.EN -> "5-Day Sleep Current (mA): "
+                        }) + sleepDays.joinToString(" • ") { "${it}mA" },
                         color = if (sleepDays.any { it > 80 }) StatusRed else theme.textSecondary,
                         fontSize = 10.sp,
                         fontFamily = FontFamily.Monospace
@@ -245,19 +268,38 @@ fun BatteryEnergyScreen(
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("PHEV / EV High-Voltage Battery (SME)", color = theme.primaryBright, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text(
+                        text = when (strings.language) {
+                            AppLanguage.TR -> "PHEV / EV Yüksek Voltaj Batarya (SME)"
+                            AppLanguage.AZ -> "PHEV / EV Yüksək Gərginlik Batareyası (SME)"
+                            AppLanguage.DE -> "PHEV / EV Hochvoltbatterie (SME)"
+                            AppLanguage.RU -> "Высоковольтная батарея PHEV / EV (SME)"
+                            AppLanguage.EN -> "PHEV / EV High-Voltage Battery (SME)"
+                        },
+                        color = theme.primaryBright,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp
+                    )
                     if (hv != null) {
-                        Text(
-                            text = "HV SOC: %.1f%%  •  SOH: %.1f%%  •  Net: %.1f kWh".format(
-                                hv.stateOfChargePercent,
-                                hv.stateOfHealthPercent,
-                                hv.netAvailableCapacityKwh
-                            ),
-                            color = StatusGreen,
-                            fontSize = 11.sp,
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = "HV SOC: %.1f%%  •  SOH: %.1f%%".format(
+                                    hv.stateOfChargePercent,
+                                    hv.stateOfHealthPercent
+                                ),
+                                color = StatusGreen,
+                                fontSize = 11.sp,
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "Net: %.1f kWh".format(hv.netAvailableCapacityKwh),
+                                color = StatusGreen,
+                                fontSize = 11.sp,
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
                         Text(
                             text = "Cell Delta: ${hv.cellDeltaMv} mV (Min ${hv.minCellVoltageMv} / Max ${hv.maxCellVoltageMv} mV) • Cells: ${hv.cellCount}",
                             color = theme.textPrimary,
@@ -272,13 +314,25 @@ fun BatteryEnergyScreen(
                         )
                     } else {
                         Text(
-                            text = "No PHEV/EV HV SME module detected on current vehicle (12V ICE architecture).",
+                            text = when (strings.language) {
+                                AppLanguage.TR -> "Bu araçta PHEV/EV yüksek voltaj SME modülü algılanmadı (12V içten yanmalı mimari)."
+                                AppLanguage.AZ -> "Bu avtomobildə PHEV/EV yüksək gərginlik SME modulu aşkarlanmadı."
+                                AppLanguage.DE -> "Kein PHEV/EV-HV-SME-Modul erkannt (12V-Verbrennerarchitektur)."
+                                AppLanguage.RU -> "Модуль ВВБ SME (PHEV/EV) не обнаружен (12В ДВС)."
+                                AppLanguage.EN -> "No PHEV/EV HV SME module detected on current vehicle (12V ICE architecture)."
+                            },
                             color = theme.textSecondary,
                             fontSize = 11.sp
                         )
                     }
                     BmwOutlinedButton(
-                        text = "SME HV Contactor & Isolation Check (UDS 0x31)",
+                        text = when (strings.language) {
+                            AppLanguage.TR -> "SME HV Kontaktör & İzolasyon Testi\n(UDS 0x31)"
+                            AppLanguage.AZ -> "SME HV Kontaktor & İzolyasiya Testi\n(UDS 0x31)"
+                            AppLanguage.DE -> "SME HV-Schütz- & Isolationsprüfung\n(UDS 0x31)"
+                            AppLanguage.RU -> "Проверка контактора и изоляции SME HV\n(UDS 0x31)"
+                            AppLanguage.EN -> "SME HV Contactor & Isolation Check\n(UDS 0x31)"
+                        },
                         modifier = Modifier.fillMaxWidth(),
                         onClick = onRunHvContactorCheck
                     )

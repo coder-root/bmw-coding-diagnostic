@@ -79,12 +79,13 @@ fun TransmissionScreen(
     }
 
     val screenTitle = when (strings.language) {
-        AppLanguage.TR -> "Şanzıman & Aktarma (ZF8 / xDrive)"
-        AppLanguage.AZ -> "Sürətlər Qutusu & Ötürücü (ZF8 / xDrive)"
-        AppLanguage.DE -> "Getriebe & Antrieb (ZF8 / xDrive)"
-        AppLanguage.RU -> "КПП и трансмиссия (ZF8 / xDrive)"
-        AppLanguage.EN -> "Transmission & Drivetrain (ZF8 / xDrive)"
+        AppLanguage.TR -> "Şanzıman & Aktarma"
+        AppLanguage.AZ -> "Sürətlər Qutusu & Ötürücü"
+        AppLanguage.DE -> "Getriebe & Antrieb"
+        AppLanguage.RU -> "КПП и трансмиссия"
+        AppLanguage.EN -> "Transmission & Drivetrain"
     }
+    val screenSub = "(ZF8 / xDrive)"
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -100,27 +101,63 @@ fun TransmissionScreen(
                 IconButton(onClick = onBack) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = theme.primaryBright)
                 }
-                Text(
-                    text = screenTitle,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = theme.textPrimary
-                )
+                Column {
+                    Text(
+                        text = screenTitle,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = theme.textPrimary
+                    )
+                    Text(
+                        text = screenSub,
+                        color = theme.primaryBright,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
         }
 
         // 1. ZF8HP / DKG Summary & Flash Status
         item {
+            val zfCardTitle = when (strings.language) {
+                AppLanguage.TR -> "ZF8HP / DKG Telemetri & Kalibrasyon"
+                AppLanguage.AZ -> "ZF8HP / DKG Telemetriya & Kalibrasiya"
+                AppLanguage.DE -> "ZF8HP / DKG Telemetrie & Kalibrierung"
+                AppLanguage.RU -> "Телеметрия и калибровка ZF8HP / DKG"
+                AppLanguage.EN -> "ZF8HP / DKG Telemetry & Calibration"
+            }
+            val flashLabel = when (strings.language) {
+                AppLanguage.TR -> "Yazılım"
+                AppLanguage.AZ -> "Proqram"
+                AppLanguage.DE -> "Software"
+                AppLanguage.RU -> "Прошивка"
+                AppLanguage.EN -> "Flash"
+            }
+            val atfLineLabel = when (strings.language) {
+                AppLanguage.TR -> "ATF Sıcaklık: $atfTempText  •  Kalkış: $launches  •  Vites: 142 ms"
+                AppLanguage.AZ -> "ATF Temp: $atfTempText  •  Launch: $launches  •  Keçid: 142 ms"
+                AppLanguage.DE -> "ATF Temp: $atfTempText  •  Launch: $launches  •  Schalt: 142 ms"
+                AppLanguage.RU -> "Темп. ATF: $atfTempText  •  Ланчи: $launches  •  Смена: 142 мс"
+                AppLanguage.EN -> "ATF Temp: $atfTempText  •  Launch Count: $launches  •  Shift: 142 ms"
+            }
+            val clutchHealthLabel = when (strings.language) {
+                AppLanguage.TR -> "Kavrama Sağlığı"
+                AppLanguage.AZ -> "Mufta Sağlamlığı"
+                AppLanguage.DE -> "Kupplungszustand"
+                AppLanguage.RU -> "Состояние сцеплений"
+                AppLanguage.EN -> "Clutch Health"
+            }
             Card(
                 colors = CardDefaults.cardColors(containerColor = adaptiveCardContainer(theme.card)),
                 border = adaptiveBorder(theme.outline),
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("ZF8HP / DKG Telemetry & Calibration", color = theme.primaryBright, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    Text("Flash: $flashBadge", color = StatusGreen, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    Text(zfCardTitle, color = theme.primaryBright, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("$flashLabel: $flashBadge", color = StatusGreen, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                     Text(
-                        text = "ATF Temp: $atfTempText  •  Launch Count: $launches  •  Shift: 142 ms",
+                        text = atfLineLabel,
                         color = theme.textPrimary,
                         fontSize = 11.sp,
                         fontFamily = FontFamily.Monospace
@@ -128,7 +165,7 @@ fun TransmissionScreen(
                     if (zf != null) {
                         val scoreColor = if (zf.overallHealthScorePercent >= 80) StatusGreen else if (zf.overallHealthScorePercent >= 55) StatusAmber else StatusRed
                         Text(
-                            text = "Clutch Health: ${zf.overallHealthScorePercent}%",
+                            text = "$clutchHealthLabel: ${zf.overallHealthScorePercent}%",
                             color = scoreColor,
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.sp
@@ -167,11 +204,11 @@ fun TransmissionScreen(
                     }
                     BmwOutlinedButton(
                         text = when (strings.language) {
-                            AppLanguage.TR -> "ZF8 Kavrama Adaptasyonlarını Sıfırla (UDS 0x31)"
-                            AppLanguage.AZ -> "ZF8 Adaptasiyalarını Sıfırla (UDS 0x31)"
-                            AppLanguage.DE -> "ZF8 Getriebeadaption zurücksetzen (UDS 0x31)"
-                            AppLanguage.RU -> "Сброс адаптаций АКПП ZF8 (UDS 0x31)"
-                            AppLanguage.EN -> "Reset ZF8 Clutch Adaptations (UDS 0x31)"
+                            AppLanguage.TR -> "ZF8 Kavrama Adaptasyonlarını Sıfırla\n(UDS 0x31)"
+                            AppLanguage.AZ -> "ZF8 Adaptasiyalarını Sıfırla\n(UDS 0x31)"
+                            AppLanguage.DE -> "ZF8 Getriebeadaption zurücksetzen\n(UDS 0x31)"
+                            AppLanguage.RU -> "Сброс адаптаций АКПП ZF8\n(UDS 0x31)"
+                            AppLanguage.EN -> "Reset ZF8 Clutch Adaptations\n(UDS 0x31)"
                         },
                         icon = Icons.Default.Refresh,
                         modifier = Modifier.fillMaxWidth(),
@@ -184,6 +221,20 @@ fun TransmissionScreen(
         // 2. xDrive VTG Transfer Case & 2WD Dyno Mode
         item {
             val rwdDyno = session.isXdriveDynoMode
+            val vtgWearLabel = when (strings.language) {
+                AppLanguage.TR -> "VTG Kavrama Aşınma Açısı: %.1f°".format(vtgWearDeg)
+                AppLanguage.AZ -> "VTG Mufta Aşınma Bucağı: %.1f°".format(vtgWearDeg)
+                AppLanguage.DE -> "VTG Kupplungsverschleißwinkel: %.1f°".format(vtgWearDeg)
+                AppLanguage.RU -> "Угол износа муфты VTG: %.1f°".format(vtgWearDeg)
+                AppLanguage.EN -> "VTG Clutch Wear Angle: %.1f°".format(vtgWearDeg)
+            }
+            val modeLabel = when (strings.language) {
+                AppLanguage.TR -> "Mod: " + if (rwdDyno) "RWD / 2WD DYNO (0/100)" else "AWD Aktif (DSC AÇIK)"
+                AppLanguage.AZ -> "Rejim: " + if (rwdDyno) "RWD / 2WD DYNO (0/100)" else "AWD Aktiv (DSC AÇIQ)"
+                AppLanguage.DE -> "Modus: " + if (rwdDyno) "RWD / 2WD DYNO (0/100)" else "AWD Aktiv (DSC EIN)"
+                AppLanguage.RU -> "Режим: " + if (rwdDyno) "RWD / 2WD DYNO (0/100)" else "AWD Активен (DSC ВКЛ)"
+                AppLanguage.EN -> "Mode: " + if (rwdDyno) "RWD / 2WD DYNO (0/100)" else "AWD Active (DSC ON)"
+            }
             Card(
                 colors = CardDefaults.cardColors(containerColor = adaptiveCardContainer(theme.card)),
                 border = BorderStroke(1.dp, if (rwdDyno) StatusAmber else theme.outline),
@@ -202,16 +253,22 @@ fun TransmissionScreen(
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp
                     )
-                    Text(
-                        text = "VTG Clutch Wear Angle: %.1f°  •  Mode: %s".format(
-                            vtgWearDeg,
-                            if (rwdDyno) "RWD / 2WD DYNO (0/100)" else "AWD Active (DSC ON)"
-                        ),
-                        color = if (rwdDyno) StatusAmber else theme.textPrimary,
-                        fontSize = 11.sp,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.SemiBold
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = vtgWearLabel,
+                            color = theme.textPrimary,
+                            fontSize = 11.sp,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = modeLabel,
+                            color = if (rwdDyno) StatusAmber else StatusGreen,
+                            fontSize = 11.sp,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                     BmwPrimaryButton(
                         text = if (rwdDyno) {
                             when (strings.language) {
@@ -235,11 +292,11 @@ fun TransmissionScreen(
                     )
                     BmwOutlinedButton(
                         text = when (strings.language) {
-                            AppLanguage.TR -> "VTG Yağ Yaşlanma Sayacını Sıfırla (UDS 0x31)"
-                            AppLanguage.AZ -> "VTG Yağ Yaşlanma Sayğacını Sıfırla (UDS 0x31)"
-                            AppLanguage.DE -> "VTG Ölverschleiß zurücksetzen (UDS 0x31)"
-                            AppLanguage.RU -> "Сбросить счётчик масла VTG (UDS 0x31)"
-                            AppLanguage.EN -> "Reset VTG Oil Aging Counter (UDS 0x31)"
+                            AppLanguage.TR -> "VTG Yağ Yaşlanma Sayacını Sıfırla\n(UDS 0x31)"
+                            AppLanguage.AZ -> "VTG Yağ Yaşlanma Sayğacını Sıfırla\n(UDS 0x31)"
+                            AppLanguage.DE -> "VTG Ölverschleiß zurücksetzen\n(UDS 0x31)"
+                            AppLanguage.RU -> "Сбросить счётчик масла VTG\n(UDS 0x31)"
+                            AppLanguage.EN -> "Reset VTG Oil Aging Counter\n(UDS 0x31)"
                         },
                         icon = Icons.Default.Build,
                         modifier = Modifier.fillMaxWidth(),
