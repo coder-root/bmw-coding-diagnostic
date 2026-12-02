@@ -350,14 +350,15 @@ fun BmwPrimaryButton(
     onClick: () -> Unit
 ) {
     val theme = LocalThemeStyle.current
+    val isGlobal = com.punhanaghayev.bimmerpro.ui.theme.LocalAppDesignMode.current == com.punhanaghayev.bimmerpro.ui.theme.AppDesignMode.DESIGN_GLOBAL
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.height(44.dp),
-        shape = RoundedCornerShape(12.dp),
+        modifier = modifier.height(if (isGlobal) 48.dp else 44.dp),
+        shape = RoundedCornerShape(if (isGlobal) 14.dp else 12.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = theme.primary,
-            contentColor = Color.White
+            containerColor = if (isGlobal) Color(0xFFFBBF24) else theme.primary,
+            contentColor = if (isGlobal) Color.Black else Color.White
         ),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
     ) {
@@ -380,15 +381,19 @@ fun BmwOutlinedButton(
     onClick: () -> Unit
 ) {
     val theme = LocalThemeStyle.current
-    val strokeColor = borderColor ?: theme.primaryBright.copy(alpha = 0.85f)
-    val color = contentColor ?: theme.primaryBright
+    val isGlobal = com.punhanaghayev.bimmerpro.ui.theme.LocalAppDesignMode.current == com.punhanaghayev.bimmerpro.ui.theme.AppDesignMode.DESIGN_GLOBAL
+    val strokeColor = if (isGlobal) Color(0xFF252730) else (borderColor ?: theme.primaryBright.copy(alpha = 0.85f))
+    val color = if (isGlobal) Color(0xFFF8FAFC) else (contentColor ?: theme.primaryBright)
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.heightIn(min = 46.dp),
-        shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.5.dp, strokeColor),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = color),
+        shape = RoundedCornerShape(if (isGlobal) 14.dp else 12.dp),
+        border = BorderStroke(if (isGlobal) 1.dp else 1.5.dp, strokeColor),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = if (isGlobal) Color(0xFF1C1E24) else Color.Transparent,
+            contentColor = color
+        ),
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
     ) {
         if (icon != null) {

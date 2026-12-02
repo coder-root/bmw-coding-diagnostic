@@ -30,6 +30,8 @@ enum class AppDesignMode {
     }
 }
 
+val LocalAppDesignMode = androidx.compose.runtime.compositionLocalOf { AppDesignMode.DESIGN_BMW }
+
 object AppDesignStorage {
     private const val PREFS_NAME = "bimmer_pro_settings"
     private const val KEY_DESIGN_MODE = "app_design_mode"

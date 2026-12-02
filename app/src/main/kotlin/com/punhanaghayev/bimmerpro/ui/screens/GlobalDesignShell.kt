@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -18,9 +19,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -129,7 +132,10 @@ enum class GlobalSubRoute {
     PACKET_INSPECTOR,
     TOPOLOGY_SENSORS,
     CONTROL_UNITS,
-    CAR_COMPARE
+    CAR_COMPARE,
+    SUPPORTED_BMW,
+    UPDATES,
+    ABOUT
 }
 
 @Composable
@@ -155,6 +161,14 @@ fun GlobalDesignShell(
     val isConnected = session.connectionState is ConnectionState.Connected
     var selectedTab by remember { mutableIntStateOf(0) }
     var activeTestPlanDtc by remember { mutableStateOf<DtcFault?>(null) }
+
+    BackHandler(enabled = activeSubRoute != null || selectedTab != 0) {
+        if (activeSubRoute != null) {
+            onCloseSubRoute()
+        } else {
+            selectedTab = 0
+        }
+    }
 
     activeTestPlanDtc?.let { dtc ->
         GuidedTestPlanDialog(
@@ -184,6 +198,9 @@ fun GlobalDesignShell(
             GlobalSubRoute.TOPOLOGY_SENSORS -> "ECU Map & Sensors"
             GlobalSubRoute.CONTROL_UNITS -> "Control Units (${session.ecus.size})"
             GlobalSubRoute.CAR_COMPARE -> "Car Compare & Mileage"
+            GlobalSubRoute.SUPPORTED_BMW -> "Supported BMW Vehicles"
+            GlobalSubRoute.UPDATES -> "Updates & Releases"
+            GlobalSubRoute.ABOUT -> "About BMW Expert PRO"
         }
         Scaffold(
             containerColor = GlobalBg,
@@ -193,6 +210,7 @@ fun GlobalDesignShell(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(GlobalCard)
+                        .statusBarsPadding()
                         .padding(horizontal = 8.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -272,9 +290,10 @@ fun GlobalDesignShell(
             }
         }
     ) { innerPadding ->
+        val safeContentMod = Modifier.fillMaxSize().statusBarsPadding().padding(innerPadding)
         when (selectedTab) {
             0 -> GlobalHomeTab(
-                modifier = Modifier.fillMaxSize().padding(innerPadding),
+                modifier = safeContentMod,
                 session = session,
                 isConnected = isConnected,
                 onConnectClick = { onOpenSubRoute(GlobalSubRoute.GARAGE) },
@@ -287,7 +306,7 @@ fun GlobalDesignShell(
             )
 
             1 -> GlobalVehicleTab(
-                modifier = Modifier.fillMaxSize().padding(innerPadding),
+                modifier = safeContentMod,
                 session = session,
                 onOpenSubRoute = onOpenSubRoute,
                 onExportPdf = {
@@ -301,7 +320,7 @@ fun GlobalDesignShell(
             )
 
             2 -> GlobalFaultsTab(
-                modifier = Modifier.fillMaxSize().padding(innerPadding),
+                modifier = safeContentMod,
                 session = session,
                 lang = lang,
                 onSelectDtc = { activeTestPlanDtc = it },
@@ -309,7 +328,7 @@ fun GlobalDesignShell(
             )
 
             3 -> GlobalMoreTab(
-                modifier = Modifier.fillMaxSize().padding(innerPadding),
+                modifier = safeContentMod,
                 session = session,
                 onSwitchDesignMode = onSwitchDesignMode,
                 onOpenSubRoute = onOpenSubRoute
@@ -910,12 +929,16 @@ private fun GlobalConnectScreen(
     val isConnected = session.connectionState is ConnectionState.Connected
     var selectedAdapter by remember { mutableStateOf(session.selectedAdapter) }
     var selectedPurpose by remember { mutableStateOf(session.connectionPurpose) }
+    var showDemoTab by remember { mutableStateOf(session.selectedAdapter.isSimulator) }
     var customHost by remember {
         mutableStateOf(
             if (session.selectedAdapter == AdapterType.VLINKER_BM_WIFI) "192.168.0.10" else ""
         )
     }
     var connectTriggered by remember { mutableStateOf(false) }
+    val realAdapters = remember { AdapterType.entries.filter { !it.isSimulator } }
+    val demoAdapters = remember { AdapterType.entries.filter { it.isSimulator } }
+    val displayedAdapters = if (showDemoTab) demoAdapters else realAdapters
 
     LaunchedEffect(isConnected) {
         if (isConnected && connectTriggered) {
@@ -957,9 +980,54 @@ private fun GlobalConnectScreen(
             }
         }
         item {
-            Text("Adapter / Interface", color = GlobalTextPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (!showDemoTab) GlobalBlue.copy(alpha = 0.22f) else GlobalCard)
+                        .border(1.dp, if (!showDemoTab) GlobalBlue else GlobalBorder, RoundedCornerShape(12.dp))
+                        .clickable {
+                            showDemoTab = false
+                            if (selectedAdapter.isSimulator && realAdapters.isNotEmpty()) {
+                                selectedAdapter = realAdapters.first()
+                            }
+                        }
+                        .padding(vertical = 11.dp)
+                ) {
+                    Text(
+                        text = "Real Adapters (${realAdapters.size})",
+                        color = if (!showDemoTab) GlobalBlue else GlobalTextPrimary,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp
+                    )
+                }
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (showDemoTab) GlobalGreen.copy(alpha = 0.22f) else GlobalCard)
+                        .border(1.dp, if (showDemoTab) GlobalGreen else GlobalBorder, RoundedCornerShape(12.dp))
+                        .clickable {
+                            showDemoTab = true
+                            if (!selectedAdapter.isSimulator && demoAdapters.isNotEmpty()) {
+                                selectedAdapter = demoAdapters.first()
+                            }
+                        }
+                        .padding(vertical = 11.dp)
+                ) {
+                    Text(
+                        text = "Demo Mode (${demoAdapters.size})",
+                        color = if (showDemoTab) GlobalGreen else GlobalTextPrimary,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp
+                    )
+                }
+            }
         }
-        items(AdapterType.entries) { adapter ->
+        items(displayedAdapters) { adapter ->
             val sel = selectedAdapter == adapter
             Row(
                 modifier = Modifier
@@ -1370,7 +1438,10 @@ private fun GlobalMoreTab(
             Triple(Icons.Default.Memory, "Saved Vehicles (CRM)") { onOpenSubRoute(GlobalSubRoute.SAVED_VEHICLES) },
             Triple(Icons.Default.SystemUpdate, "CAN / UDS Packet Inspector") { onOpenSubRoute(GlobalSubRoute.PACKET_INSPECTOR) },
             Triple(Icons.Default.Sensors, "ECU Topology & Sensor Catalog") { onOpenSubRoute(GlobalSubRoute.TOPOLOGY_SENSORS) },
-            Triple(Icons.Default.Speed, "Performance & Virtual Dyno") { onOpenSubRoute(GlobalSubRoute.PERFORMANCE) }
+            Triple(Icons.Default.Speed, "Performance & Virtual Dyno") { onOpenSubRoute(GlobalSubRoute.PERFORMANCE) },
+            Triple(Icons.Default.DirectionsCar, "Supported BMW Vehicles") { onOpenSubRoute(GlobalSubRoute.SUPPORTED_BMW) },
+            Triple(Icons.Default.SystemUpdate, "Updates & Releases") { onOpenSubRoute(GlobalSubRoute.UPDATES) },
+            Triple(Icons.Default.Build, "About & Support") { onOpenSubRoute(GlobalSubRoute.ABOUT) }
         )
 
         items(menuItems) { (icon, title, action) ->

@@ -299,8 +299,12 @@ fun MainNavigation(
         val theme = LocalThemeStyle.current
         CompositionLocalProvider(
             LocalAppStrings provides strings,
-            com.punhanaghayev.bimmerpro.ui.theme.LocalDefaultPanelsExpanded provides defaultPanelsExpanded
+            com.punhanaghayev.bimmerpro.ui.theme.LocalDefaultPanelsExpanded provides defaultPanelsExpanded,
+            com.punhanaghayev.bimmerpro.ui.theme.LocalAppDesignMode provides designMode
         ) {
+            androidx.activity.compose.BackHandler(enabled = activeOverlay != null) {
+                activeOverlay = null
+            }
             // 1. First-launch Language Picker (auto-detected, EN default)
             if (!isLanguageConfirmed) {
                 var draftLang by remember { mutableStateOf(appLanguage) }
@@ -552,6 +556,22 @@ fun MainNavigation(
                                 onOpenDeveloperInfo = { activeOverlay = OverlayRoute.DEVELOPER_INFO },
                                 workshopProfile = workshopProfile,
                                 onSaveWorkshopProfile = viewModel::saveWorkshopProfile
+                            )
+                            com.punhanaghayev.bimmerpro.ui.screens.GlobalSubRoute.SUPPORTED_BMW -> com.punhanaghayev.bimmerpro.ui.screens.SupportedBmwScreen(
+                                onBack = { globalSubRoute = null }
+                            )
+                            com.punhanaghayev.bimmerpro.ui.screens.GlobalSubRoute.UPDATES -> UpdatesAndReleasesScreen(
+                                otaState = otaState,
+                                dataPackStatus = session.dataPackStatus,
+                                dtcDictionaryCount = session.dtcDictionaryCount,
+                                onCheckOta = { viewModel.checkForOtaUpdates(silent = false) },
+                                onDownloadOta = { release -> viewModel.downloadAndInstallOta(context, release) },
+                                onDownloadDataPack = viewModel::downloadDataPack,
+                                onBack = { globalSubRoute = null }
+                            )
+                            com.punhanaghayev.bimmerpro.ui.screens.GlobalSubRoute.ABOUT -> DeveloperInfoScreen(
+                                onExportSupportBundle = { viewModel.exportSupportBundle(context) },
+                                onBack = { globalSubRoute = null }
                             )
                             null -> Unit
                         }
