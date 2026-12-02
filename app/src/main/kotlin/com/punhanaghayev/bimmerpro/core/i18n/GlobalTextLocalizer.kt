@@ -56,6 +56,44 @@ object GlobalTextLocalizer {
             }
         }
 
+        val dtcTitleMatch = Regex("""^(.*?) Arıza Kodu \(([^)]+)\)$""").find(text)
+        if (dtcTitleMatch != null) {
+            val ecu = dtcTitleMatch.groupValues[1]
+            val code = dtcTitleMatch.groupValues[2]
+            return when (language) {
+                AppLanguage.EN -> "$ecu Fault Code ($code)"
+                AppLanguage.DE -> "$ecu Fehlercode ($code)"
+                AppLanguage.AZ -> "$ecu Xəta Kodu ($code)"
+                AppLanguage.RU -> "$ecu Код ошибки ($code)"
+                AppLanguage.TR -> text
+            }
+        }
+
+        val physReadMatch = Regex("""^Fiziksel ECU üzerinden UDS 0x19 ile okundu \(Status=([^,]+), ([^)]+)\)\.$""").find(text)
+        if (physReadMatch != null) {
+            val status = physReadMatch.groupValues[1]
+            val mem = physReadMatch.groupValues[2]
+            return when (language) {
+                AppLanguage.EN -> "Read from physical ECU via UDS 0x19 (Status=$status, $mem)."
+                AppLanguage.DE -> "Über UDS 0x19 vom physischen Steuergerät gelesen (Status=$status, $mem)."
+                AppLanguage.AZ -> "Fiziki ECU-dan UDS 0x19 ilə oxundu (Status=$status, $mem)."
+                AppLanguage.RU -> "Считано с физического ЭБУ по UDS 0x19 (Статус=$status, $mem)."
+                AppLanguage.TR -> text
+            }
+        }
+
+        val testPlanMatch = Regex("""^Detaylı test planı için (.*?) canlı sensör verilerini kontrol edin\.$""").find(text)
+        if (testPlanMatch != null) {
+            val ecu = testPlanMatch.groupValues[1]
+            return when (language) {
+                AppLanguage.EN -> "Check $ecu live sensor data for detailed test plan."
+                AppLanguage.DE -> "Live-Sensordaten von $ecu für den detaillierten Prüfplan prüfen."
+                AppLanguage.AZ -> "Ətraflı test planı üçün $ecu canlı sensor məlumatlarını yoxlayın."
+                AppLanguage.RU -> "Проверьте текущие данные датчиков $ecu для детального плана проверки."
+                AppLanguage.TR -> text
+            }
+        }
+
         // Compound coding backup summary: "<Preset Title>: <Old Option> -> <New Option>"
         if (text.contains(": ") && text.contains(" -> ")) {
             val colonIdx = text.indexOf(": ")

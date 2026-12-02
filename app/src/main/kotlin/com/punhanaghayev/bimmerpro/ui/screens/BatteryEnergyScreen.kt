@@ -147,18 +147,27 @@ fun BatteryEnergyScreen(
                         color = if (soh >= 75) StatusGreen else if (soh >= 55) StatusAmber else StatusRed,
                         trackColor = theme.cardElevated
                     )
-                    Text(
-                        text = (when (strings.language) {
-                            AppLanguage.TR -> "5 Günlük Uyku Akımı (mA): "
-                            AppLanguage.AZ -> "5 Günlük Yuxu Cərəyanı (mA): "
-                            AppLanguage.DE -> "5-Tage-Ruhestrom (mA): "
-                            AppLanguage.RU -> "Ток покоя за 5 дней (мА): "
-                            AppLanguage.EN -> "5-Day Sleep Current (mA): "
-                        }) + sleepDays.joinToString(" • ") { "${it}mA" },
-                        color = if (sleepDays.any { it > 80 }) StatusRed else theme.textSecondary,
-                        fontSize = 10.sp,
-                        fontFamily = FontFamily.Monospace
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = when (strings.language) {
+                                AppLanguage.TR -> "5 Günlük Uyku Akımı (mA):"
+                                AppLanguage.AZ -> "5 Günlük Yuxu Cərəyanı (mA):"
+                                AppLanguage.DE -> "5-Tage-Ruhestrom (mA):"
+                                AppLanguage.RU -> "Ток покоя за 5 дней (мА):"
+                                AppLanguage.EN -> "5-Day Sleep Current (mA):"
+                            },
+                            color = theme.textSecondary,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = sleepDays.joinToString(" • ") { "${it}mA" },
+                            color = if (sleepDays.any { it > 80 }) StatusRed else theme.textPrimary,
+                            fontSize = 10.sp,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                     BmwOutlinedButton(
                         text = when (strings.language) {
                             AppLanguage.TR -> "Marş Voltaj Düşüş Testi (Cranking Health)"
@@ -306,12 +315,21 @@ fun BatteryEnergyScreen(
                             fontSize = 11.sp,
                             fontFamily = FontFamily.Monospace
                         )
-                        Text(
-                            text = "Module Temp: %.1f–%.1f°C • Isolation: > 500 MΩ".format(hv.minModuleTempC, hv.maxModuleTempC),
-                            color = theme.textSecondary,
-                            fontSize = 11.sp,
-                            fontFamily = FontFamily.Monospace
-                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = "Module Temp: %.1f–%.1f°C".format(hv.minModuleTempC, hv.maxModuleTempC),
+                                color = theme.textSecondary,
+                                fontSize = 11.sp,
+                                fontFamily = FontFamily.Monospace
+                            )
+                            Text(
+                                text = "Isolation: > 500 MΩ",
+                                color = StatusGreen,
+                                fontSize = 11.sp,
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
                     } else {
                         Text(
                             text = when (strings.language) {

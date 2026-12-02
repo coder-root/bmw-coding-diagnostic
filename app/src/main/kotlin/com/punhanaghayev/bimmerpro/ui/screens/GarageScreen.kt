@@ -119,7 +119,7 @@ fun GarageScreen(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = com.punhanaghayev.bimmerpro.ui.theme.adaptiveListPadding(),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
             GarageHeroHeader(connectionState = session.connectionState)
@@ -132,9 +132,7 @@ fun GarageScreen(
             val connectedAsPhysical = isConnectedNow && !session.selectedAdapter.isSimulator
 
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (!connectedAsSimulator) {
@@ -574,7 +572,7 @@ fun GarageScreen(
                 border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
                 shape = RoundedCornerShape(16.dp)
             ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = if (isSimulatorMode) strings.simulatorModeLabel else strings.connectionHubTitle,
                         style = MaterialTheme.typography.titleSmall,
@@ -906,9 +904,9 @@ private fun ModeSelectorCard(
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 12.dp),
+                .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
         ) {
             Icon(
                 imageVector = icon,

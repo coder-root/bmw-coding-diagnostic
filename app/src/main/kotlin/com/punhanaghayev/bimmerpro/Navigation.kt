@@ -876,11 +876,11 @@ fun MainNavigation(
                                                 text = {
                                                     Text(
                                                         when (strings.language) {
-                                                            AppLanguage.TR -> "Şanzıman & Aktarma (ZF8/xDrive)"
-                                                            AppLanguage.AZ -> "Sürətlər Qutusu (ZF8/xDrive)"
-                                                            AppLanguage.DE -> "Getriebe & Antrieb (ZF8/xDrive)"
-                                                            AppLanguage.RU -> "КПП и Трансмиссия (ZF8/xDrive)"
-                                                            AppLanguage.EN -> "Transmission (ZF8 / xDrive)"
+                                                            AppLanguage.TR -> "Şanzıman & Aktarma (EGS / xDrive)"
+                                                            AppLanguage.AZ -> "Sürətlər Qutusu & Ötürücü (EGS / xDrive)"
+                                                            AppLanguage.DE -> "Getriebe & Antrieb (EGS / xDrive)"
+                                                            AppLanguage.RU -> "КПП и Трансмиссия (EGS / xDrive)"
+                                                            AppLanguage.EN -> "Transmission & Drivetrain (EGS / xDrive)"
                                                         }
                                                     )
                                                 },

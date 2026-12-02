@@ -439,7 +439,7 @@ fun LiveScreen(
                             color = theme.textPrimary
                         )
                         Text(
-                            text = "UDS 0x22 • ${session.engineDidProfile.ecuFamilyTag} (${session.engineDidProfile.displayName})",
+                            text = "UDS 0x22 • ${session.engineDidProfile.ecuFamilyTag} (${session.engineDidProfile.localizedName(strings.language)})",
                             color = theme.primaryBright,
                             fontSize = 11.sp
                         )

@@ -132,11 +132,11 @@ fun TransmissionScreen(
         // 1. ZF8HP / DKG Summary & Flash Status
         item {
             val zfCardTitle = when (strings.language) {
-                AppLanguage.TR -> "ZF8HP / DKG Telemetri & Kalibrasyon"
-                AppLanguage.AZ -> "ZF8HP / DKG Telemetriya & Kalibrasiya"
-                AppLanguage.DE -> "ZF8HP / DKG Telemetrie & Kalibrierung"
-                AppLanguage.RU -> "Телеметрия и калибровка ZF8HP / DKG"
-                AppLanguage.EN -> "ZF8HP / DKG Telemetry & Calibration"
+                AppLanguage.TR -> "${txFamily.shortTag} Telemetri & Kalibrasyon"
+                AppLanguage.AZ -> "${txFamily.shortTag} Telemetriya & Kalibrasiya"
+                AppLanguage.DE -> "${txFamily.shortTag} Telemetrie & Kalibrierung"
+                AppLanguage.RU -> "Телеметрия и калибровка ${txFamily.shortTag}"
+                AppLanguage.EN -> "${txFamily.shortTag} Telemetry & Calibration"
             }
             val flashLabel = when (strings.language) {
                 AppLanguage.TR -> "Yazılım"

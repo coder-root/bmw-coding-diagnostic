@@ -7,7 +7,38 @@ enum class EngineDidProfile(
     DDE7_DIESEL("F-Serisi Dizel (N47 / N57 / B47)", "DDE7 / DDE73"),
     MEVD17_F_PETROL("F-Serisi Benzin Turbo (N20 / N55 / S55)", "MEVD1724 / MEVD17"),
     MG1_MD1_G_SERIES("G/U-Serisi Modern (B48 / B58 / B47 / S58)", "DME8 / MG1CS / MD1"),
-    MSD80_E_SERIES("E-Serisi Pre-LCI / LCI (N52 / N54 / M57)", "MSD80 / MSV80 / DDE6")
+    MSD80_E_SERIES("E-Serisi Pre-LCI / LCI (N52 / N54 / M57)", "MSD80 / MSV80 / DDE6");
+
+    fun localizedName(language: com.punhanaghayev.bimmerpro.core.i18n.AppLanguage): String = when (this) {
+        DDE7_DIESEL -> when (language) {
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "F-Series Diesel (N47 / N57 / B47)"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "F-Serie Diesel (N47 / N57 / B47)"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "F-Seriyası Dizel (N47 / N57 / B47)"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "F-Серия Дизель (N47 / N57 / B47)"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> displayName
+        }
+        MEVD17_F_PETROL -> when (language) {
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "F-Series Petrol Turbo (N20 / N55 / S55)"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "F-Serie Benzin Turbo (N20 / N55 / S55)"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "F-Seriyası Benzin Turbo (N20 / N55 / S55)"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "F-Серия Бензин Турбо (N20 / N55 / S55)"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> displayName
+        }
+        MG1_MD1_G_SERIES -> when (language) {
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "G/U-Series Modern (B48 / B58 / B47 / S58)"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "G/U-Serie Modern (B48 / B58 / B47 / S58)"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "G/U-Seriyası Müasir (B48 / B58 / B47 / S58)"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "G/U-Серия Современные (B48 / B58 / B47 / S58)"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> displayName
+        }
+        MSD80_E_SERIES -> when (language) {
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "E-Series Pre-LCI / LCI (N52 / N54 / M57)"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "E-Serie Pre-LCI / LCI (N52 / N54 / M57)"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "E-Seriyası Pre-LCI / LCI (N52 / N54 / M57)"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "E-Серия Pre-LCI / LCI (N52 / N54 / M57)"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> displayName
+        }
+    }
 }
 
 /**
