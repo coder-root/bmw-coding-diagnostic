@@ -324,66 +324,97 @@ object OtaUpdateManager {
         }
     }
 
+    private fun mapDto(dto: GitHubReleaseDto): AppReleaseInfo {
+        val apkAsset = dto.assets.firstOrNull { it.name.endsWith(".apk", ignoreCase = true) }
+        return AppReleaseInfo(
+            tagName = dto.tagName,
+            versionName = dto.tagName.removePrefix("v").removePrefix("V"),
+            title = dto.name.ifBlank { dto.tagName },
+            changelog = dto.body.ifBlank { "Sürüm notu girilmemiş." },
+            publishedDate = formatPublishedDate(dto.publishedAt),
+            apkDownloadUrl = apkAsset?.browserDownloadUrl,
+            apkSizeBytes = apkAsset?.size ?: 0L
+        )
+    }
+
     internal fun parseReleases(rawJson: String): List<AppReleaseInfo> {
         val dtos = json.decodeFromString<List<GitHubReleaseDto>>(rawJson)
         return dtos
             .filter { !it.draft }
-            .map { dto ->
-                val apkAsset = dto.assets.firstOrNull { it.name.endsWith(".apk", ignoreCase = true) }
-                AppReleaseInfo(
-                    tagName = dto.tagName,
-                    versionName = dto.tagName.removePrefix("v").removePrefix("V"),
-                    title = dto.name.ifBlank { dto.tagName },
-                    changelog = dto.body.ifBlank { "Sürüm notu girilmemiş." },
-                    publishedDate = formatPublishedDate(dto.publishedAt),
-                    apkDownloadUrl = apkAsset?.browserDownloadUrl,
-                    apkSizeBytes = apkAsset?.size ?: 0L
-                )
-            }
+            .map { mapDto(it) }
     }
 
-    suspend fun fetchReleases(): List<AppReleaseInfo> = withContext(Dispatchers.IO) {
-        val conn = (URL("$RELEASES_API?per_page=20").openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            connectTimeout = 6000
-            readTimeout = 6000
-            setRequestProperty("Accept", "application/vnd.github+json")
-            setRequestProperty("User-Agent", "BMWExpertPRO-Android-OTA")
-        }
-        try {
-            val code = conn.responseCode
-            if (code in 200..299) {
-                val body = conn.inputStream.bufferedReader().use { it.readText() }
-                return@withContext parseReleases(body)
+    private fun fetchLatestReleaseDirect(): AppReleaseInfo? {
+        runCatching {
+            val conn = (URL("$RELEASES_API/latest?t=${System.currentTimeMillis()}").openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 5000
+                readTimeout = 5000
+                setRequestProperty("Accept", "application/vnd.github+json")
+                setRequestProperty("Cache-Control", "no-cache")
+                setRequestProperty("User-Agent", "BMWExpertPRO-Android-OTA")
             }
-            // Fallback to /releases/latest redirect (works without API rate limit)
+            try {
+                if (conn.responseCode in 200..299) {
+                    val body = conn.inputStream.bufferedReader().use { it.readText() }
+                    val dto = json.decodeFromString<GitHubReleaseDto>(body)
+                    if (!dto.draft) return mapDto(dto)
+                }
+            } finally {
+                conn.disconnect()
+            }
+        }
+        return runCatching {
             val latestConn = (URL("https://github.com/$GITHUB_OWNER/$GITHUB_REPO/releases/latest").openConnection() as HttpURLConnection).apply {
                 instanceFollowRedirects = true
-                connectTimeout = 6000
-                readTimeout = 6000
+                connectTimeout = 5000
+                readTimeout = 5000
                 setRequestProperty("User-Agent", "BMWExpertPRO-Android-OTA")
             }
             try {
                 latestConn.responseCode
-                val finalUrl = latestConn.url.toString()
-                val tag = finalUrl.substringAfterLast("/tag/", "").trim()
+                val tag = latestConn.url.toString().substringAfterLast("/tag/", "").trim()
                 if (tag.isNotBlank()) {
                     val ver = tag.removePrefix("v").removePrefix("V")
-                    return@withContext listOf(
-                        AppReleaseInfo(
-                            tagName = tag,
-                            versionName = ver,
-                            title = "BMW Expert PRO $tag",
-                            changelog = "GitHub Release $tag",
-                            publishedDate = "Latest",
-                            apkDownloadUrl = "https://github.com/$GITHUB_OWNER/$GITHUB_REPO/releases/download/$tag/BMW_Expert_PRO_$ver.apk",
-                            apkSizeBytes = 0L
-                        )
+                    AppReleaseInfo(
+                        tagName = tag,
+                        versionName = ver,
+                        title = "BMW Expert PRO $tag",
+                        changelog = "GitHub Release $tag",
+                        publishedDate = "Latest",
+                        apkDownloadUrl = "https://github.com/$GITHUB_OWNER/$GITHUB_REPO/releases/download/$tag/BMW_Expert_PRO_$ver.apk",
+                        apkSizeBytes = 0L
                     )
-                }
+                } else null
             } finally {
                 latestConn.disconnect()
             }
+        }.getOrNull()
+    }
+
+    suspend fun fetchReleases(): List<AppReleaseInfo> = withContext(Dispatchers.IO) {
+        val latestDirect = fetchLatestReleaseDirect()
+        val conn = (URL("$RELEASES_API?per_page=20&t=${System.currentTimeMillis()}").openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 6000
+            readTimeout = 6000
+            setRequestProperty("Accept", "application/vnd.github+json")
+            setRequestProperty("Cache-Control", "no-cache")
+            setRequestProperty("User-Agent", "BMWExpertPRO-Android-OTA")
+        }
+        try {
+            val code = conn.responseCode
+            val listReleases = if (code in 200..299) {
+                val body = conn.inputStream.bufferedReader().use { it.readText() }
+                parseReleases(body)
+            } else {
+                emptyList()
+            }
+            if (latestDirect != null) {
+                val merged = listOf(latestDirect) + listReleases.filterNot { it.tagName.equals(latestDirect.tagName, ignoreCase = true) }
+                return@withContext merged
+            }
+            if (listReleases.isNotEmpty()) return@withContext listReleases
             error("GitHub API HTTP $code")
         } finally {
             conn.disconnect()
