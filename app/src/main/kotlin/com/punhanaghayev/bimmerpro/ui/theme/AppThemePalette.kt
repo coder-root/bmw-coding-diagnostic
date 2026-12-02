@@ -137,6 +137,21 @@ enum class AppThemeStyle(
         accentRed = Color(0xFFE21A22),
         textPrimary = Color(0xFFFAFAFA),
         textSecondary = Color(0xFFA1A1AA)
+    ),
+    GLOBAL_OLED(
+        id = "global_oled",
+        displayName = "Global OLED",
+        isDark = true,
+        bg = Color(0xFF0A0A0C),
+        surface = Color(0xFF0E0F13),
+        card = Color(0xFF141519),
+        cardElevated = Color(0xFF1C1E24),
+        outline = Color(0xFF252730),
+        primary = Color(0xFF3B82F6),
+        primaryBright = Color(0xFF60A5FA),
+        accentRed = Color(0xFFEF4444),
+        textPrimary = Color(0xFFF8FAFC),
+        textSecondary = Color(0xFF94A3B8)
     );
 
     companion object {

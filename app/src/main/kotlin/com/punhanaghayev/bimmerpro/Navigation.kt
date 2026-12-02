@@ -288,7 +288,14 @@ fun MainNavigation(
         }
     }
 
-    BimmerProTheme(themeStyle = themeStyle, layoutStyle = layoutStyle) {
+    BimmerProTheme(
+        themeStyle = if (designMode == com.punhanaghayev.bimmerpro.ui.theme.AppDesignMode.DESIGN_GLOBAL) {
+            AppThemeStyle.GLOBAL_OLED
+        } else {
+            themeStyle
+        },
+        layoutStyle = layoutStyle
+    ) {
         val theme = LocalThemeStyle.current
         CompositionLocalProvider(
             LocalAppStrings provides strings,
@@ -394,8 +401,17 @@ fun MainNavigation(
                 com.punhanaghayev.bimmerpro.ui.screens.GlobalDesignShell(
                     session = session,
                     snackbarHostState = snackbarHostState,
+                    onConnect = { adapter: com.punhanaghayev.bimmerpro.core.protocol.AdapterType, host: String, port: Int?, purpose: com.punhanaghayev.bimmerpro.data.ConnectionPurpose ->
+                        if (adapter == com.punhanaghayev.bimmerpro.core.protocol.AdapterType.USB_KDCAN) {
+                            HardwarePermissionHelper.requestUsbKdcanPermissionIfNeeded(context)
+                        }
+                        viewModel.connect(adapter, host, port, purpose)
+                    },
+                    onDisconnect = viewModel::disconnect,
                     onRunScan = { selected -> viewModel.runFullScan(selected) },
                     onClearAllDtcs = viewModel::clearAllDtcs,
+                    onClearEcuDtcs = viewModel::clearEcuDtcs,
+                    onSendEcuReset = viewModel::sendEcuReset,
                     onSwitchDesignMode = { newMode ->
                         designMode = newMode
                         com.punhanaghayev.bimmerpro.ui.theme.AppDesignStorage.save(context, newMode)
@@ -406,30 +422,9 @@ fun MainNavigation(
                     onCloseSubRoute = { globalSubRoute = null },
                     subRouteContent = {
                         when (globalSubRoute) {
-                            com.punhanaghayev.bimmerpro.ui.screens.GlobalSubRoute.GARAGE -> GarageScreen(
-                                session = session,
-                                onConnect = { adapter, host, port, purpose ->
-                                    if (adapter == AdapterType.USB_KDCAN) {
-                                        HardwarePermissionHelper.requestUsbKdcanPermissionIfNeeded(context)
-                                    }
-                                    viewModel.connect(adapter, host, port, purpose)
-                                },
-                                onDisconnect = viewModel::disconnect,
-                                onSwitchPurpose = viewModel::switchConnectionPurpose,
-                                onAdjustSimVoltage = viewModel::adjustSimulatedVoltage,
-                                onScanHardware = {
-                                    val missingBt = HardwarePermissionHelper.requiredBluetoothPermissions()
-                                    if (missingBt.isNotEmpty() && !HardwarePermissionHelper.hasAllBluetoothPermissions(context)) {
-                                        btPermissionLauncher.launch(missingBt)
-                                    } else {
-                                        HardwarePermissionHelper.requestUsbKdcanPermissionIfNeeded(context)
-                                        viewModel.scanHardware()
-                                    }
-                                },
-                                onSelectBleDevice = viewModel::selectBleDevice,
-                                onNavigateToTab = { globalSubRoute = null },
-                                onRunAdapterHealthCheck = viewModel::runAdapterHealthCheck
-                            )
+                            com.punhanaghayev.bimmerpro.ui.screens.GlobalSubRoute.GARAGE -> Unit
+                            com.punhanaghayev.bimmerpro.ui.screens.GlobalSubRoute.CONTROL_UNITS -> Unit
+                            com.punhanaghayev.bimmerpro.ui.screens.GlobalSubRoute.CAR_COMPARE -> Unit
                             com.punhanaghayev.bimmerpro.ui.screens.GlobalSubRoute.CODING -> CodingScreen(
                                 session = session,
                                 onApplyPreset = viewModel::applyPresetCoding,

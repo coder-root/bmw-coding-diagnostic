@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -31,15 +32,12 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Notifications
@@ -63,12 +61,13 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -77,8 +76,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
@@ -90,12 +93,17 @@ import androidx.compose.ui.unit.sp
 import com.punhanaghayev.bimmerpro.core.bmw.DtcFault
 import com.punhanaghayev.bimmerpro.core.bmw.DtcSeverity
 import com.punhanaghayev.bimmerpro.core.bmw.EcuAddress
+import com.punhanaghayev.bimmerpro.core.bmw.TamperStatus
 import com.punhanaghayev.bimmerpro.core.i18n.AppLanguage
 import com.punhanaghayev.bimmerpro.core.i18n.GlobalTextLocalizer
 import com.punhanaghayev.bimmerpro.core.i18n.LocalAppStrings
+import com.punhanaghayev.bimmerpro.core.protocol.AdapterTransportKind
+import com.punhanaghayev.bimmerpro.core.protocol.AdapterType
 import com.punhanaghayev.bimmerpro.core.protocol.ConnectionState
 import com.punhanaghayev.bimmerpro.core.report.PdfExpertiseGenerator
 import com.punhanaghayev.bimmerpro.data.BimmerSessionState
+import com.punhanaghayev.bimmerpro.data.ConnectionPurpose
+import com.punhanaghayev.bimmerpro.ui.components.BmwCompactTextField
 import com.punhanaghayev.bimmerpro.ui.components.GuidedTestPlanDialog
 import com.punhanaghayev.bimmerpro.ui.theme.AppDesignMode
 
@@ -119,15 +127,21 @@ enum class GlobalSubRoute {
     PERFORMANCE,
     SAVED_VEHICLES,
     PACKET_INSPECTOR,
-    TOPOLOGY_SENSORS
+    TOPOLOGY_SENSORS,
+    CONTROL_UNITS,
+    CAR_COMPARE
 }
 
 @Composable
 fun GlobalDesignShell(
     session: BimmerSessionState,
     snackbarHostState: SnackbarHostState,
+    onConnect: (AdapterType, String, Int?, ConnectionPurpose) -> Unit,
+    onDisconnect: () -> Unit,
     onRunScan: (Set<Int>?) -> Unit,
     onClearAllDtcs: () -> Unit,
+    onClearEcuDtcs: (Int, String) -> Unit,
+    onSendEcuReset: (Int, String, Int) -> Unit,
     onSwitchDesignMode: (AppDesignMode) -> Unit,
     onOpenSubRoute: (GlobalSubRoute) -> Unit,
     activeSubRoute: GlobalSubRoute?,
@@ -159,15 +173,17 @@ fun GlobalDesignShell(
 
     if (activeSubRoute != null) {
         val routeTitle = when (activeSubRoute) {
-            GlobalSubRoute.GARAGE -> strings.tabGarage
-            GlobalSubRoute.CODING -> strings.tabCoding
-            GlobalSubRoute.LIVE -> strings.tabLive
-            GlobalSubRoute.SERVICE -> strings.tabService
-            GlobalSubRoute.SETTINGS -> strings.tabDeveloper
+            GlobalSubRoute.GARAGE -> "Connect & Adapter"
+            GlobalSubRoute.CODING -> "One-Click Apps & Coding"
+            GlobalSubRoute.LIVE -> "Live Data & Telemetry"
+            GlobalSubRoute.SERVICE -> "Service & Resets"
+            GlobalSubRoute.SETTINGS -> "Settings"
             GlobalSubRoute.PERFORMANCE -> "Performance & Dyno"
             GlobalSubRoute.SAVED_VEHICLES -> "Saved Vehicles (CRM)"
             GlobalSubRoute.PACKET_INSPECTOR -> "CAN / UDS Inspector"
             GlobalSubRoute.TOPOLOGY_SENSORS -> "ECU Map & Sensors"
+            GlobalSubRoute.CONTROL_UNITS -> "Control Units (${session.ecus.size})"
+            GlobalSubRoute.CAR_COMPARE -> "Car Compare & Mileage"
         }
         Scaffold(
             containerColor = GlobalBg,
@@ -188,7 +204,24 @@ fun GlobalDesignShell(
             }
         ) { innerPadding ->
             Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-                subRouteContent()
+                when (activeSubRoute) {
+                    GlobalSubRoute.GARAGE -> GlobalConnectScreen(
+                        session = session,
+                        onConnect = onConnect,
+                        onDisconnect = onDisconnect,
+                        onConnectedDone = onCloseSubRoute
+                    )
+                    GlobalSubRoute.CONTROL_UNITS -> GlobalControlUnitsScreen(
+                        session = session,
+                        onClearEcuDtcs = onClearEcuDtcs,
+                        onResetEcu = onSendEcuReset,
+                        onOpenTopologySensors = { onOpenSubRoute(GlobalSubRoute.TOPOLOGY_SENSORS) }
+                    )
+                    GlobalSubRoute.CAR_COMPARE -> GlobalCarCompareScreen(
+                        session = session
+                    )
+                    else -> subRouteContent()
+                }
             }
         }
         return
@@ -244,7 +277,6 @@ fun GlobalDesignShell(
                 modifier = Modifier.fillMaxSize().padding(innerPadding),
                 session = session,
                 isConnected = isConnected,
-                lang = lang,
                 onConnectClick = { onOpenSubRoute(GlobalSubRoute.GARAGE) },
                 onScanClick = { onRunScan(null) },
                 onClearDtcs = onClearAllDtcs,
@@ -257,7 +289,6 @@ fun GlobalDesignShell(
             1 -> GlobalVehicleTab(
                 modifier = Modifier.fillMaxSize().padding(innerPadding),
                 session = session,
-                lang = lang,
                 onOpenSubRoute = onOpenSubRoute,
                 onExportPdf = {
                     val p = profile ?: return@GlobalVehicleTab
@@ -280,7 +311,6 @@ fun GlobalDesignShell(
             3 -> GlobalMoreTab(
                 modifier = Modifier.fillMaxSize().padding(innerPadding),
                 session = session,
-                lang = lang,
                 onSwitchDesignMode = onSwitchDesignMode,
                 onOpenSubRoute = onOpenSubRoute
             )
@@ -309,9 +339,10 @@ private fun GlobalHeaderBar(
                     .background(if (isConnected) GlobalGreen else GlobalYellow)
             )
             Text(
-                text = if (isConnected) "Connected • ${session.selectedAdapter.displayName}" else "Tap to Connect Adapter",
-                color = GlobalTextMuted,
-                fontSize = 11.sp
+                text = if (isConnected) "Connected • ${session.selectedAdapter.displayName}" else "Disconnected • Tap to Connect",
+                color = if (isConnected) GlobalTextMuted else GlobalYellow,
+                fontSize = 11.sp,
+                fontWeight = if (isConnected) FontWeight.Normal else FontWeight.SemiBold
             )
         }
         Spacer(Modifier.height(4.dp))
@@ -358,11 +389,75 @@ private fun GlobalPillBadge(icon: ImageVector, text: String, tint: Color) {
 }
 
 @Composable
+private fun GlobalCarSideSilhouette(chassisCode: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(92.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.fillMaxWidth(0.82f).height(84.dp)) {
+            val w = size.width
+            val h = size.height
+            // Studio shadow
+            drawOval(
+                brush = Brush.radialGradient(
+                    colors = listOf(Color(0xFF3B82F6).copy(alpha = 0.22f), Color.Transparent),
+                    center = Offset(w * 0.5f, h * 0.85f),
+                    radius = w * 0.45f
+                ),
+                topLeft = Offset(w * 0.05f, h * 0.72f),
+                size = androidx.compose.ui.geometry.Size(w * 0.9f, h * 0.22f)
+            )
+            // Sleek BMW Sedan side profile
+            val carBody = Path().apply {
+                moveTo(w * 0.08f, h * 0.68f)
+                lineTo(w * 0.09f, h * 0.52f)
+                lineTo(w * 0.30f, h * 0.43f)
+                lineTo(w * 0.46f, h * 0.22f)
+                lineTo(w * 0.74f, h * 0.22f)
+                lineTo(w * 0.88f, h * 0.41f)
+                lineTo(w * 0.93f, h * 0.46f)
+                lineTo(w * 0.91f, h * 0.68f)
+                close()
+            }
+            drawPath(
+                path = carBody,
+                brush = Brush.verticalGradient(listOf(Color(0xFF334155), Color(0xFF1E293B), Color(0xFF0F172A)))
+            )
+            drawPath(carBody, Color(0xFF94A3B8).copy(alpha = 0.85f), style = Stroke(width = 2.2f, join = StrokeJoin.Round))
+            // Side window greenhouse
+            val window = Path().apply {
+                moveTo(w * 0.35f, h * 0.41f)
+                lineTo(w * 0.47f, h * 0.26f)
+                lineTo(w * 0.72f, h * 0.26f)
+                lineTo(w * 0.82f, h * 0.41f)
+                close()
+            }
+            drawPath(window, Color(0xFF0A0F1A))
+            drawPath(window, Color(0xFF60A5FA).copy(alpha = 0.55f), style = Stroke(1.5f))
+            // Wheels
+            listOf(w * 0.24f, w * 0.76f).forEach { cx ->
+                drawCircle(Color(0xFF05070B), radius = h * 0.17f, center = Offset(cx, h * 0.69f))
+                drawCircle(Color(0xFFCBD5E1), radius = h * 0.17f, center = Offset(cx, h * 0.69f), style = Stroke(2.4f))
+                drawCircle(Color(0xFF3B82F6), radius = h * 0.08f, center = Offset(cx, h * 0.69f), style = Stroke(2f))
+            }
+        }
+        Text(
+            text = chassisCode,
+            color = GlobalTextMuted.copy(alpha = 0.6f),
+            fontSize = 10.sp,
+            fontFamily = FontFamily.Monospace,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 8.dp)
+        )
+    }
+}
+
+@Composable
 private fun GlobalHomeTab(
     modifier: Modifier,
     session: BimmerSessionState,
     isConnected: Boolean,
-    lang: AppLanguage,
     onConnectClick: () -> Unit,
     onScanClick: () -> Unit,
     onClearDtcs: () -> Unit,
@@ -386,6 +481,10 @@ private fun GlobalHomeTab(
             GlobalHeaderBar(session = session, isConnected = isConnected, onConnectClick = onConnectClick)
         }
 
+        item {
+            GlobalCarSideSilhouette(chassisCode = session.vehicleProfile?.chassis?.code ?: "BMW")
+        }
+
         // 5 Circular Subsystem Status Icons
         item {
             val subsystems = listOf(
@@ -396,7 +495,7 @@ private fun GlobalHomeTab(
                 Triple(Icons.Default.Warning, otherFaults, "SYS")
             )
             Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 subsystems.forEach { (icon, count, label) ->
@@ -405,7 +504,11 @@ private fun GlobalHomeTab(
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(4.dp),
-                            modifier = Modifier.clickable { if (hasFault) onOpenFaults() else onScanClick() }
+                            modifier = Modifier.clickable {
+                                if (!isConnected) onConnectClick()
+                                else if (hasFault) onOpenFaults()
+                                else onScanClick()
+                            }
                         ) {
                             Box(
                                 contentAlignment = Alignment.Center,
@@ -440,7 +543,7 @@ private fun GlobalHomeTab(
             }
         }
 
-        // Scan / Faults Summary Card
+        // Connect / Scan / Faults Summary Card
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = GlobalCard),
@@ -448,7 +551,23 @@ private fun GlobalHomeTab(
                 shape = RoundedCornerShape(18.dp)
             ) {
                 Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (session.isScanning) {
+                    if (!isConnected) {
+                        Button(
+                            onClick = onConnectClick,
+                            modifier = Modifier.fillMaxWidth().height(50.dp),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = GlobalYellow, contentColor = Color.Black)
+                        ) {
+                            Text("Connect to BMW", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        }
+                        Text(
+                            text = "Select vLinker Wi-Fi, ENET, USB K-DCAN, Bluetooth or Simulator.",
+                            color = GlobalTextMuted,
+                            fontSize = 12.sp,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    } else if (session.isScanning) {
                         val pct = (session.scanProgress * 100).toInt().coerceIn(0, 100)
                         Button(
                             onClick = {},
@@ -606,7 +725,7 @@ private fun GlobalHomeTab(
             }
         }
 
-        // Live Telemetry & Car Alerts Card
+        // Live Telemetry Quick Card
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = GlobalCard),
@@ -647,7 +766,6 @@ private fun GlobalHomeTab(
 private fun GlobalVehicleTab(
     modifier: Modifier,
     session: BimmerSessionState,
-    lang: AppLanguage,
     onOpenSubRoute: (GlobalSubRoute) -> Unit,
     onExportPdf: () -> Unit
 ) {
@@ -702,34 +820,24 @@ private fun GlobalVehicleTab(
             }
         }
 
-        // Digital Odometer Display
+        // Car Compare / Mileage Check Banner
         item {
-            val kmStr = (profile?.odometerKm ?: 0).toString().padStart(7, '0')
             Card(
                 colors = CardDefaults.cardColors(containerColor = GlobalCard),
                 border = BorderStroke(1.dp, GlobalBorder),
-                shape = RoundedCornerShape(18.dp)
+                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier.clickable { onOpenSubRoute(GlobalSubRoute.CAR_COMPARE) }
             ) {
-                Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Odometer", color = GlobalTextPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                        Text(profile?.chassis?.code ?: "BMW", color = GlobalGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("See how your car compares", color = GlobalTextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        Text("Odometer & Mileage Tamper Audit", color = GlobalBlue, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                     }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        kmStr.forEach { digit ->
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(42.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(GlobalCardElevated)
-                                    .border(1.dp, GlobalBorder, RoundedCornerShape(8.dp))
-                            ) {
-                                Text(digit.toString(), color = GlobalTextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                            }
-                        }
-                    }
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = GlobalTextMuted)
                 }
             }
         }
@@ -742,7 +850,7 @@ private fun GlobalVehicleTab(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     GlobalFeatureTile(Modifier.weight(1f), Icons.Default.Code, "Apps / Coding") { onOpenSubRoute(GlobalSubRoute.CODING) }
-                    GlobalFeatureTile(Modifier.weight(1f), Icons.Default.Memory, "Control units (${session.ecus.size})") { onOpenSubRoute(GlobalSubRoute.TOPOLOGY_SENSORS) }
+                    GlobalFeatureTile(Modifier.weight(1f), Icons.Default.Memory, "Control units (${session.ecus.size})") { onOpenSubRoute(GlobalSubRoute.CONTROL_UNITS) }
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     GlobalFeatureTile(Modifier.weight(1f), Icons.Default.Speed, "Live Data") { onOpenSubRoute(GlobalSubRoute.LIVE) }
@@ -759,11 +867,11 @@ private fun GlobalVehicleTab(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     GlobalFeatureTile(Modifier.weight(1f), Icons.Default.PictureAsPdf, "Expertise PDF", onClick = onExportPdf)
-                    GlobalFeatureTile(Modifier.weight(1f), Icons.Default.Sensors, "Sensor Catalog") { onOpenSubRoute(GlobalSubRoute.TOPOLOGY_SENSORS) }
+                    GlobalFeatureTile(Modifier.weight(1f), Icons.Default.Sensors, "Mileage Check") { onOpenSubRoute(GlobalSubRoute.CAR_COMPARE) }
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    GlobalFeatureTile(Modifier.weight(1f), Icons.Default.Memory, "ECU Map & Sensors") { onOpenSubRoute(GlobalSubRoute.TOPOLOGY_SENSORS) }
                     GlobalFeatureTile(Modifier.weight(1f), Icons.Default.Speed, "Performance & Dyno") { onOpenSubRoute(GlobalSubRoute.PERFORMANCE) }
-                    GlobalFeatureTile(Modifier.weight(1f), Icons.Default.DirectionsCar, "Garage & Adapter") { onOpenSubRoute(GlobalSubRoute.GARAGE) }
                 }
             }
         }
@@ -789,6 +897,290 @@ private fun GlobalFeatureTile(
     ) {
         Icon(icon, contentDescription = title, tint = GlobalBlue, modifier = Modifier.size(24.dp))
         Text(title, color = GlobalTextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun GlobalConnectScreen(
+    session: BimmerSessionState,
+    onConnect: (AdapterType, String, Int?, ConnectionPurpose) -> Unit,
+    onDisconnect: () -> Unit,
+    onConnectedDone: () -> Unit
+) {
+    val isConnected = session.connectionState is ConnectionState.Connected
+    var selectedAdapter by remember { mutableStateOf(session.selectedAdapter) }
+    var selectedPurpose by remember { mutableStateOf(session.connectionPurpose) }
+    var customHost by remember {
+        mutableStateOf(
+            if (session.selectedAdapter == AdapterType.VLINKER_BM_WIFI) "192.168.0.10" else ""
+        )
+    }
+    var connectTriggered by remember { mutableStateOf(false) }
+
+    LaunchedEffect(isConnected) {
+        if (isConnected && connectTriggered) {
+            connectTriggered = false
+            onConnectedDone()
+        }
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Text("Choose Connection Mode", color = GlobalTextPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        }
+        item {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ConnectionPurpose.entries.forEach { purpose ->
+                    val sel = selectedPurpose == purpose
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (sel) GlobalBlue.copy(alpha = 0.22f) else GlobalCard)
+                            .border(1.dp, if (sel) GlobalBlue else GlobalBorder, RoundedCornerShape(12.dp))
+                            .clickable { selectedPurpose = purpose }
+                            .padding(vertical = 12.dp)
+                    ) {
+                        Text(
+                            text = if (purpose == ConnectionPurpose.DIAGNOSTICS) "Diagnostics & Live" else "Coding & FA/VO",
+                            color = if (sel) GlobalBlue else GlobalTextPrimary,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+            }
+        }
+        item {
+            Text("Adapter / Interface", color = GlobalTextPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        }
+        items(AdapterType.entries) { adapter ->
+            val sel = selectedAdapter == adapter
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(if (sel) GlobalCardElevated else GlobalCard)
+                    .border(1.dp, if (sel) GlobalBlue else GlobalBorder, RoundedCornerShape(14.dp))
+                    .clickable {
+                        selectedAdapter = adapter
+                        customHost = if (adapter == AdapterType.VLINKER_BM_WIFI) "192.168.0.10" else ""
+                    }
+                    .padding(14.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(adapter.displayName, color = GlobalTextPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(adapter.protocolSummary, color = GlobalTextMuted, fontSize = 11.sp)
+                }
+                if (sel) {
+                    Icon(Icons.Default.CheckCircle, contentDescription = null, tint = GlobalGreen)
+                }
+            }
+        }
+        if (selectedAdapter.transportKind == AdapterTransportKind.WIFI_ELM_STN || selectedAdapter.transportKind == AdapterTransportKind.ENET_TCP) {
+            item {
+                BmwCompactTextField(
+                    value = customHost,
+                    onValueChange = { customHost = it },
+                    placeholder = "IP / Host (e.g. 192.168.0.10)"
+                )
+            }
+        }
+        item {
+            if (isConnected) {
+                Button(
+                    onClick = onDisconnect,
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = GlobalRed, contentColor = Color.White)
+                ) {
+                    Text("Disconnect", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                }
+            } else {
+                Button(
+                    onClick = {
+                        connectTriggered = true
+                        onConnect(selectedAdapter, customHost, null, selectedPurpose)
+                    },
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = GlobalYellow, contentColor = Color.Black)
+                ) {
+                    Text("Connect Now", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GlobalControlUnitsScreen(
+    session: BimmerSessionState,
+    onClearEcuDtcs: (Int, String) -> Unit,
+    onResetEcu: (Int, String, Int) -> Unit,
+    onOpenTopologySensors: () -> Unit
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        item {
+            Button(
+                onClick = onOpenTopologySensors,
+                modifier = Modifier.fillMaxWidth().height(46.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = GlobalCardElevated, contentColor = GlobalBlue)
+            ) {
+                Text("Open 2D/3D Topology Map & Sensor Catalog", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            }
+        }
+        items(session.ecus, key = { it.address }) { ecu ->
+            val hasFault = ecu.activeDtcCount > 0
+            Card(
+                colors = CardDefaults.cardColors(containerColor = GlobalCard),
+                border = BorderStroke(1.dp, if (hasFault) GlobalYellow.copy(alpha = 0.6f) else GlobalBorder),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("${ecu.shortName} (${ecu.addressHex})", color = GlobalTextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                            Text(ecu.fullName, color = GlobalTextMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("HW: ${ecu.hardwareVersion} • SW: ${ecu.softwareVersion}", color = GlobalTextMuted, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                        }
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(if (hasFault) GlobalYellow else GlobalGreen.copy(alpha = 0.2f))
+                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = if (hasFault) "${ecu.activeDtcCount} DTC" else "OK",
+                                color = if (hasFault) Color.Black else GlobalGreen,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp
+                            )
+                        }
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = { onClearEcuDtcs(ecu.address, ecu.shortName) },
+                            modifier = Modifier.weight(1f).height(36.dp),
+                            border = BorderStroke(1.dp, GlobalBorder)
+                        ) {
+                            Text("Clear DTC", color = GlobalTextPrimary, fontSize = 11.sp)
+                        }
+                        OutlinedButton(
+                            onClick = { onResetEcu(ecu.address, ecu.shortName, 0x01) },
+                            modifier = Modifier.weight(1f).height(36.dp),
+                            border = BorderStroke(1.dp, GlobalBorder)
+                        ) {
+                            Text("ECU Reset", color = GlobalYellow, fontSize = 11.sp)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GlobalCarCompareScreen(session: BimmerSessionState) {
+    val profile = session.vehicleProfile
+    val mv = profile?.mileageVerification
+    val kmStr = (profile?.odometerKm ?: 0).toString().padStart(7, '0')
+    val isTampered = mv?.status == TamperStatus.SUSPICIOUS_MISMATCH
+    var compareTab by remember { mutableIntStateOf(0) }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        item {
+            Row(modifier = Modifier.fillMaxWidth()) {
+                listOf("Local", "Global").forEachIndexed { idx, label ->
+                    val sel = compareTab == idx
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.weight(1f).clickable { compareTab = idx }.padding(vertical = 8.dp)
+                    ) {
+                        Text(label, color = if (sel) GlobalTextPrimary else GlobalTextMuted, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Spacer(Modifier.height(6.dp))
+                        Box(modifier = Modifier.fillMaxWidth().height(2.dp).background(if (sel) GlobalTextPrimary else GlobalBorder))
+                    }
+                }
+            }
+        }
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = GlobalCard),
+                border = BorderStroke(1.dp, GlobalBorder),
+                shape = RoundedCornerShape(18.dp)
+            ) {
+                Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Odometer", color = GlobalTextPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        kmStr.forEach { digit ->
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(44.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(GlobalCardElevated)
+                                    .border(1.dp, GlobalBorder, RoundedCornerShape(8.dp))
+                            ) {
+                                Text(digit.toString(), color = GlobalTextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                            }
+                        }
+                    }
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (isTampered) GlobalRed.copy(alpha = 0.16f) else GlobalGreen.copy(alpha = 0.16f))
+                            .border(1.dp, if (isTampered) GlobalRed.copy(alpha = 0.5f) else GlobalGreen.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Column {
+                                Text("Odometer reading", color = GlobalTextMuted, fontSize = 11.sp)
+                                Text("%,d km".format(profile?.odometerKm ?: 0), color = GlobalTextPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                            }
+                            Column {
+                                Text("Detected mileage", color = GlobalTextMuted, fontSize = 11.sp)
+                                Text(
+                                    text = "%,d km".format(mv?.readings?.maxOfOrNull { it.mileageKm } ?: (profile?.odometerKm ?: 0)),
+                                    color = GlobalTextPrimary,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 16.sp
+                                )
+                            }
+                        }
+                        Text(
+                            text = if (isTampered) "Mileage mismatch detected across ECU modules!" else "Odometer and control units are within normal range.",
+                            color = GlobalTextPrimary,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -928,7 +1320,6 @@ private fun GlobalFaultsTab(
 private fun GlobalMoreTab(
     modifier: Modifier,
     session: BimmerSessionState,
-    lang: AppLanguage,
     onSwitchDesignMode: (AppDesignMode) -> Unit,
     onOpenSubRoute: (GlobalSubRoute) -> Unit
 ) {
