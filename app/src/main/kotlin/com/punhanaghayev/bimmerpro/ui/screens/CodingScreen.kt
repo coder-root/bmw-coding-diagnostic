@@ -1661,7 +1661,13 @@ fun CodingScreen(
                                 }
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     BmwOutlinedButton(
-                                        text = "Calculate FP & TAL",
+                                        text = when (strings.language) {
+                                            AppLanguage.TR -> "FP & TAL Hesapla"
+                                            AppLanguage.AZ -> "FP & TAL Hesabla"
+                                            AppLanguage.DE -> "FP & TAL berechnen"
+                                            AppLanguage.RU -> "Расчёт FP и TAL"
+                                            AppLanguage.EN -> "Calculate FP & TAL"
+                                        },
                                         modifier = Modifier.weight(1f),
                                         onClick = {
                                             talCalculated = true

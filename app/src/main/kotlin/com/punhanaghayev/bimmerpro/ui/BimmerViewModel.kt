@@ -630,6 +630,18 @@ class BimmerViewModel(
             val file = withContext(Dispatchers.IO) {
                 repository.exportSupportBundle(context.cacheDir)
             }
+            val savedPath = withContext(Dispatchers.IO) {
+                val content = runCatching { file.readText(Charsets.UTF_8) }.getOrDefault("")
+                com.punhanaghayev.bimmerpro.core.backup.PublicExportStorage.saveTextFile(
+                    context = context,
+                    fileName = file.name,
+                    mimeType = "text/plain",
+                    content = content
+                ).getOrNull()
+            }
+            if (savedPath != null) {
+                _uiEvents.emit(UiEvent.Snackbar("✓ Saved: $savedPath"))
+            }
             _uiEvents.emit(UiEvent.ShareFile(file, "text/plain", "Destek & Teşhis Paketini Paylaş"))
         }
     }

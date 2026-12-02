@@ -138,7 +138,7 @@ fun GarageScreen(
                 if (!connectedAsSimulator) {
                     ModeSelectorCard(
                         title = strings.connectModeLabel,
-                        subtitle = "vLinker / ENET / BLE",
+                        subtitle = null,
                         icon = Icons.Default.Wifi,
                         selected = if (isConnectedNow) connectedAsPhysical else !isSimulatorMode,
                         modifier = Modifier.weight(1f),
@@ -153,7 +153,7 @@ fun GarageScreen(
                 if (!connectedAsPhysical) {
                     ModeSelectorCard(
                         title = strings.simulatorModeLabel,
-                        subtitle = "F10 / F30 / G30 / E90",
+                        subtitle = null,
                         icon = Icons.Default.DirectionsCar,
                         selected = if (isConnectedNow) connectedAsSimulator else isSimulatorMode,
                         modifier = Modifier.weight(1f),

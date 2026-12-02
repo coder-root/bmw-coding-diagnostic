@@ -104,6 +104,7 @@ fun SensorLocatorCard(
     }
     var searchQuery by remember { mutableStateOf("") }
     var liveTestActive by remember { mutableStateOf(false) }
+    var yawDeg by remember { mutableStateOf(-26f) }
     val detailBringRequester = remember { BringIntoViewRequester() }
     val scrollScope = rememberCoroutineScope()
     val autoScrollOnTap = remember(expanded) {
@@ -193,6 +194,146 @@ fun SensorLocatorCard(
                         Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                     }
 
+                    // Interactive 3D Isometric BMW Chassis Sensor Map (same 3D engine as ECU Topology Map)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        BoxWithConstraints(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(250.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color(0xFF070C16))
+                                .border(1.dp, theme.outline, RoundedCornerShape(12.dp))
+                        ) {
+                            val boxW = maxWidth
+                            val boxH = maxHeight
+                            val rad = Math.toRadians(yawDeg.toDouble())
+                            val cosY = kotlin.math.cos(rad).toFloat()
+                            val sinY = kotlin.math.sin(rad).toFloat()
+
+                            fun project3D(nx: Float, ny: Float, nz: Float, w: Float, h: Float): Offset {
+                                val cx = nx - 0.5f
+                                val cy = ny - 0.5f
+                                val rx = cx * cosY - cy * sinY
+                                val ry = cx * sinY + cy * cosY
+                                return Offset(w * (0.5f + rx * 0.72f), h * (0.56f + ry * 0.54f - nz * 0.24f))
+                            }
+
+                            Canvas(modifier = Modifier.fillMaxSize()) {
+                                val w = size.width
+                                val h = size.height
+                                for (g in 0..4) {
+                                    val t = g / 4f
+                                    drawLine(Color(0xFF1E293B).copy(alpha = 0.45f), project3D(0.05f, t, 0f, w, h), project3D(0.95f, t, 0f, w, h), strokeWidth = 1f)
+                                    drawLine(Color(0xFF1E293B).copy(alpha = 0.45f), project3D(t, 0.05f, 0f, w, h), project3D(t, 0.95f, 0f, w, h), strokeWidth = 1f)
+                                }
+                                val bodyPts = listOf(
+                                    project3D(0.28f, 0.05f, 0.14f, w, h),
+                                    project3D(0.50f, 0.03f, 0.16f, w, h),
+                                    project3D(0.72f, 0.05f, 0.14f, w, h),
+                                    project3D(0.78f, 0.22f, 0.28f, w, h),
+                                    project3D(0.77f, 0.80f, 0.30f, w, h),
+                                    project3D(0.72f, 0.94f, 0.22f, w, h),
+                                    project3D(0.50f, 0.96f, 0.22f, w, h),
+                                    project3D(0.28f, 0.94f, 0.22f, w, h),
+                                    project3D(0.23f, 0.80f, 0.30f, w, h),
+                                    project3D(0.22f, 0.22f, 0.28f, w, h)
+                                )
+                                val bodyPath = Path().apply {
+                                    moveTo(bodyPts[0].x, bodyPts[0].y)
+                                    for (i in 1 until bodyPts.size) lineTo(bodyPts[i].x, bodyPts[i].y)
+                                    close()
+                                }
+                                drawPath(
+                                    bodyPath,
+                                    Brush.linearGradient(
+                                        colors = listOf(Color(0xFF1E293B).copy(alpha = 0.9f), Color(0xFF0F172A).copy(alpha = 0.85f)),
+                                        start = project3D(0.2f, 0.05f, 0.2f, w, h),
+                                        end = project3D(0.8f, 0.95f, 0.2f, w, h)
+                                    )
+                                )
+                                drawPath(bodyPath, Color(0xFF38BDF8).copy(alpha = 0.65f), style = Stroke(width = 2.0f, join = StrokeJoin.Round))
+
+                                // 3D Roof & Windshield Glass
+                                val roofPts = listOf(
+                                    project3D(0.32f, 0.30f, 0.56f, w, h),
+                                    project3D(0.68f, 0.30f, 0.56f, w, h),
+                                    project3D(0.66f, 0.72f, 0.54f, w, h),
+                                    project3D(0.34f, 0.72f, 0.54f, w, h)
+                                )
+                                val roofPath = Path().apply {
+                                    moveTo(roofPts[0].x, roofPts[0].y)
+                                    for (i in 1 until roofPts.size) lineTo(roofPts[i].x, roofPts[i].y)
+                                    close()
+                                }
+                                drawPath(roofPath, Color(0xFF0EA5E9).copy(alpha = 0.14f))
+                                drawPath(roofPath, Color(0xFF60A5FA).copy(alpha = 0.55f), style = Stroke(1.4f))
+
+                                // Glowing Engine Bay Cutaway
+                                val engPts = listOf(
+                                    project3D(0.35f, 0.10f, 0.26f, w, h),
+                                    project3D(0.65f, 0.10f, 0.26f, w, h),
+                                    project3D(0.63f, 0.30f, 0.26f, w, h),
+                                    project3D(0.37f, 0.30f, 0.26f, w, h)
+                                )
+                                val engPath = Path().apply {
+                                    moveTo(engPts[0].x, engPts[0].y)
+                                    for (i in 1 until engPts.size) lineTo(engPts[i].x, engPts[i].y)
+                                    close()
+                                }
+                                drawPath(engPath, Color(0xFF10B981).copy(alpha = 0.20f))
+                                drawPath(engPath, Color(0xFF34D399).copy(alpha = 0.7f), style = Stroke(1.5f))
+                            }
+
+                            sensors.forEachIndexed { idx, s ->
+                                val isSel = selectedSensor?.id == s.id
+                                val pt = project3D(s.mapX, s.mapY, 0.34f, boxW.value, boxH.value)
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .offset(x = (pt.x - if (isSel) 12f else 9f).dp, y = (pt.y - if (isSel) 12f else 9f).dp)
+                                        .size(if (isSel) 24.dp else 18.dp)
+                                        .clip(CircleShape)
+                                        .background(if (isSel) StatusAmber else theme.primaryBright.copy(alpha = 0.88f))
+                                        .border(if (isSel) 2.dp else 1.dp, Color.White, CircleShape)
+                                        .clickable {
+                                            onSelectSensorId(s.id)
+                                            liveTestActive = false
+                                            val autoScroll = context.getSharedPreferences("bimmer_pro_settings", Context.MODE_PRIVATE)
+                                                .getBoolean("auto_scroll_sensor", true)
+                                            if (autoScroll) {
+                                                scrollScope.launch { detailBringRequester.bringIntoView() }
+                                            }
+                                        }
+                                ) {
+                                    Text(
+                                        text = "${idx + 1}",
+                                        color = if (isSel) Color.Black else Color.White,
+                                        fontSize = if (isSel) 9.sp else 8.sp,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                }
+                            }
+                            Text(
+                                text = "3D MAP • ${profile.chassis.code} ${profile.engineCode}",
+                                color = Color(0xFF38BDF8),
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace,
+                                modifier = Modifier
+                                    .padding(8.dp)
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(Color(0xCC0A1220))
+                                    .padding(horizontal = 6.dp, vertical = 3.dp)
+                            )
+                        }
+                        androidx.compose.material3.Slider(
+                            value = yawDeg,
+                            onValueChange = { yawDeg = it },
+                            valueRange = -70f..70f,
+                            modifier = Modifier.fillMaxWidth().height(26.dp)
+                        )
+                    }
+
                     // Selected Sensor Technical Drawing, Pinout, OEM & Live Test
                     selectedSensor?.let { s ->
                         Column(
@@ -209,8 +350,15 @@ fun SensorLocatorCard(
                                 SensorVectorDiagram(iconType = s.iconType, accent = theme.primaryBright)
                                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(s.localizedName(lang), color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                    val copyHint = when (lang) {
+                                        AppLanguage.TR -> "(Basılı tut kopyala)"
+                                        AppLanguage.AZ -> "(Basılı saxla kopyala)"
+                                        AppLanguage.DE -> "(Gedrückt halten)"
+                                        AppLanguage.RU -> "(Удерж. для копир.)"
+                                        AppLanguage.EN -> "(Long-press copy)"
+                                    }
                                     Text(
-                                        text = "OEM: ${s.oemPartNumber}  (Long-press copy)",
+                                        text = "OEM: ${s.oemPartNumber}  $copyHint",
                                         color = StatusGreen,
                                         fontSize = 11.sp,
                                         fontFamily = FontFamily.Monospace,
@@ -240,7 +388,14 @@ fun SensorLocatorCard(
                                     .padding(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                Text("Connector Pinout:", color = theme.textSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                val pinoutTitle = when (lang) {
+                                    AppLanguage.TR -> "Soket Pinout Şeması:"
+                                    AppLanguage.AZ -> "Soket Pinout Sxemi:"
+                                    AppLanguage.DE -> "Stecker-Belegung (Pinout):"
+                                    AppLanguage.RU -> "Распиновка разъёма (Pinout):"
+                                    AppLanguage.EN -> "Connector Pinout:"
+                                }
+                                Text(pinoutTitle, color = theme.textSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 pinEntries.forEachIndexed { pIdx, entry ->
                                     val parts = entry.split(":", limit = 2)
                                     val pinBadge = if (parts.size == 2) parts[0].trim() else "Pin ${pIdx + 1}"

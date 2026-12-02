@@ -364,14 +364,29 @@ fun PerformanceDynoScreen(
                         fontSize = 11.sp,
                         fontFamily = FontFamily.Monospace
                     )
-                    Row(
+                    Column(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
-                                text = if (rwdDynoMode) "xDrive VTG: RWD / DYNO MODE (0/100)" else "xDrive VTG: AWD Active (DSC ON)",
+                                text = if (rwdDynoMode) {
+                                    when (strings.language) {
+                                        AppLanguage.TR -> "xDrive VTG: RWD / DYNO MODU (0/100)"
+                                        AppLanguage.AZ -> "xDrive VTG: RWD / DYNO REJİMİ (0/100)"
+                                        AppLanguage.DE -> "xDrive VTG: RWD / DYNO-MODUS (0/100)"
+                                        AppLanguage.RU -> "xDrive VTG: РЕЖИМ RWD / DYNO (0/100)"
+                                        AppLanguage.EN -> "xDrive VTG: RWD / DYNO MODE (0/100)"
+                                    }
+                                } else {
+                                    when (strings.language) {
+                                        AppLanguage.TR -> "xDrive VTG: AWD Aktif (DSC AÇIK)"
+                                        AppLanguage.AZ -> "xDrive VTG: AWD Aktiv (DSC AÇIQ)"
+                                        AppLanguage.DE -> "xDrive VTG: AWD Aktiv (DSC EIN)"
+                                        AppLanguage.RU -> "xDrive VTG: AWD Активен (DSC ВКЛ)"
+                                        AppLanguage.EN -> "xDrive VTG: AWD Active (DSC ON)"
+                                    }
+                                },
                                 color = if (rwdDynoMode) StatusAmber else theme.textPrimary,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 11.sp
@@ -384,7 +399,24 @@ fun PerformanceDynoScreen(
                             )
                         }
                         BmwOutlinedButton(
-                            text = if (rwdDynoMode) "Restore AWD" else "2WD Dyno",
+                            text = if (rwdDynoMode) {
+                                when (strings.language) {
+                                    AppLanguage.TR -> "AWD Moduna Dön"
+                                    AppLanguage.AZ -> "AWD Rejiminə Qayıt"
+                                    AppLanguage.DE -> "AWD wiederherstellen"
+                                    AppLanguage.RU -> "Вернуть AWD"
+                                    AppLanguage.EN -> "Restore AWD"
+                                }
+                            } else {
+                                when (strings.language) {
+                                    AppLanguage.TR -> "2WD Dyno Modunu Aç"
+                                    AppLanguage.AZ -> "2WD Dyno Rejimini Aç"
+                                    AppLanguage.DE -> "2WD Dyno-Modus"
+                                    AppLanguage.RU -> "Включить 2WD Dyno"
+                                    AppLanguage.EN -> "2WD Dyno"
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
                             onClick = { rwdDynoMode = !rwdDynoMode }
                         )
                     }

@@ -192,31 +192,117 @@ fun GuidedTestPlanDialog(
                         }
                     }
                     if (currentStep >= 3) {
-                        var ablNode by remember(dtc.code) { mutableIntStateOf(0) } // 0=Step1, 1=Step1_NO(Wiring), 2=Step2(Signal), 3=Step2_YES(Intermittent), 4=Step2_NO(Replace)
-                        val dtcText = "${dtc.title} ${dtc.technicalDetail}"
-                        val ablPrompt1 = when {
-                            dtcText.contains("Boost", ignoreCase = true) || dtcText.contains("MAP", ignoreCase = true) ->
-                                "1) Turn KL15 ON. Measure TMAP Pin 1 -> Pin 3 (Ground) with multimeter. Expected: 4.80–5.20 V."
-                            dtcText.contains("VANOS", ignoreCase = true) ->
-                                "1) Disconnect VANOS solenoid. Measure coil resistance across Pins 1–2. Expected: 7.0–9.5 Ω (20°C)."
-                            dtcText.contains("ABS", ignoreCase = true) || dtcText.contains("Wheel", ignoreCase = true) ->
-                                "1) KL15 ON, unplug wheel speed sensor. Measure harness supply voltage. Expected: 11.5–12.6 V."
-                            dtcText.contains("Lambda", ignoreCase = true) || dtcText.contains("O2", ignoreCase = true) ->
-                                "1) KL15 ON. Measure O2 heater supply Pin 3 -> Ground. Expected: 11.8–12.6 V (Fuse F02)."
-                            else ->
-                                "1) KL15 ON. Measure component power supply Pin 1 -> Chassis Ground. Expected: 11.8–12.6 V (or 5.0 V ref)."
+                        var ablNode by remember(dtc.code) { mutableIntStateOf(0) } // 0=Step1, 1=Step1_NO(Wiring), 2=Step2(Signal), 3=Step3(RoadTest), 4=Step2_NO(Replace), 5=Step3_OK(Resolved), 6=Step3_NO(Mechanical)
+                        val lang = strings.language
+                        val dtcText = "${dtc.code} ${dtc.title} ${dtc.technicalDetail}"
+                        val isBoost = dtcText.contains("Boost", true) || dtcText.contains("MAP", true) || dtcText.contains("120308", true)
+                        val isVanos = dtcText.contains("VANOS", true) || dtcText.contains("130", true)
+                        val isAbs = dtcText.contains("ABS", true) || dtcText.contains("Wheel", true) || dtcText.contains("DSC", true)
+                        val isLambda = dtcText.contains("Lambda", true) || dtcText.contains("O2", true)
+                        val isMisfire = dtcText.contains("Misfire", true) || dtcText.contains("Ignition", true) || dtcText.contains("1400", true)
+                        val isFuel = dtcText.contains("Fuel", true) || dtcText.contains("HPFP", true) || dtcText.contains("Rail", true)
+
+                        val circuitSummary = when {
+                            isBoost -> "Circuit: DME X60004 -> Chargepipe TMAP (5V Ref, GND, Signal) | Fuse: ISM F02 (20A)"
+                            isVanos -> "Circuit: DME X60004 PWM -> Intake/Exhaust VANOS Solenoid (KL87 12V) | Oil Spec: 5W-30 LL-01"
+                            isAbs -> "Circuit: DSC X18303 -> 2-Wire Active Hall Wheel Sensor (12V Supply / 7–14 mA Current)"
+                            isLambda -> "Circuit: DME X60004 -> Wideband O2 Heater (KL87 Fuse F04 15A) & Nernst/Pump Cell"
+                            isMisfire -> "Circuit: DME X60004 -> Ignition Coil (KL87 Fuse F01 30A) & High-Pressure Piezo/Solenoid Injector"
+                            isFuel -> "Circuit: DME/EKPS -> Rail Pressure Sensor (5V) & HPFP Volume Control Valve (PWM)"
+                            else -> "Circuit: ${dtc.ecuName} (0x%02X) -> Power Supply KL15/KL30 & PT-CAN/FlexRay Bus".format(dtc.ecuAddress)
                         }
-                        val ablPrompt2 = when {
-                            dtcText.contains("Boost", ignoreCase = true) || dtcText.contains("MAP", ignoreCase = true) ->
-                                "2) Reconnect sensor, KL15 ON (engine off). Check signal voltage / Live Boost (~1.00 bar, 1.8–2.1 V). Is reading stable?"
-                            dtcText.contains("VANOS", ignoreCase = true) ->
-                                "2) Swap Intake/Exhaust solenoids & check DME 12V PWM drive. Does fault stay on same bank or move?"
-                            else ->
-                                "2) Perform wiggle test on harness & inspect Live Data signal under load. Is signal clean without dropouts?"
+                        val commonSymptoms = when (lang) {
+                            AppLanguage.TR -> when {
+                                isBoost -> "Belirtiler: Güç kaybı, Drivetrain uyarısı, geç turbo dolumu. Olası mekanik: Chargepipe çatlağı, vakum hortumu kaçağı, diverter valf."
+                                isVanos -> "Belirtiler: Rölantide dalgalanma, alt devir tork kaybı. Olası mekanik: Kirli yağ, tıkalı VANOS süzgeci, zincir uzaması."
+                                isAbs -> "Belirtiler: ABS/DSC/TPMS ışıkları aynı anda yanar. Olası mekanik: Porya manyetik halkası korozyonu, kopuk sensör kablosu."
+                                isMisfire -> "Belirtiler: Motor titremesi, egzozda çiğ yakıt. Olası mekanik: Zayıf ateşleme bobini, aşınmış buji, enjektör sızıntısı."
+                                else -> "Belirtiler: Modül hata lambası veya kısıtlı çalışma. Olası neden: Zayıf akü voltajı (<11.8V), oksitli soket pini veya sensör arızası."
+                            }
+                            AppLanguage.AZ -> when {
+                                isBoost -> "Əlamətlər: Güc itkisi, Drivetrain xəbərdarlığı. Mexaniki səbəb: Chargepipe çatlağı, vakuum sızması, diverter klapan."
+                                isVanos -> "Əlamətlər: Rölantidə titrəmə, dartma itkisi. Mexaniki səbəb: Çirkli yağ, tutulmuş VANOS süzgəci, zəncir uzanması."
+                                else -> "Əlamətlər: Modul xəbərdarlığı. Səbəb: Aşağı akkumulyator gərginliyi (<11.8V), oksidləşmiş pin və ya sensor nasazlığı."
+                            }
+                            AppLanguage.DE -> "Symptome & Ursachen: Leistungsabfall, Notlauf oder Warnleuchte. Prüfen: Spannungsversorgung (>11,8V), Steckerkorrosion, Leitungsunterbrechung, Bauteildefekt."
+                            AppLanguage.RU -> "Симптомы и причины: потеря мощности, аварийный режим. Проверить: питание (>11.8В), окисление контактов, подсос воздуха или отказ датчика."
+                            AppLanguage.EN -> when {
+                                isBoost -> "Symptoms: Limp mode, Drivetrain warning, slow spool. Mechanical causes: Cracked chargepipe, vacuum leak, faulty diverter/wastegate."
+                                isVanos -> "Symptoms: Rough idle, low-end torque loss. Mechanical causes: Oil sludge, clogged VANOS check valve, timing chain stretch."
+                                isAbs -> "Symptoms: ABS/DSC/TPMS trifecta lights. Mechanical causes: Swollen wheel bearing reluctor ring, chafed harness."
+                                isMisfire -> "Symptoms: Rough idle, shaking under load. Mechanical causes: Failing ignition coil, worn spark plug, leaking injector."
+                                else -> "Symptoms: Module warning or degraded mode. Common causes: Low battery (<11.8V), corroded connector pins, or failed sensor."
+                            }
+                        }
+
+                        val ablPrompt1 = when (lang) {
+                            AppLanguage.TR -> when {
+                                isBoost -> "ADIM 1 (Besleme): Kontak AÇIK (KL15). TMAP Pin 1–Pin 3 arasını multimetre ile ölçün. Beklenen: 4.80–5.20 V. Değer doğru mu?"
+                                isVanos -> "ADIM 1 (Direnç): VANOS selenoid soketini sökün. Pin 1–2 bobin direncini ölçün. Beklenen: 7.0–9.5 Ω (20°C). Değer doğru mu?"
+                                isAbs -> "ADIM 1 (Besleme): Kontak AÇIK, ABS sensör soketini ayırın. Tesisat beslemesini ölçün. Beklenen: 11.5–12.6 V. Değer doğru mu?"
+                                isLambda -> "ADIM 1 (Isıtıcı): Kontak AÇIK, O2 ısıtıcı Pin 3–Şase ölçümü yapın. Beklenen: 11.8–12.6 V (Sigorta F04). Değer doğru mu?"
+                                else -> "ADIM 1 (Besleme): Kontak AÇIK (KL15). Bileşen Pin 1–Şase voltajını ölçün. Beklenen: 11.8–12.6 V (veya 5.0 V ref). Değer doğru mu?"
+                            }
+                            else -> when {
+                                isBoost -> "STEP 1 (Supply): Turn KL15 ON. Measure TMAP Pin 1 -> Pin 3 (Ground). Expected: 4.80–5.20 V. Is reading OK?"
+                                isVanos -> "STEP 1 (Resistance): Unplug VANOS solenoid. Measure coil resistance across Pins 1–2. Expected: 7.0–9.5 Ω (20°C). OK?"
+                                isAbs -> "STEP 1 (Supply): KL15 ON, unplug wheel speed sensor. Measure harness supply. Expected: 11.5–12.6 V. OK?"
+                                isLambda -> "STEP 1 (Heater): KL15 ON. Measure O2 heater supply Pin 3 -> Ground. Expected: 11.8–12.6 V (Fuse F04). OK?"
+                                else -> "STEP 1 (Supply): KL15 ON. Measure Pin 1 -> Chassis Ground. Expected: 11.8–12.6 V (or 5.0 V ref). OK?"
+                            }
+                        }
+                        val ablPrompt2 = when (lang) {
+                            AppLanguage.TR -> when {
+                                isBoost -> "ADIM 2 (Sinyal): Sensörü takın, motor kapalı KL15 AÇIK. Canlı Boost ~0.00 bar (mutlak 1.00 bar / 1.8–2.1 V) stabil mi?"
+                                isVanos -> "ADIM 2 (Çapraz Test): Emme/Egzoz selenoidlerini yer değiştirin. Arıza diğer tarafa taşındı mı? (Hayır = Selenoid sağlam, Evet = Değiştir)"
+                                else -> "ADIM 2 (Kablo & Sinyal): Sokette sallama (wiggle) testi yapın ve canlı veride sinyal kopması olmadan stabil okuma var mı?"
+                            }
+                            else -> when {
+                                isBoost -> "STEP 2 (Signal): Reconnect sensor, KL15 ON (engine off). Check Live Boost (~0.00 bar gauge / 1.8–2.1 V). Stable?"
+                                isVanos -> "STEP 2 (Swap Test): Swap Intake & Exhaust VANOS solenoids. Does fault stay on same bank (OK) or follow solenoid (FAULT)?"
+                                else -> "STEP 2 (Harness & Signal): Perform harness wiggle test & inspect Live Data under load. Clean without dropouts?"
+                            }
+                        }
+                        val ablPrompt3 = when (lang) {
+                            AppLanguage.TR -> "ADIM 3 (Mekanik & Adaptasyon): Hata kodunu silin, Servis -> Adaptasyon Sıfırlama yapıp 10 dk yol testi yapın. Arıza geri döndü mü? (Hayır = YES/OK)"
+                            else -> "STEP 3 (Mechanical & Road Test): Clear DTC, run Service -> Adaptation Reset, and perform a 10 min road test. Did fault stay cleared?"
+                        }
+                        val yesLabel = when (lang) {
+                            AppLanguage.TR -> "EVET / OK"
+                            AppLanguage.AZ -> "BƏLİ / OK"
+                            AppLanguage.DE -> "JA / OK"
+                            AppLanguage.RU -> "ДА / OK"
+                            AppLanguage.EN -> "YES / OK"
+                        }
+                        val noLabel = when (lang) {
+                            AppLanguage.TR -> "HAYIR / ARIZA"
+                            AppLanguage.AZ -> "XEYR / XƏTA"
+                            AppLanguage.DE -> "NEIN / FEHLER"
+                            AppLanguage.RU -> "НЕТ / ОШИБКА"
+                            AppLanguage.EN -> "NO / FAULT"
                         }
                         val topPart = parts.firstOrNull()
 
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            // ISTA+ Circuit & Symptoms Technical Box
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(theme.cardElevated)
+                                    .padding(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = "ISTA+ Technical Profile (${dtc.code})",
+                                    color = theme.primaryBright,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 11.sp
+                                )
+                                Text(circuitSummary, color = StatusGreen, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                                Text(commonSymptoms, color = theme.textSecondary, fontSize = 11.sp)
+                            }
+
                             parts.forEach { p ->
                                 Column(
                                     modifier = Modifier
@@ -256,14 +342,20 @@ fun GuidedTestPlanDialog(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "ISTA+ ABL Decision Tree",
+                                        text = when (lang) {
+                                            AppLanguage.TR -> "ISTA+ ABL Etkileşimli Test Planı"
+                                            AppLanguage.AZ -> "ISTA+ ABL İnteraktiv Test Planı"
+                                            AppLanguage.DE -> "ISTA+ ABL Interaktiver Prüfplan"
+                                            AppLanguage.RU -> "Интерактивный тест-план ISTA+ ABL"
+                                            AppLanguage.EN -> "ISTA+ ABL Interactive Test Plan"
+                                        },
                                         color = theme.primaryBright,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 12.sp
                                     )
                                     if (ablNode != 0) {
                                         TextButton(onClick = { ablNode = 0 }) {
-                                            Text("Reset ABL", color = theme.textSecondary, fontSize = 10.sp)
+                                            Text("Reset", color = theme.textSecondary, fontSize = 10.sp)
                                         }
                                     }
                                 }
@@ -278,7 +370,7 @@ fun GuidedTestPlanDialog(
                                                 border = BorderStroke(1.dp, StatusGreen),
                                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = StatusGreen)
                                             ) {
-                                                Text("YES / OK", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                                Text(yesLabel, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                             }
                                             OutlinedButton(
                                                 onClick = { ablNode = 1 },
@@ -286,19 +378,19 @@ fun GuidedTestPlanDialog(
                                                 border = BorderStroke(1.dp, StatusRed),
                                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = StatusRed)
                                             ) {
-                                                Text("NO / FAULT", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                                Text(noLabel, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                             }
                                         }
                                     }
                                     1 -> {
                                         Text(
-                                            text = "RESULT: Wiring / Fuse / Pin Corrosion Fault",
+                                            text = if (lang == AppLanguage.TR) "SONUÇ: Tesisat / Sigorta / Soket Korozyon Arızası" else "RESULT: Wiring / Fuse / Pin Corrosion Fault",
                                             color = StatusRed,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 12.sp
                                         )
                                         Text(
-                                            text = "Check Integrated Supply Module / DME fuse carrier, inspect connector pins for green corrosion or pin back-out, and verify continuity back to ECU.",
+                                            text = if (lang == AppLanguage.TR) "ISM / DME sigorta kutusunu kontrol edin, soket pinlerinde oksitlenme/geri kaçma inceleyin ve ECU ucuna kadar kablo sürekliliği ölçün." else "Check Integrated Supply Module / DME fuse carrier, inspect connector pins for corrosion or pin back-out, and verify continuity back to ECU.",
                                             color = theme.textSecondary,
                                             fontSize = 11.sp
                                         )
@@ -312,7 +404,7 @@ fun GuidedTestPlanDialog(
                                                 border = BorderStroke(1.dp, StatusGreen),
                                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = StatusGreen)
                                             ) {
-                                                Text("YES / OK", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                                Text(yesLabel, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                             }
                                             OutlinedButton(
                                                 onClick = { ablNode = 4 },
@@ -320,32 +412,66 @@ fun GuidedTestPlanDialog(
                                                 border = BorderStroke(1.dp, StatusRed),
                                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = StatusRed)
                                             ) {
-                                                Text("NO / FAULT", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                                Text(noLabel, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                             }
                                         }
                                     }
                                     3 -> {
-                                        Text(
-                                            text = "RESULT: Intermittent Fault — Reset Adaptation & Road Test",
-                                            color = StatusGreen,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 12.sp
-                                        )
-                                        Text(
-                                            text = "Supply and signal verified OK. Clear DTC memory, perform Service -> Adaptation Reset if applicable, and verify after 20 km drive cycle.",
-                                            color = theme.textSecondary,
-                                            fontSize = 11.sp
-                                        )
+                                        Text(ablPrompt3, color = theme.textPrimary, fontSize = 12.sp)
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            OutlinedButton(
+                                                onClick = { ablNode = 5 },
+                                                modifier = Modifier.weight(1f),
+                                                border = BorderStroke(1.dp, StatusGreen),
+                                                colors = ButtonDefaults.outlinedButtonColors(contentColor = StatusGreen)
+                                            ) {
+                                                Text(yesLabel, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                            }
+                                            OutlinedButton(
+                                                onClick = { ablNode = 6 },
+                                                modifier = Modifier.weight(1f),
+                                                border = BorderStroke(1.dp, StatusRed),
+                                                colors = ButtonDefaults.outlinedButtonColors(contentColor = StatusRed)
+                                            ) {
+                                                Text(noLabel, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                            }
+                                        }
                                     }
                                     4 -> {
                                         Text(
-                                            text = "RESULT: Replace Component (${topPart?.oemPartNumber ?: "OEM"})",
+                                            text = if (lang == AppLanguage.TR) "SONUÇ: Parça Değişimi (${topPart?.oemPartNumber ?: "OEM"})" else "RESULT: Replace Component (${topPart?.oemPartNumber ?: "OEM"})",
                                             color = StatusAmber,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 12.sp
                                         )
                                         Text(
-                                            text = "Supply is OK but signal/component failed ABL check. Replace ${topPart?.localizedName(strings.language) ?: "component"}, clear fault memory, and run post-repair verification.",
+                                            text = if (lang == AppLanguage.TR) "Besleme normal ancak sinyal/bileşen testi başarısız. ${topPart?.localizedName(lang) ?: "Bileşeni"} değiştirin, hata hafızasını silip adaptasyon sıfırlayın." else "Supply is OK but signal/component failed ABL check. Replace ${topPart?.localizedName(lang) ?: "component"}, clear fault memory, and run adaptation reset.",
+                                            color = theme.textSecondary,
+                                            fontSize = 11.sp
+                                        )
+                                    }
+                                    5 -> {
+                                        Text(
+                                            text = if (lang == AppLanguage.TR) "SONUÇ: Arıza Çözüldü / Geçici Hata Doğrulandı ✓" else "RESULT: Fault Resolved / Verified OK ✓",
+                                            color = StatusGreen,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 12.sp
+                                        )
+                                        Text(
+                                            text = if (lang == AppLanguage.TR) "Besleme, sinyal ve yol testi başarılı. Onarım sonrası kontrol tamamlandı." else "Supply, signal, and road test passed. Post-repair verification complete.",
+                                            color = theme.textSecondary,
+                                            fontSize = 11.sp
+                                        )
+                                    }
+                                    6 -> {
+                                        Text(
+                                            text = if (lang == AppLanguage.TR) "SONUÇ: Mekanik / Basınç Kaçağı / Sente Kontrolü Gerekli" else "RESULT: Mechanical / Smoke Leak / Timing Inspection Required",
+                                            color = StatusRed,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 12.sp
+                                        )
+                                        Text(
+                                            text = if (lang == AppLanguage.TR) "Elektrik ve sensör sağlam ancak hata tekrarladı. Emme/turbo hattına duman testi, yağ basıncı veya mekanik sente kontrolü uygulayın." else "Electrical & sensor passed but fault returned. Perform intake smoke leak test, oil pressure check, or mechanical timing inspection.",
                                             color = theme.textSecondary,
                                             fontSize = 11.sp
                                         )

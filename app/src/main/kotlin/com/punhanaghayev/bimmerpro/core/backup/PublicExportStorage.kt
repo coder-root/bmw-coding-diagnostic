@@ -13,7 +13,7 @@ import java.io.File
  */
 object PublicExportStorage {
 
-    private const val SUBFOLDER_NAME = "BMW Export PRO"
+    private const val SUBFOLDER_NAME = "BMW Expert PRO"
 
     fun saveTextFile(
         context: Context,

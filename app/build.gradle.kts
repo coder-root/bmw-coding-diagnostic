@@ -17,11 +17,11 @@ android {
   namespace = "com.punhanaghayev.bimmerpro"
   compileSdk = 36
   defaultConfig {
-    applicationId = "com.punhanaghayev.bimmerpro"
+    applicationId = "com.bimmerexpertpro"
     minSdk = 26
     targetSdk = 36
-    versionCode = 78
-    versionName = "12.4.0"
+    versionCode = 79
+    versionName = "12.5.0"
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 

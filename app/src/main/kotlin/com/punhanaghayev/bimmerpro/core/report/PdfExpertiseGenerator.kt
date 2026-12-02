@@ -27,7 +27,7 @@ data class PdfExpertiseResult(
 
 object PdfExpertiseGenerator {
 
-    private const val EXPORT_FOLDER = "BMW Export PRO"
+    private const val EXPORT_FOLDER = "BMW Expert PRO"
 
     fun generateAndSave(
         context: Context,

@@ -767,14 +767,26 @@ fun DiagnosticsScreen(
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "Branded Expertise PDF & Customer Share",
+                        text = when (strings.language) {
+                            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Markalı Ekspertiz PDF & Müşteri Paylaşımı"
+                            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Brendli Ekspertiza PDF & Müştəri Paylaşımı"
+                            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Marken-Expertise-PDF & Kunden-Freigabe"
+                            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Фирменный PDF-отчёт экспертизы"
+                            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Branded Expertise PDF & Customer Share"
+                        },
                         color = theme.primaryBright,
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp
                     )
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         com.punhanaghayev.bimmerpro.ui.components.BmwPrimaryButton(
-                            text = "Save Expertise PDF",
+                            text = when (strings.language) {
+                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Ekspertiz PDF Kaydet"
+                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Ekspertiza PDF Saxla"
+                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Expertise-PDF speichern"
+                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Сохранить PDF"
+                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Save Expertise PDF"
+                            },
                             icon = Icons.Default.PictureAsPdf,
                             modifier = Modifier.weight(1f),
                             onClick = {
