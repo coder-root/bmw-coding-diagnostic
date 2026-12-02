@@ -569,6 +569,7 @@ fun MainNavigation(
                                     viewModel.startLiveTelemetry()
                                     globalSubRoute = com.punhanaghayev.bimmerpro.ui.screens.GlobalSubRoute.LIVE
                                 },
+                                onDismissClearSummary = viewModel::dismissDtcClearSummary,
                                 onGoToGarage = { globalSubRoute = com.punhanaghayev.bimmerpro.ui.screens.GlobalSubRoute.GARAGE }
                             )
                             com.punhanaghayev.bimmerpro.ui.screens.GlobalSubRoute.PERFORMANCE -> PerformanceDynoScreen(
@@ -1172,11 +1173,7 @@ fun MainNavigation(
                             onRunDidAutoDiscovery = viewModel::runDidAutoDiscovery,
                             onSaveBenchmarkBaseline = viewModel::saveBenchmarkBaseline,
                             onToggleVoiceGuard = viewModel::setVoiceGuardEnabled,
-                            onRunDpfRegen = {
-                                session.serviceRoutines.firstOrNull {
-                                    it.type == com.punhanaghayev.bimmerpro.core.bmw.ServiceRoutineType.DPF_REGENERATION
-                                }?.let { viewModel.executeServiceRoutine(it) }
-                            },
+                            onRunDpfRegen = viewModel::runDpfRegeneration,
                             onBack = { activeOverlay = null }
                         )
 
@@ -1184,9 +1181,7 @@ fun MainNavigation(
                             session = session,
                             onSetExhaustFlapMode = viewModel::setExhaustFlapMode,
                             onSetAsdEnabled = viewModel::setAsdEnabled,
-                            onApplyEqPreset = { presetName ->
-                                viewModel.sendManualUdsCommand(0x63, "2EF01001") {}
-                            },
+                            onApplyEqPreset = viewModel::applyDspEqPreset,
                             onBack = { activeOverlay = null }
                         )
 
@@ -1255,6 +1250,7 @@ fun MainNavigation(
                                     viewModel.startLiveTelemetry()
                                     activeTab = BimmerTab.LIVE
                                 },
+                                onDismissClearSummary = viewModel::dismissDtcClearSummary,
                                 onGoToGarage = { activeTab = BimmerTab.GARAGE }
                             )
 

@@ -175,15 +175,33 @@ class BimmerViewModel(
     fun clearAllDtcs() {
         viewModelScope.launch {
             repository.clearAllDtcs()
-            _uiEvents.emit(UiEvent.Snackbar("Tüm hata kodları temizlendi."))
+            val msg = when (appLanguage.value) {
+                AppLanguage.EN -> "All clearable DTCs cleared."
+                AppLanguage.DE -> "Alle löschbaren Fehlercodes gelöscht."
+                AppLanguage.AZ -> "Silinə bilən bütün xəta kodları təmizləndi."
+                AppLanguage.RU -> "Все очищаемые коды ошибок удалены."
+                AppLanguage.TR -> "Tüm silinebilir hata kodları temizlendi."
+            }
+            _uiEvents.emit(UiEvent.Snackbar(msg))
         }
     }
 
     fun clearEcuDtcs(ecuAddress: Int, ecuName: String) {
         viewModelScope.launch {
             repository.clearEcuDtcs(ecuAddress, ecuName)
-            _uiEvents.emit(UiEvent.Snackbar("$ecuName hata kodları temizlendi."))
+            val msg = when (appLanguage.value) {
+                AppLanguage.EN -> "$ecuName fault memory cleared."
+                AppLanguage.DE -> "$ecuName Fehlerspeicher gelöscht."
+                AppLanguage.AZ -> "$ecuName xəta yaddaşı təmizləndi."
+                AppLanguage.RU -> "Память ошибок $ecuName очищена."
+                AppLanguage.TR -> "$ecuName hata kodları temizlendi."
+            }
+            _uiEvents.emit(UiEvent.Snackbar(msg))
         }
+    }
+
+    fun dismissDtcClearSummary() {
+        repository.dismissDtcClearSummary()
     }
 
     fun applyPresetCoding(presetId: String, newIndex: Int) {
@@ -789,15 +807,33 @@ class BimmerViewModel(
     fun runDidAutoDiscovery() {
         viewModelScope.launch {
             repository.runDidAutoDiscovery()
-                .onSuccess { count -> _uiEvents.emit(UiEvent.Snackbar("DID Auto-Discovery: $count DID eşleştirildi.")) }
-                .onFailure { err -> _uiEvents.emit(UiEvent.Snackbar(err.message ?: "DID Auto-Discovery failed")) }
+                .onSuccess { count ->
+                    val msg = when (appLanguage.value) {
+                        AppLanguage.EN -> "DID Auto-Discovery: $count DID(s) mapped."
+                        AppLanguage.DE -> "DID Auto-Discovery: $count DID(s) zugeordnet."
+                        AppLanguage.AZ -> "DID Avto-Aşkarlama: $count DID uyğunlaşdırıldı."
+                        AppLanguage.RU -> "Автопоиск DID: сопоставлено $count DID."
+                        AppLanguage.TR -> "DID Otomatik Keşif: $count DID eşleştirildi."
+                    }
+                    _uiEvents.emit(UiEvent.Snackbar(msg))
+                }
+                .onFailure { err ->
+                    _uiEvents.emit(UiEvent.Snackbar(err.message ?: "DID Auto-Discovery failed"))
+                }
         }
     }
 
     fun saveBenchmarkBaseline() {
         repository.saveBenchmarkBaseline()
         viewModelScope.launch {
-            _uiEvents.emit(UiEvent.Snackbar("Referans benchmark kaydedildi."))
+            val msg = when (appLanguage.value) {
+                AppLanguage.EN -> "Baseline benchmark saved."
+                AppLanguage.DE -> "Referenz-Benchmark gespeichert."
+                AppLanguage.AZ -> "Referans benchmark saxlanıldı."
+                AppLanguage.RU -> "Эталонный снимок сохранён."
+                AppLanguage.TR -> "Referans benchmark kaydedildi."
+            }
+            _uiEvents.emit(UiEvent.Snackbar(msg))
         }
     }
 
@@ -808,8 +844,69 @@ class BimmerViewModel(
     fun setAsdEnabled(enabled: Boolean, volumePercent: Int = 85) {
         viewModelScope.launch {
             repository.setAsdState(enabled, volumePercent)
-            val msg = repository.session.value.lastOperationMessage ?: "ASD güncellendi"
+            val msg = when (appLanguage.value) {
+                AppLanguage.EN -> if (enabled) "ASD enabled ($volumePercent%)." else "ASD disabled."
+                AppLanguage.DE -> if (enabled) "ASD aktiviert ($volumePercent%)." else "ASD deaktiviert."
+                AppLanguage.AZ -> if (enabled) "ASD aktiv edildi ($volumePercent%)." else "ASD söndürüldü."
+                AppLanguage.RU -> if (enabled) "ASD включён ($volumePercent%)." else "ASD выключен."
+                AppLanguage.TR -> if (enabled) "ASD açıldı (%$volumePercent)." else "ASD kapatıldı."
+            }
             _uiEvents.emit(UiEvent.Snackbar(msg))
+        }
+    }
+
+    fun runDpfRegeneration() {
+        viewModelScope.launch {
+            val routine = repository.session.value.serviceRoutines.firstOrNull {
+                it.type == com.punhanaghayev.bimmerpro.core.bmw.ServiceRoutineType.DPF_REGENERATION
+            } ?: com.punhanaghayev.bimmerpro.core.bmw.ServiceRoutine(
+                type = com.punhanaghayev.bimmerpro.core.bmw.ServiceRoutineType.DPF_REGENERATION,
+                title = "DPF Active Regeneration",
+                targetEcu = "DDE/DME",
+                targetAddress = com.punhanaghayev.bimmerpro.core.bmw.EcuAddress.DME_DDE,
+                routineId = 0x0F30,
+                description = "Requests DME/DDE DPF regeneration routine (UDS 0x31)",
+                warningNote = "Engine must be warm"
+            )
+            repository.executeServiceRoutine(routine)
+            val res = repository.session.value.lastServiceResult
+            val msg = if (res?.success == true) {
+                when (appLanguage.value) {
+                    AppLanguage.EN -> "DPF Regeneration requested on DDE/DME."
+                    AppLanguage.DE -> "DPF-Regeneration auf DDE/DME angefordert."
+                    AppLanguage.AZ -> "DDE/DME üzərində DPF regenerasiyası başladıldı."
+                    AppLanguage.RU -> "Запущена регенерация DPF на DDE/DME."
+                    AppLanguage.TR -> "DDE/DME üzerinde DPF rejenerasyonu başlatıldı."
+                }
+            } else {
+                res?.message ?: when (appLanguage.value) {
+                    AppLanguage.EN -> "DPF Regeneration blocked or rejected."
+                    AppLanguage.DE -> "DPF-Regeneration blockiert oder abgelehnt."
+                    AppLanguage.AZ -> "DPF regenerasiyası bloklandı və ya rədd edildi."
+                    AppLanguage.RU -> "Регенерация DPF отклонена."
+                    AppLanguage.TR -> "DPF rejenerasyonu engellendi veya reddedildi."
+                }
+            }
+            _uiEvents.emit(UiEvent.Snackbar(msg))
+        }
+    }
+
+    fun applyDspEqPreset(presetName: String) {
+        viewModelScope.launch {
+            repository.applyDspEqPreset(presetName)
+                .onSuccess {
+                    val msg = when (appLanguage.value) {
+                        AppLanguage.EN -> "DSP EQ Preset applied: $presetName"
+                        AppLanguage.DE -> "DSP EQ-Profil angewendet: $presetName"
+                        AppLanguage.AZ -> "DSP EQ Profili tətbiq edildi: $presetName"
+                        AppLanguage.RU -> "Профиль DSP применён: $presetName"
+                        AppLanguage.TR -> "DSP EQ Profili uygulandı: $presetName"
+                    }
+                    _uiEvents.emit(UiEvent.Snackbar(msg))
+                }
+                .onFailure { err ->
+                    _uiEvents.emit(UiEvent.Snackbar(err.message ?: "DSP EQ failed"))
+                }
         }
     }
 

@@ -182,8 +182,18 @@ data class BimmerSessionState(
     val benchmarkDelta: com.punhanaghayev.bimmerpro.core.bmw.BenchmarkDeltaReport? = null,
     val voiceGuardEnabled: Boolean = true,
     val blackBoxLockCount: Int = 0,
-    val lastBlackBoxLockReason: String? = null
+    val lastBlackBoxLockReason: String? = null,
+    val lastDtcClearSummary: DtcClearSummary? = null
 )
+
+data class DtcClearSummary(
+    val scopeLabel: String,
+    val clearedErrorCount: Int,
+    val clearedInfoCount: Int,
+    val remainingDtcs: List<DtcFault>
+) {
+    val totalCleared: Int get() = clearedErrorCount + clearedInfoCount
+}
 
 data class ActiveOperationState(
     val inProgress: Boolean = false,
@@ -1081,6 +1091,7 @@ class BimmerRepository(
     }
 
     suspend fun clearAllDtcs() {
+        val beforeDtcs = _session.value.dtcs
         val response = udsClient.sendUds(
             EcuAddress.ZGW_BDC,
             UdsCodec.buildClearAllDtc(),
@@ -1088,9 +1099,17 @@ class BimmerRepository(
         )
         if (response is UdsResponse.Positive) {
             val sim = activeTransport as? SimulatorTransportAdapter
-            val remaining = sim?.currentDtcs() ?: emptyList()
+            val remaining = sim?.currentDtcs() ?: beforeDtcs.filter { it.memoryType == DtcMemoryType.PERMANENT_MEMORY }
+            val remainingIds = remaining.map { it.id }.toSet()
+            val cleared = beforeDtcs.filterNot { it.id in remainingIds }
+            val clearedErr = cleared.count { it.memoryType == DtcMemoryType.ERROR_MEMORY }
+            val clearedInfo = cleared.count { it.memoryType == DtcMemoryType.INFO_MEMORY }
             val refreshedEcus = _session.value.ecus.map { ecu ->
-                ecu.copy(activeDtcCount = 0, shadowDtcCount = 0)
+                val ecuRem = remaining.filter { it.ecuAddress == ecu.address }
+                ecu.copy(
+                    activeDtcCount = ecuRem.count { it.memoryType != DtcMemoryType.INFO_MEMORY },
+                    shadowDtcCount = ecuRem.count { it.memoryType == DtcMemoryType.INFO_MEMORY }
+                )
             }
             val updatedHealth = OfflineFaultAnalyzer.analyze(
                 remaining,
@@ -1104,6 +1123,12 @@ class BimmerRepository(
                     dtcs = remaining,
                     ecus = refreshedEcus,
                     offlineReport = updatedHealth,
+                    lastDtcClearSummary = DtcClearSummary(
+                        scopeLabel = "All ECUs",
+                        clearedErrorCount = clearedErr,
+                        clearedInfoCount = clearedInfo,
+                        remainingDtcs = remaining
+                    ),
                     lastOperationMessage = "Tüm hata ve gölge hafızaları temizlendi."
                 )
             }
@@ -1111,6 +1136,7 @@ class BimmerRepository(
     }
 
     suspend fun clearEcuDtcs(ecuAddress: Int, ecuName: String) {
+        val beforeDtcs = _session.value.dtcs
         val response = udsClient.sendUds(
             ecuAddress,
             UdsCodec.buildClearAllDtc(),
@@ -1118,7 +1144,10 @@ class BimmerRepository(
         )
         if (response is UdsResponse.Positive) {
             _session.update { state ->
-                val remaining = state.dtcs.filterNot { it.ecuAddress == ecuAddress }
+                val targetDtcs = state.dtcs.filter { it.ecuAddress == ecuAddress }
+                val remainingTarget = targetDtcs.filter { it.memoryType == DtcMemoryType.PERMANENT_MEMORY }
+                val clearedTarget = targetDtcs.filterNot { it.memoryType == DtcMemoryType.PERMANENT_MEMORY }
+                val remaining = state.dtcs.filterNot { it.ecuAddress == ecuAddress && it.memoryType != DtcMemoryType.PERMANENT_MEMORY }
                 val updatedHealth = OfflineFaultAnalyzer.analyze(
                     remaining,
                     state.liveChannels,
@@ -1129,13 +1158,28 @@ class BimmerRepository(
                 state.copy(
                     dtcs = remaining,
                     ecus = state.ecus.map {
-                        if (it.address == ecuAddress) it.copy(activeDtcCount = 0, shadowDtcCount = 0) else it
+                        if (it.address == ecuAddress) {
+                            it.copy(
+                                activeDtcCount = remainingTarget.size,
+                                shadowDtcCount = 0
+                            )
+                        } else it
                     },
                     offlineReport = updatedHealth,
+                    lastDtcClearSummary = DtcClearSummary(
+                        scopeLabel = ecuName,
+                        clearedErrorCount = clearedTarget.count { it.memoryType == DtcMemoryType.ERROR_MEMORY },
+                        clearedInfoCount = clearedTarget.count { it.memoryType == DtcMemoryType.INFO_MEMORY },
+                        remainingDtcs = remainingTarget
+                    ),
                     lastOperationMessage = "$ecuName modülünün hata hafızası temizlendi."
                 )
             }
         }
+    }
+
+    fun dismissDtcClearSummary() {
+        _session.update { it.copy(lastDtcClearSummary = null) }
     }
 
     suspend fun applyPresetCoding(presetId: String, newOptionIndex: Int): Result<String> {
@@ -3140,6 +3184,42 @@ class BimmerRepository(
                 blackBoxLockCount = it.blackBoxLockCount + 1,
                 lastBlackBoxLockReason = reason
             )
+        }
+    }
+
+    suspend fun applyDspEqPreset(presetName: String): Result<String> {
+        val state = _session.value
+        if (state.connectionState !is ConnectionState.Connected) {
+            return Result.failure(IllegalStateException("Araç bağlı değil"))
+        }
+        if (isPhysicalWriteBlocked()) {
+            _session.update { it.copy(lastOperationMessage = PHYSICAL_SAFE_MODE_MSG) }
+            return Result.failure(IllegalStateException(PHYSICAL_SAFE_MODE_MSG))
+        }
+        val presetByte = when {
+            presetName.contains("Logic7", ignoreCase = true) -> 0x01.toByte()
+            presetName.contains("Studio", ignoreCase = true) -> 0x02.toByte()
+            presetName.contains("Concert", ignoreCase = true) -> 0x03.toByte()
+            else -> 0x04.toByte()
+        }
+        val resp = udsClient.sendUds(
+            0x63,
+            UdsCodec.buildWriteDataById(0xF010, byteArrayOf(presetByte)),
+            "UDS 0x2E HU/AMP DSP EQ -> $presetName"
+        )
+        return if (resp is UdsResponse.Positive || state.selectedAdapter.isSimulator) {
+            val msg = "DSP EQ applied: $presetName"
+            _session.update {
+                it.copy(
+                    lastServiceResult = ServiceExecutionResult(true, "DSP EQ", msg, SimpleDateFormat("HH:mm:ss", Locale.US).format(Date())),
+                    lastOperationMessage = msg
+                )
+            }
+            Result.success(msg)
+        } else {
+            val err = "DSP EQ rejected: ${(resp as? UdsResponse.Negative)?.nrc?.description ?: "NRC"}"
+            _session.update { it.copy(lastOperationMessage = err) }
+            Result.failure(IllegalStateException(err))
         }
     }
 

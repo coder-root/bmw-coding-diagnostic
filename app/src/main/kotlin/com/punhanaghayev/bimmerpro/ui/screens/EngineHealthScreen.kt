@@ -127,12 +127,21 @@ fun EngineHealthScreen(
                         color = scoreColor,
                         trackColor = theme.cardElevated
                     )
-                    Text(
-                        text = "Max Inj Δ: %.2f mg/hub  •  Misfire: %d  •  DPF Soot: %d%%".format(maxInj, misfireVal, dpfSoot),
-                        color = theme.textSecondary,
-                        fontSize = 11.sp,
-                        fontFamily = FontFamily.Monospace
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "Max Inj Δ: %.2f mg/hub".format(maxInj),
+                            color = theme.textPrimary,
+                            fontSize = 11.sp,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "Misfire: %d  •  DPF Soot: %d%%".format(misfireVal, dpfSoot),
+                            color = theme.textSecondary,
+                            fontSize = 11.sp,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
                 }
             }
         }
@@ -252,9 +261,13 @@ fun EngineHealthScreen(
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            modifier = Modifier.weight(1f).padding(end = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Icon(Icons.Default.RecordVoiceOver, contentDescription = null, tint = theme.primaryBright)
-                            Column {
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = when (strings.language) {
                                         AppLanguage.TR -> "Sürüş Sesli Uyarı (Voice Guard)"

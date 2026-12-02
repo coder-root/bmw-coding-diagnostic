@@ -5,11 +5,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -82,7 +84,8 @@ fun SoundExhaustScreen(
                 }
                 Column {
                     Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = theme.textPrimary)
-                    Text("ASD 0x3F • DME Exhaust Valve • HU/AMP EQ", color = theme.primaryBright, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    Text("ASD 0x3F • DME Exhaust Valve", color = theme.primaryBright, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    Text("HU / AMP EQ", color = theme.primaryBright, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -141,9 +144,13 @@ fun SoundExhaustScreen(
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            modifier = Modifier.weight(1f).padding(end = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Icon(Icons.Default.VolumeUp, contentDescription = null, tint = theme.primaryBright)
-                            Column {
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text("Active Sound Design (ASD 0x3F)", color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                                 Text(
                                     text = if (sound.asdEnabled) "Active (${sound.asdVolumePercent}%)" else "Disabled",
@@ -189,33 +196,49 @@ fun SoundExhaustScreen(
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.GraphicEq, contentDescription = null, tint = theme.primaryBright)
-                        Text(
-                            text = when (strings.language) {
-                                AppLanguage.TR -> "Harman Kardon / B&W DSP EQ Profilleri"
-                                AppLanguage.AZ -> "Harman Kardon / B&W DSP EQ Profilləri"
-                                AppLanguage.DE -> "Harman Kardon / B&W DSP EQ-Profile"
-                                AppLanguage.RU -> "Профили эквалайзера HK / B&W DSP"
-                                AppLanguage.EN -> "Harman Kardon / B&W DSP EQ Presets"
-                            },
-                            color = theme.primaryBright,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp
-                        )
+                        Column {
+                            Text(
+                                text = "Harman Kardon",
+                                color = theme.primaryBright,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp
+                            )
+                            Text(
+                                text = when (strings.language) {
+                                    AppLanguage.TR -> "B&W DSP EQ Profilleri"
+                                    AppLanguage.AZ -> "B&W DSP EQ Profilləri"
+                                    AppLanguage.DE -> "B&W DSP EQ-Profile"
+                                    AppLanguage.RU -> "Профили B&W DSP EQ"
+                                    AppLanguage.EN -> "B&W DSP EQ Presets"
+                                },
+                                color = theme.primaryBright,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 12.sp
+                            )
+                        }
                     }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         presets.forEachIndexed { idx, name ->
                             val sel = selectedEq == idx
-                            Column(
+                            Box(
                                 modifier = Modifier
                                     .weight(1f)
+                                    .height(44.dp)
                                     .clip(RoundedCornerShape(8.dp))
                                     .background(if (sel) theme.primary.copy(alpha = 0.2f) else theme.cardElevated)
                                     .border(1.dp, if (sel) theme.primaryBright else theme.outline, RoundedCornerShape(8.dp))
                                     .clickable { selectedEq = idx }
-                                    .padding(vertical = 8.dp, horizontal = 4.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
+                                    .padding(horizontal = 4.dp),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Text(name, color = if (sel) theme.primaryBright else theme.textPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Text(
+                                    text = name,
+                                    color = if (sel) theme.primaryBright else theme.textPrimary,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                    lineHeight = 13.sp
+                                )
                             }
                         }
                     }

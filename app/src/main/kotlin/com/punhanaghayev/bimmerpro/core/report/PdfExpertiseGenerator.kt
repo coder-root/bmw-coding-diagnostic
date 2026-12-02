@@ -6,6 +6,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import android.os.Build
@@ -13,6 +14,8 @@ import android.os.Environment
 import android.provider.MediaStore
 import androidx.core.content.FileProvider
 import com.punhanaghayev.bimmerpro.core.bmw.DtcFault
+import com.punhanaghayev.bimmerpro.core.bmw.DtcMemoryType
+import com.punhanaghayev.bimmerpro.core.bmw.DtcSeverity
 import com.punhanaghayev.bimmerpro.core.bmw.EcuModule
 import com.punhanaghayev.bimmerpro.core.bmw.VehicleProfile
 import com.punhanaghayev.bimmerpro.core.i18n.AppLanguage
@@ -418,5 +421,119 @@ object PdfExpertiseGenerator {
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         context.startActivity(Intent.createChooser(intent, l.shareChooser))
+    }
+
+    /**
+     * Generates a concise 1-2 page DTC Error & Warning Summary PDF (with ECU count & memory/clearable status).
+     */
+    fun generateDtcSummaryPdf(
+        context: Context,
+        profile: VehicleProfile,
+        ecus: List<EcuModule>,
+        dtcs: List<DtcFault>,
+        language: AppLanguage
+    ): Result<PdfExpertiseResult> = runCatching {
+        val errWarnDtcs = dtcs.filter {
+            it.severity == DtcSeverity.CRITICAL ||
+                it.severity == DtcSeverity.WARNING ||
+                it.memoryType == DtcMemoryType.ERROR_MEMORY ||
+                it.memoryType == DtcMemoryType.PERMANENT_MEMORY
+        }
+        val l = labelsFor(language)
+        val doc = PdfDocument()
+        var pageNum = 1
+        var pageInfo = PdfDocument.PageInfo.Builder(PAGE_W, PAGE_H, pageNum).create()
+        var page = doc.startPage(pageInfo)
+        var canvas = page.canvas
+
+        val titlePaint = Paint().apply { color = Color.WHITE; textSize = 16f; isFakeBoldText = true; isAntiAlias = true }
+        val subPaint = Paint().apply { color = Color.parseColor("#CBD5E1"); textSize = 10f; isAntiAlias = true }
+        val sectionPaint = Paint().apply { color = Color.parseColor("#0F172A"); textSize = 12f; isFakeBoldText = true; isAntiAlias = true }
+        val bodyPaint = Paint().apply { color = Color.parseColor("#334155"); textSize = 10f; isAntiAlias = true }
+        val monoPaint = Paint().apply { color = Color.parseColor("#0F172A"); textSize = 9f; typeface = Typeface.MONOSPACE; isAntiAlias = true }
+        val headerBg = Paint().apply { color = Color.parseColor("#0B192C") }
+        val altBg = Paint().apply { color = Color.parseColor("#F1F5F9") }
+
+        val pdfTitle = when (language) {
+            AppLanguage.TR -> "BMW Expert PRO — Arıza & Uyarı (Error/Warning) Özeti"
+            AppLanguage.AZ -> "BMW Expert PRO — Xəta & Xəbərdarlıq (Error/Warning) Xülasəsi"
+            AppLanguage.DE -> "BMW Expert PRO — Fehler- & Warnungsübersicht"
+            AppLanguage.RU -> "BMW Expert PRO — Сводка ошибок и предупреждений"
+            AppLanguage.EN -> "BMW Expert PRO — DTC Error & Warning Summary"
+        }
+        canvas.drawRect(0f, 0f, PAGE_W.toFloat(), 66f, headerBg)
+        canvas.drawText(pdfTitle, MARGIN_X, 28f, titlePaint)
+        canvas.drawText("VIN: ${profile.vin}  •  ${profile.chassis.code}  •  ${"%,d".format(profile.odometerKm)} km  •  ECUs: ${ecus.size}", MARGIN_X, 48f, subPaint)
+
+        var y = 92f
+        val errCnt = errWarnDtcs.count { it.memoryType == DtcMemoryType.ERROR_MEMORY }
+        val permCnt = errWarnDtcs.count { it.memoryType == DtcMemoryType.PERMANENT_MEMORY }
+        canvas.drawText("Error/Warning DTCs: ${errWarnDtcs.size}  (Error Memory: $errCnt  |  Permanent: $permCnt)", MARGIN_X, y, sectionPaint)
+        y += 18f
+
+        if (errWarnDtcs.isEmpty()) {
+            canvas.drawText(l.noFaultsText, MARGIN_X, y, bodyPaint)
+        } else {
+            errWarnDtcs.forEachIndexed { idx, dtc ->
+                val memTag = when (dtc.memoryType) {
+                    DtcMemoryType.ERROR_MEMORY -> "ERROR • Clearable"
+                    DtcMemoryType.INFO_MEMORY -> "INFO • Clearable"
+                    DtcMemoryType.PERMANENT_MEMORY -> "PERMANENT • Non-Clearable"
+                }
+                val locTitle = GlobalTextLocalizer.localize(dtc.title, language)
+                val line = "[${dtc.code}] ${dtc.ecuName} ($memTag) - $locTitle"
+                val wrapped = wrapText(line, monoPaint, CONTENT_W - 12f)
+                val h = wrapped.size * 13f + 6f
+                if (y + h > 785f) {
+                    doc.finishPage(page)
+                    pageNum++
+                    pageInfo = PdfDocument.PageInfo.Builder(PAGE_W, PAGE_H, pageNum).create()
+                    page = doc.startPage(pageInfo)
+                    canvas = page.canvas
+                    y = 48f
+                }
+                if (idx % 2 == 0) {
+                    canvas.drawRoundRect(RectF(MARGIN_X, y - 10f, PAGE_W - MARGIN_X, y - 10f + h), 4f, 4f, altBg)
+                }
+                wrapped.forEach { w ->
+                    canvas.drawText(w, MARGIN_X + 6f, y, monoPaint)
+                    y += 13f
+                }
+                y += 4f
+            }
+        }
+        doc.finishPage(page)
+
+        val fileName = "BMW_DTC_Summary_${profile.vin.takeLast(7)}_${System.currentTimeMillis() / 1000}.pdf"
+        var savedUri: Uri? = null
+        val displayPath: String
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val values = ContentValues().apply {
+                put(MediaStore.Downloads.DISPLAY_NAME, fileName)
+                put(MediaStore.Downloads.MIME_TYPE, "application/pdf")
+                put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/$EXPORT_FOLDER")
+                put(MediaStore.Downloads.IS_PENDING, 1)
+            }
+            val resolver = context.contentResolver
+            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: error("MediaStore insert failed")
+            resolver.openOutputStream(uri)?.use { doc.writeTo(it) } ?: error("Unable to open PDF stream")
+            values.clear()
+            values.put(MediaStore.Downloads.IS_PENDING, 0)
+            resolver.update(uri, values, null, null)
+            savedUri = uri
+            displayPath = "Download/$EXPORT_FOLDER/$fileName"
+        } else {
+            @Suppress("DEPRECATION")
+            val downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+            val dir = File(downloads, EXPORT_FOLDER).apply { mkdirs() }
+            val outFile = File(dir, fileName)
+            FileOutputStream(outFile).use { doc.writeTo(it) }
+            savedUri = runCatching {
+                FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", outFile)
+            }.getOrNull()
+            displayPath = outFile.absolutePath
+        }
+        doc.close()
+        PdfExpertiseResult(displayPath = displayPath, shareUri = savedUri)
     }
 }

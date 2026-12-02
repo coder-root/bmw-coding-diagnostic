@@ -102,6 +102,7 @@ fun DiagnosticsScreen(
     onFetchFreezeFrame: (DtcFault) -> Unit,
     onExportPdf: () -> Unit,
     onJumpToLiveSensors: (List<String>) -> Unit = {},
+    onDismissClearSummary: () -> Unit = {},
     onGoToGarage: () -> Unit
 ) {
     val profile = session.vehicleProfile
@@ -127,6 +128,73 @@ fun DiagnosticsScreen(
         com.punhanaghayev.bimmerpro.ui.components.GuidedTestPlanDialog(
             dtc = dtcForPlan,
             onDismiss = { activeTestPlanDtc = null }
+        )
+    }
+
+    session.lastDtcClearSummary?.let { summary ->
+        AlertDialog(
+            onDismissRequest = onDismissClearSummary,
+            title = {
+                Text(
+                    text = when (strings.language) {
+                        AppLanguage.TR -> "DTC Silme Sonucu (${summary.scopeLabel})"
+                        AppLanguage.AZ -> "DTC Təmizləmə Nəticəsi (${summary.scopeLabel})"
+                        AppLanguage.DE -> "Fehler-Löschbericht (${summary.scopeLabel})"
+                        AppLanguage.RU -> "Результат очистки DTC (${summary.scopeLabel})"
+                        AppLanguage.EN -> "DTC Clear Result (${summary.scopeLabel})"
+                    },
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = when (strings.language) {
+                            AppLanguage.TR -> "✓ Temizlenen: ${summary.clearedErrorCount} Error + ${summary.clearedInfoCount} Info/Shadow"
+                            AppLanguage.AZ -> "✓ Təmizlənən: ${summary.clearedErrorCount} Error + ${summary.clearedInfoCount} Info/Shadow"
+                            AppLanguage.DE -> "✓ Gelöscht: ${summary.clearedErrorCount} Error + ${summary.clearedInfoCount} Info/Shadow"
+                            AppLanguage.RU -> "✓ Очищено: ${summary.clearedErrorCount} Error + ${summary.clearedInfoCount} Info/Shadow"
+                            AppLanguage.EN -> "✓ Cleared: ${summary.clearedErrorCount} Error + ${summary.clearedInfoCount} Info/Shadow"
+                        },
+                        color = StatusGreen,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp
+                    )
+                    if (summary.remainingDtcs.isEmpty()) {
+                        Text(
+                            text = when (strings.language) {
+                                AppLanguage.TR -> "Kalan aktif veya permanent arıza yok."
+                                AppLanguage.AZ -> "Qalan aktiv və ya permanent xəta yoxdur."
+                                AppLanguage.DE -> "Keine verbleibenden aktiven oder permanenten Fehler."
+                                AppLanguage.RU -> "Оставшихся активных или постоянных ошибок нет."
+                                AppLanguage.EN -> "No remaining active or permanent faults."
+                            },
+                            fontSize = 12.sp
+                        )
+                    } else {
+                        Text(
+                            text = when (strings.language) {
+                                AppLanguage.TR -> "⚠ Silinemeyen / Kalan (${summary.remainingDtcs.size}):"
+                                AppLanguage.AZ -> "⚠ Silinməyən / Qalan (${summary.remainingDtcs.size}):"
+                                AppLanguage.DE -> "⚠ Verbleibend (${summary.remainingDtcs.size}):"
+                                AppLanguage.RU -> "⚠ Неудалённые / Остались (${summary.remainingDtcs.size}):"
+                                AppLanguage.EN -> "⚠ Remaining / Non-Clearable (${summary.remainingDtcs.size}):"
+                            },
+                            color = StatusAmber,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp
+                        )
+                        summary.remainingDtcs.take(6).forEach { rem ->
+                            Text("• [${rem.code}] ${rem.ecuName} (${rem.memoryType.label})", fontSize = 11.sp)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = onDismissClearSummary) {
+                    Text("OK")
+                }
+            }
         )
     }
     var dtcLookupQuery by remember { mutableStateOf("") }
@@ -894,6 +962,32 @@ fun DiagnosticsScreen(
                     pdfStatus?.let { msg ->
                         Text(msg, color = StatusGreen, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
                     }
+                    BmwOutlinedButton(
+                        text = when (strings.language) {
+                            AppLanguage.TR -> "DTC Error & Warning Özeti PDF"
+                            AppLanguage.AZ -> "DTC Error & Warning Xülasə PDF"
+                            AppLanguage.DE -> "DTC Fehler- & Warnungs-PDF"
+                            AppLanguage.RU -> "PDF сводка Error и Warning"
+                            AppLanguage.EN -> "DTC Error & Warning Summary PDF"
+                        },
+                        icon = Icons.Default.PictureAsPdf,
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            val res = com.punhanaghayev.bimmerpro.core.report.PdfExpertiseGenerator.generateDtcSummaryPdf(
+                                context = pdfContext,
+                                profile = profile,
+                                ecus = session.ecus,
+                                dtcs = session.dtcs,
+                                language = strings.language
+                            )
+                            res.onSuccess { out ->
+                                pdfShareUri = out.shareUri
+                                pdfStatus = "✓ ${out.displayPath}"
+                            }.onFailure { err ->
+                                pdfStatus = "Error: ${err.message}"
+                            }
+                        }
+                    )
                 }
             }
         }
@@ -1564,7 +1658,29 @@ private fun ExpandableDtcCard(
                         DtcMemoryType.INFO_MEMORY -> strings.dtcMemoryInfoLabel
                         DtcMemoryType.PERMANENT_MEMORY -> strings.dtcMemoryPermanentLabel
                     }
-                    Text("${dtc.ecuName} • ${dtc.status.localized(strings)} • $memLabel", color = theme.textSecondary, fontSize = 10.sp)
+                    val isClearable = dtc.memoryType != DtcMemoryType.PERMANENT_MEMORY
+                    val clearBadgeText = if (isClearable) {
+                        when (strings.language) {
+                            AppLanguage.TR -> "Silinebilir"
+                            AppLanguage.AZ -> "Silinə bilər"
+                            AppLanguage.DE -> "Löschbar"
+                            AppLanguage.RU -> "Удаляемая"
+                            AppLanguage.EN -> "Clearable"
+                        }
+                    } else {
+                        when (strings.language) {
+                            AppLanguage.TR -> "Silinemez – Kendi Düzelmeli"
+                            AppLanguage.AZ -> "Silinməz – Özü Düzəlməli"
+                            AppLanguage.DE -> "Nicht löschbar – Selbstheilung"
+                            AppLanguage.RU -> "Неудаляемая (Permanent)"
+                            AppLanguage.EN -> "Non-Clearable – Self-Heal"
+                        }
+                    }
+                    val clearBadgeColor = if (isClearable) StatusGreen else StatusAmber
+                    Column {
+                        Text("${dtc.ecuName} • ${dtc.status.localized(strings)} • $memLabel", color = theme.textSecondary, fontSize = 10.sp)
+                        Text(clearBadgeText, color = clearBadgeColor, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
                 Icon(
                     imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,

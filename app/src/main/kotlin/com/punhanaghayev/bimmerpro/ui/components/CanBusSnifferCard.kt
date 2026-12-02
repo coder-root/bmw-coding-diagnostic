@@ -248,8 +248,10 @@ fun CanBusSnifferCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(title, color = theme.primaryBright, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    Text(subLine1, color = theme.textSecondary, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(subLine2, color = theme.textSecondary, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (expanded) {
+                        Text(subLine1, color = theme.textSecondary, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(subLine2, color = theme.textSecondary, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
                 Spacer(Modifier.width(8.dp))
                 Text(

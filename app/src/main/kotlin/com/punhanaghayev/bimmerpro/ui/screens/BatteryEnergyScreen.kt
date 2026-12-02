@@ -195,20 +195,32 @@ fun BatteryEnergyScreen(
                         onClick = {
                             val minCrank = (liveBatt - 2.35).coerceAtLeast(8.8)
                             val ok = minCrank >= 10.2
-                            crankingResult = "Min Cranking: %.2f V • %s".format(
+                            crankingResult = "Min Cranking: %.2f V\n%s".format(
                                 minCrank,
                                 if (ok) "NOMINAL (Pass)" else "WEAK BATTERY / HIGH DROP"
                             )
                         }
                     )
                     crankingResult?.let { res ->
-                        Text(
-                            text = res,
-                            color = if (res.contains("NOMINAL")) StatusGreen else StatusAmber,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace
-                        )
+                        val lines = res.split("\n")
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = lines.getOrElse(0) { res },
+                                color = theme.textPrimary,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace
+                            )
+                            lines.getOrNull(1)?.let { statusLine ->
+                                Text(
+                                    text = statusLine,
+                                    color = if (statusLine.contains("NOMINAL")) StatusGreen else StatusAmber,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                            }
+                        }
                     }
                 }
             }
