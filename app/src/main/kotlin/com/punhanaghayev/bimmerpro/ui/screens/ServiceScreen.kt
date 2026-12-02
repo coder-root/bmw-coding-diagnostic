@@ -817,7 +817,10 @@ fun ServiceScreen(
                     .replace(" (UDS 0x31)", "")
                     .replace("(UDS 0x31)", "")
                     .trim()
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
                     Text(
                         text = baseServiceTitle,
                         style = MaterialTheme.typography.titleMedium,

@@ -484,7 +484,7 @@ fun EcuTopologyMapCard(
                                     .fillMaxWidth()
                                     .height(280.dp)
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(Color(0xFF070C16))
+                                    .background(theme.cardElevated)
                                     .border(1.dp, theme.outline, RoundedCornerShape(12.dp))
                             ) {
                                 val boxW = maxWidth
@@ -739,7 +739,7 @@ fun EcuTopologyMapCard(
                         .fillMaxWidth()
                         .height(260.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF0A101B))
+                        .background(theme.cardElevated)
                         .border(1.dp, theme.outline.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
                 ) {
                     val boxW = maxWidth

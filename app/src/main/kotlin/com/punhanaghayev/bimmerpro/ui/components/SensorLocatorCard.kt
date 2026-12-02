@@ -213,7 +213,7 @@ fun SensorLocatorCard(
                                 .clip(RoundedCornerShape(14.dp))
                                 .background(
                                     Brush.verticalGradient(
-                                        listOf(Color(0xFF050A14), Color(0xFF0B1526), Color(0xFF060B15))
+                                        listOf(theme.surface, theme.cardElevated, theme.card)
                                     )
                                 )
                                 .border(1.dp, theme.primaryBright.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
@@ -607,11 +607,11 @@ fun SensorLocatorCard(
                                     .map { it.trim() }
                                     .filter { it.isNotBlank() }
                             }
-                            Column(
+                                Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(Color(0xFF0A1220))
+                                    .background(theme.cardElevated)
                                     .padding(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {

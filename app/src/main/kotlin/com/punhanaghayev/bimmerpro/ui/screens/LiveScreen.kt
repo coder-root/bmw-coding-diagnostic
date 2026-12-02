@@ -420,30 +420,43 @@ fun LiveScreen(
         ) {
         // Telemetry Stream Header + Start & CSV Buttons below UDS 0x22 DID
         item {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
-                border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
-                shape = RoundedCornerShape(14.dp)
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    Column {
-                        Text(
-                            text = strings.liveTelemetryTitle,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = theme.textPrimary
-                        )
-                        Text(
-                            text = "UDS 0x22 • ${session.engineDidProfile.ecuFamilyTag} (${session.engineDidProfile.localizedName(strings.language)})",
-                            color = theme.primaryBright,
-                            fontSize = 11.sp
-                        )
-                    }
+                    Text(
+                        text = strings.liveTelemetryTitle,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = theme.textPrimary
+                    )
+                    Text(
+                        text = "UDS 0x22 • ${session.engineDidProfile.ecuFamilyTag}",
+                        color = theme.primaryBright,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = "(${session.engineDidProfile.localizedName(strings.language)})",
+                        color = theme.primaryBright,
+                        fontSize = 11.sp
+                    )
+                }
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+                    border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -474,6 +487,7 @@ fun LiveScreen(
                     }
                 }
             }
+        }
         }
 
         // Multi-Channel Live Oscilloscope & Telemetry Cards grouped by Sub-Tab
@@ -727,7 +741,15 @@ fun LiveScreen(
                         }
                     }
                 }
-                val rows = session.liveChannels.chunked(2)
+                val engTagDash = "${profile.engineCode} ${profile.modelDisplayName}".uppercase()
+                val isSixOrMoreDash = engTagDash.contains("N55") || engTagDash.contains("B58") || engTagDash.contains("N54") ||
+                    engTagDash.contains("S55") || engTagDash.contains("S58") || engTagDash.contains("N57") ||
+                    engTagDash.contains("B57") || engTagDash.contains("N52") || engTagDash.contains("N53") ||
+                    engTagDash.contains("N63") || engTagDash.contains("S63") || engTagDash.contains("N74") ||
+                    engTagDash.contains("535") || engTagDash.contains("540") || engTagDash.contains("550") ||
+                    engTagDash.contains("335") || engTagDash.contains("340") || engTagDash.contains("M3") || engTagDash.contains("M4")
+                val visibleDashChannels = if (isSixOrMoreDash) session.liveChannels else session.liveChannels.filterNot { it.id == "timing_corr_5" || it.id == "timing_corr_6" }
+                val rows = visibleDashChannels.chunked(2)
                 itemsIndexed(rows, key = { rowIdx, pair -> "dash-$rowIdx-${pair.first().id}" }) { _, pair ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -748,8 +770,16 @@ fun LiveScreen(
             }
 
             LiveViewMode.LIST -> {
+                val engTagList = "${profile.engineCode} ${profile.modelDisplayName}".uppercase()
+                val isSixOrMoreList = engTagList.contains("N55") || engTagList.contains("B58") || engTagList.contains("N54") ||
+                    engTagList.contains("S55") || engTagList.contains("S58") || engTagList.contains("N57") ||
+                    engTagList.contains("B57") || engTagList.contains("N52") || engTagList.contains("N53") ||
+                    engTagList.contains("N63") || engTagList.contains("S63") || engTagList.contains("N74") ||
+                    engTagList.contains("535") || engTagList.contains("540") || engTagList.contains("550") ||
+                    engTagList.contains("335") || engTagList.contains("340") || engTagList.contains("M3") || engTagList.contains("M4")
+                val visibleListChannels = if (isSixOrMoreList) session.liveChannels else session.liveChannels.filterNot { it.id == "timing_corr_5" || it.id == "timing_corr_6" }
                 // Sensor Cards List
-                itemsIndexed(session.liveChannels, key = { _, ch -> ch.id }) { index, channel ->
+                itemsIndexed(visibleListChannels, key = { _, ch -> ch.id }) { index, channel ->
                     Card(
                         colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
                         border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),

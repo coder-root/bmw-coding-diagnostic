@@ -2027,7 +2027,16 @@ class BimmerRepository(
                 (_session.value.vehicleProfile?.engineCode?.let {
                     it.contains("D", ignoreCase = true) && (it.contains("47") || it.contains("57"))
                 } == true)
-            val filteredCurrent = if (isDieselProfile) current else current.filterNot { it.id.startsWith("dpf_") }
+            val engTag = "${_session.value.vehicleProfile?.engineCode.orEmpty()} ${_session.value.vehicleProfile?.modelDisplayName.orEmpty()}".uppercase()
+            val isSixOrMoreCyl = engTag.contains("N55") || engTag.contains("B58") || engTag.contains("N54") ||
+                engTag.contains("S55") || engTag.contains("S58") || engTag.contains("N57") ||
+                engTag.contains("B57") || engTag.contains("N52") || engTag.contains("N53") ||
+                engTag.contains("N63") || engTag.contains("S63") || engTag.contains("N74") ||
+                engTag.contains("535") || engTag.contains("540") || engTag.contains("550") ||
+                engTag.contains("335") || engTag.contains("340") || engTag.contains("M3") || engTag.contains("M4")
+            val filteredCurrent = current
+                .let { list -> if (isDieselProfile) list else list.filterNot { it.id.startsWith("dpf_") } }
+                .let { list -> if (isSixOrMoreCyl) list else list.filterNot { it.id == "timing_corr_5" || it.id == "timing_corr_6" } }
             val resolvedDefs = BmwMotorDidProfiles.resolveLiveCatalogFor(
                 _session.value.engineDidProfile,
                 _session.value.discoveredDidOverrides
