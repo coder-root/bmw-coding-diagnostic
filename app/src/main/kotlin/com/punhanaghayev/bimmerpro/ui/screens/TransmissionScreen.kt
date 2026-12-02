@@ -239,6 +239,18 @@ fun TransmissionScreen(
                                 )
                             }
                         }
+                    } else {
+                        Text(
+                            text = when (strings.language) {
+                                AppLanguage.TR -> "EGS (0x18) canlı kavrama adaptasyon verisi bu araç/adaptör üzerinden okunamadı (sahte veri gösterilmiyor)."
+                                AppLanguage.AZ -> "EGS (0x18) canlı mufta adaptasiya məlumatı bu avtomobil/adapterdən oxunmadı."
+                                AppLanguage.DE -> "EGS (0x18) Live-Kupplungsadaptionen über diesen Adapter nicht verfügbar."
+                                AppLanguage.RU -> "Данные адаптации сцеплений EGS (0x18) не поддерживаются этим адаптером/ПО."
+                                AppLanguage.EN -> "EGS (0x18) live clutch adaptation DID not supported on this adapter/SW."
+                            },
+                            color = theme.textSecondary,
+                            fontSize = 11.sp
+                        )
                     }
                     BmwOutlinedButton(
                         text = when (strings.language) {

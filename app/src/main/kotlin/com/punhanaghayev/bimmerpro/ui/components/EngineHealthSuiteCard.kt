@@ -64,20 +64,29 @@ fun EngineHealthSuiteCard(
     val eng = "${profile.engineCode} ${profile.modelDisplayName}".uppercase()
     val cylCount = if (eng.contains("N55") || eng.contains("B58") || eng.contains("S55") || eng.contains("S58") || eng.contains("N57") || eng.contains("B57") || eng.contains("535") || eng.contains("540") || eng.contains("335") || eng.contains("340")) 6 else 4
 
-    val vanosTarget = channels.firstOrNull { it.id == "vanos_in_target" }?.currentValue ?: 14.8
-    val vanosActual = channels.firstOrNull { it.id == "vanos_in" }?.currentValue ?: 14.5
-    val vanosDelta = abs(vanosTarget - vanosActual)
+    val vanosTargetCh = channels.firstOrNull { it.id == "vanos_in_target" }
+    val vanosActualCh = channels.firstOrNull { it.id == "vanos_in" }
+    val hasLiveVanos = vanosTargetCh?.history?.isNotEmpty() == true && vanosActualCh?.history?.isNotEmpty() == true
+    val vanosTarget = if (hasLiveVanos) vanosTargetCh!!.currentValue else 0.0
+    val vanosActual = if (hasLiveVanos) vanosActualCh!!.currentValue else 0.0
+    val vanosDelta = if (hasLiveVanos) abs(vanosTarget - vanosActual) else 0.0
     val chainStretchPct = (vanosDelta * 4.5).coerceIn(0.0, 100.0)
     val chainColor = when {
+        !hasLiveVanos -> theme.textSecondary
         vanosDelta >= 4.0 -> StatusRed
         vanosDelta >= 2.0 -> StatusAmber
         else -> StatusGreen
     }
 
     val injIds = listOf("inj_1", "inj_2", "inj_3", "inj_4")
+    val hasLiveComp = (1..cylCount).any { idx ->
+        channels.firstOrNull { it.id == injIds.getOrNull(idx - 1) }?.history?.isNotEmpty() == true
+    }
     val compValues = (1..cylCount).map { idx ->
-        val dev = abs(channels.firstOrNull { it.id == injIds.getOrNull(idx - 1) }?.currentValue ?: 0.1)
-        val pct = (100 - (dev * 4.0).toInt()).coerceIn(72, 100)
+        val ch = channels.firstOrNull { it.id == injIds.getOrNull(idx - 1) }
+        val pct = if (ch != null && ch.history.isNotEmpty()) {
+            (100 - (abs(ch.currentValue) * 4.0).toInt()).coerceIn(72, 100)
+        } else null
         idx to pct
     }
 
@@ -163,8 +172,13 @@ fun EngineHealthSuiteCard(
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold
                     )
-                    compValues.forEach { (cyl, pct) ->
-                        val cColor = if (pct >= 90) StatusGreen else if (pct >= 82) StatusAmber else StatusRed
+                    compValues.forEach { (cyl, pctOrNull) ->
+                        val cColor = when {
+                            pctOrNull == null -> theme.textSecondary
+                            pctOrNull >= 90 -> StatusGreen
+                            pctOrNull >= 82 -> StatusAmber
+                            else -> StatusRed
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
@@ -172,12 +186,12 @@ fun EngineHealthSuiteCard(
                         ) {
                             Text("CYL $cyl", color = theme.textPrimary, fontSize = 10.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.width(42.dp))
                             LinearProgressIndicator(
-                                progress = { pct / 100f },
+                                progress = { (pctOrNull ?: 0) / 100f },
                                 modifier = Modifier.weight(1f).height(6.dp),
                                 color = cColor,
                                 trackColor = theme.outline.copy(alpha = 0.3f)
                             )
-                            Text("$pct%", color = cColor, fontSize = 11.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+                            Text(if (pctOrNull != null) "$pctOrNull%" else "--", color = cColor, fontSize = 11.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
                         }
                     }
 
@@ -191,18 +205,38 @@ fun EngineHealthSuiteCard(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
-                            text = "VANOS Target: %.1f°CA • Actual: %.1f°CA (Δ %.1f°)".format(vanosTarget, vanosActual, vanosDelta),
+                            text = if (hasLiveVanos) {
+                                "VANOS Target: %.1f°CA • Actual: %.1f°CA (Δ %.1f°)".format(vanosTarget, vanosActual, vanosDelta)
+                            } else {
+                                when (lang) {
+                                    AppLanguage.TR -> "VANOS Hedef / Gerçek: -- (Canlı VANOS DID veya ISTA marş testi bekleniyor)"
+                                    AppLanguage.AZ -> "VANOS Hədəf / Faktiki: -- (Canlı VANOS DID və ya ISTA start testi gözlənilir)"
+                                    AppLanguage.DE -> "VANOS Soll / Ist: -- (Live-VANOS-DID oder ISTA-Starttest erforderlich)"
+                                    AppLanguage.RU -> "VANOS Цель / Факт: -- (Ожидание живых DID или теста прокрутки ISTA)"
+                                    AppLanguage.EN -> "VANOS Target / Actual: -- (Awaiting live VANOS DID or ISTA cranking test)"
+                                }
+                            },
                             color = theme.textPrimary,
                             fontSize = 11.sp,
                             fontFamily = FontFamily.Monospace
                         )
                         Text(
-                            text = when (lang) {
-                                AppLanguage.TR -> "Triger Zincir Uzama / Faz Sapma Riski: %.0f%%".format(chainStretchPct)
-                                AppLanguage.AZ -> "Zəncir Uzama / Faza Sapma Riski: %.0f%%".format(chainStretchPct)
-                                AppLanguage.DE -> "Steuerketten-Längung / Phasenabweichung: %.0f%%".format(chainStretchPct)
-                                AppLanguage.RU -> "Растяжение цепи / Отклонение фаз VANOS: %.0f%%".format(chainStretchPct)
-                                AppLanguage.EN -> "Timing Chain Stretch / VANOS Deviation: %.0f%%".format(chainStretchPct)
+                            text = if (hasLiveVanos) {
+                                when (lang) {
+                                    AppLanguage.TR -> "Triger Zincir Uzama / Faz Sapma Riski: %.0f%%".format(chainStretchPct)
+                                    AppLanguage.AZ -> "Zəncir Uzama / Faza Sapma Riski: %.0f%%".format(chainStretchPct)
+                                    AppLanguage.DE -> "Steuerketten-Längung / Phasenabweichung: %.0f%%".format(chainStretchPct)
+                                    AppLanguage.RU -> "Растяжение цепи / Отклонение фаз VANOS: %.0f%%".format(chainStretchPct)
+                                    AppLanguage.EN -> "Timing Chain Stretch / VANOS Deviation: %.0f%%".format(chainStretchPct)
+                                }
+                            } else {
+                                when (lang) {
+                                    AppLanguage.TR -> "Triger Zincir Uzama / Faz Sapma Riski: --"
+                                    AppLanguage.AZ -> "Zəncir Uzama / Faza Sapma Riski: --"
+                                    AppLanguage.DE -> "Steuerketten-Längung / Phasenabweichung: --"
+                                    AppLanguage.RU -> "Растяжение цепи / Отклонение фаз VANOS: --"
+                                    AppLanguage.EN -> "Timing Chain Stretch / VANOS Deviation: --"
+                                }
                             },
                             color = chainColor,
                             fontSize = 11.sp,

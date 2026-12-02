@@ -80,26 +80,28 @@ fun SmoothRunningBalanceCard(
     }
 
     val byId = remember(channels) { channels.associateBy { it.id } }
-    val rpmJitter = ((byId["rpm"]?.currentValue ?: 800.0) % 17.0 - 8.5) * 0.025
+    val hasLiveInj = (1..cylCount).any { byId["inj_$it"]?.history?.isNotEmpty() == true }
     val corrections = (1..cylCount).map { cyl ->
-        val live = byId["inj_$cyl"]?.currentValue
-        val value = live ?: when (cyl % 4) {
-            1 -> 0.18 + rpmJitter
-            2 -> -0.24 - rpmJitter * 0.8
-            3 -> 0.31 + rpmJitter * 0.6
-            else -> -0.25 + rpmJitter * 0.4
-        }
-        cyl to value.coerceIn(-3.0, 3.0)
+        val ch = byId["inj_$cyl"]
+        val value = if (ch != null && ch.history.isNotEmpty()) ch.currentValue.coerceIn(-3.0, 3.0) else null
+        cyl to value
     }
 
-    val maxAbs = corrections.maxOfOrNull { abs(it.second) } ?: 0.0
-    val worstCyl = corrections.maxByOrNull { abs(it.second) }?.first ?: 1
+    val maxAbs = corrections.mapNotNull { it.second }.maxOfOrNull { abs(it) } ?: 0.0
+    val worstCyl = corrections.filter { it.second != null }.maxByOrNull { abs(it.second!!) }?.first ?: 1
     val statusColor = when {
+        !hasLiveInj -> theme.textSecondary
         maxAbs >= 2.2 -> StatusRed
         maxAbs >= 1.2 -> StatusAmber
         else -> StatusGreen
     }
     val verdict = when {
+        !hasLiveInj -> when (strings.language) {
+            AppLanguage.EN, AppLanguage.DE -> "No live mg/hub data (Diesel DDE7 only — Petrol DME uses Misfire/Timing)"
+            AppLanguage.AZ -> "Canlı mq/gediş məlumatı yoxdur (Yalnız Dizel DDE7 — Benzin Misfire istifadə edir)"
+            AppLanguage.RU -> "Нет данных мг/ход (только для дизелей DDE7 — на бензине см. Misfire)"
+            AppLanguage.TR -> "Canlı mg/hub verisi yok (Dizel DDE7 içindir — Benzinli DME'de Misfire izleyin)"
+        }
         maxAbs >= 2.2 -> when (strings.language) {
             AppLanguage.EN, AppLanguage.DE -> "Warning: Cylinder #$worstCyl high deviation — inspect injector/compression"
             AppLanguage.AZ -> "Xəbərdarlıq: Silindr #$worstCyl yüksək sapma — enjektor/kompressiya yoxlayın"
@@ -184,8 +186,9 @@ fun SmoothRunningBalanceCard(
 
         BmwSmoothExpandable(visible = expanded) {
             Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                corrections.forEach { (cyl, corr) ->
-                    val hasRead = byId["inj_$cyl"]?.hasReading == true
+                corrections.forEach { (cyl, corrOrNull) ->
+                    val hasRead = corrOrNull != null
+                    val corr = corrOrNull ?: 0.0
                     val barColor = when {
                         !hasRead -> theme.textSecondary
                         abs(corr) >= 2.2 -> StatusRed

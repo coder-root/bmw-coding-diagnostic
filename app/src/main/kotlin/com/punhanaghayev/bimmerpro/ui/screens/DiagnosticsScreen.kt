@@ -1403,8 +1403,13 @@ private fun ExpandableEcuCard(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            text = "HW: ${ecu.hardwareVersion} • SW: ${ecu.softwareVersion}" +
+                            text = "HW: ${ecu.hardwareVersion}" +
                                 (ecu.reportedMileageKm?.let { " • %,d km".format(it) } ?: ""),
+                            color = theme.textSecondary,
+                            fontSize = 11.sp
+                        )
+                        Text(
+                            text = "SW: ${ecu.softwareVersion}",
                             color = theme.textSecondary,
                             fontSize = 11.sp
                         )
