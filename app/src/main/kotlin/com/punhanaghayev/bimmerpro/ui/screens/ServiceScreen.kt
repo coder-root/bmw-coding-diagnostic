@@ -432,8 +432,8 @@ fun ServiceScreen(
 
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = com.punhanaghayev.bimmerpro.ui.theme.adaptiveListPadding(),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
 
         // IBS Battery Health Overview
@@ -817,36 +817,39 @@ fun ServiceScreen(
                     .replace(" (UDS 0x31)", "")
                     .replace("(UDS 0x31)", "")
                     .trim()
-                Text(
-                    text = androidx.compose.ui.text.buildAnnotatedString {
-                        append(baseServiceTitle)
-                        append(" ")
-                        pushStyle(
-                            androidx.compose.ui.text.SpanStyle(
-                                color = theme.primaryBright,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        )
-                        append("(UDS 0x31)")
-                        pop()
-                    },
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = theme.textPrimary
-                )
-                com.punhanaghayev.bimmerpro.ui.components.BmwCompactDropdown(
-                    label = filterByEcuLabel,
-                    selectedLabel = selectedServiceEcuGroup?.let { grp ->
-                        "$grp (${session.serviceRoutines.count { it.targetEcu == grp }})"
-                    } ?: allEcusGroupLabel,
-                    items = listOf<String?>(null) + routineEcuGroups,
-                    itemLabel = { grp ->
-                        if (grp == null) allEcusGroupLabel
-                        else "$grp (${session.serviceRoutines.count { it.targetEcu == grp }})"
-                    },
-                    onSelect = { selectedServiceEcuGroup = it }
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = baseServiceTitle,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = theme.textPrimary
+                    )
+                    Text(
+                        text = "(UDS 0x31)",
+                        color = theme.primaryBright,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    com.punhanaghayev.bimmerpro.ui.components.BmwCompactDropdown(
+                        label = filterByEcuLabel,
+                        selectedLabel = selectedServiceEcuGroup?.let { grp ->
+                            "$grp (${session.serviceRoutines.count { it.targetEcu == grp }})"
+                        } ?: allEcusGroupLabel,
+                        items = listOf<String?>(null) + routineEcuGroups,
+                        itemLabel = { grp ->
+                            if (grp == null) allEcusGroupLabel
+                            else "$grp (${session.serviceRoutines.count { it.targetEcu == grp }})"
+                        },
+                        onSelect = { selectedServiceEcuGroup = it }
+                    )
+                }
             }
         }
 

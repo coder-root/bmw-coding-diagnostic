@@ -243,10 +243,8 @@ fun BlackBoxRecorderCard(
                             .padding(9.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("${snap.timestamp} • ${snap.triggerReason}", color = StatusAmber, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                            Text("${snap.frameCount}f • ${if (copiedNotice) "Copied" else "Tap Copy"}", color = theme.primaryBright, fontSize = 10.sp)
-                        }
+                        Text("${snap.timestamp} • ${snap.triggerReason}", color = StatusAmber, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                        Text("${snap.frameCount}f • ${if (copiedNotice) "Copied" else "Tap Copy"}", color = theme.primaryBright, fontSize = 10.sp)
                         Text(snap.summaryLine, color = theme.textSecondary, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
                     }
                 }

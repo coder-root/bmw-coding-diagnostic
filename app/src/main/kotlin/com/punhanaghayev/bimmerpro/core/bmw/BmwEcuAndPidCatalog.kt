@@ -95,6 +95,6 @@ object BmwEcuAndPidCatalog {
         BmwLivePidDefinition("vanos_in", "VANOS Emme Gerçek Açısı", "°CA", 0x12, 0x5864, -10.0, 55.0, 14.5),
         BmwLivePidDefinition("hpfp_target", "HPFP Hedef Yakıt Basıncı", "bar", 0x12, 0x5865, 20.0, 350.0, 185.0),
         BmwLivePidDefinition("hpfp_actual", "HPFP Gerçek Yakıt Basıncı", "bar", 0x12, 0x5866, 20.0, 350.0, 184.2),
-        BmwLivePidDefinition("misfire_total", "Toplam Misfire Sayacı", "adet", 0x12, 0x5867, 0.0, 50.0, 0.0)
+        BmwLivePidDefinition("misfire_total", "Toplam Misfire Sayacı", "cnt", 0x12, 0x5867, 0.0, 50.0, 0.0)
     )
 }
