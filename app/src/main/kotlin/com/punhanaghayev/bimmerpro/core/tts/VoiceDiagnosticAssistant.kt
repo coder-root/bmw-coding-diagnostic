@@ -21,9 +21,9 @@ object VoiceDiagnosticAssistant {
         val targetLocale = when (language) {
             AppLanguage.EN -> Locale.US
             AppLanguage.DE -> Locale.GERMANY
-            AppLanguage.TR -> Locale("tr", "TR")
-            AppLanguage.AZ -> Locale("tr", "TR")
-            AppLanguage.RU -> Locale("ru", "RU")
+            AppLanguage.TR -> Locale.forLanguageTag("tr-TR")
+            AppLanguage.AZ -> Locale.forLanguageTag("tr-TR")
+            AppLanguage.RU -> Locale.forLanguageTag("ru-RU")
         }
 
         val engine = tts

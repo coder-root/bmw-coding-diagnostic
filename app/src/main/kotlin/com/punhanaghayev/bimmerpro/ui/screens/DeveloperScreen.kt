@@ -79,6 +79,8 @@ fun DeveloperScreen(
     onSelectLayoutStyle: (com.punhanaghayev.bimmerpro.ui.theme.UiLayoutStyle) -> Unit = {},
     defaultPanelsExpanded: Boolean = false,
     onSelectDefaultPanelsExpanded: (Boolean) -> Unit = {},
+    currentIconPack: com.punhanaghayev.bimmerpro.ui.theme.AppIconPack = com.punhanaghayev.bimmerpro.ui.theme.LocalAppIconPack.current,
+    onSelectIconPack: (com.punhanaghayev.bimmerpro.ui.theme.AppIconPack) -> Unit = {},
     isPhysicalSafeMode: Boolean,
     isPhysicalWriteUnlocked: Boolean,
     isSimulatorActive: Boolean = true,
@@ -366,6 +368,97 @@ fun DeveloperScreen(
                                 )
                             }
                         }
+                    }
+                }
+            }
+        }
+
+        // Icon Pack Selector & Info Banners Toggle
+        item {
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            val prefs = remember { ctx.getSharedPreferences("bimmer_pro_settings", android.content.Context.MODE_PRIVATE) }
+            var showInfoBanners by remember { mutableStateOf(prefs.getBoolean("show_info_banners", true)) }
+
+            val iconPackTitle = when (strings.language) {
+                AppLanguage.EN -> "Icon Pack Style"
+                AppLanguage.DE -> "Icon-Paket-Stil"
+                AppLanguage.AZ -> "İkon Paketi Üslubu"
+                AppLanguage.RU -> "Стиль набора иконок"
+                AppLanguage.TR -> "İkon Paketi Stili"
+            }
+            val bannerTitle = when (strings.language) {
+                AppLanguage.EN -> "Show Info & Secure Coding Banners"
+                AppLanguage.DE -> "Info- & Secure-Coding-Banner anzeigen"
+                AppLanguage.AZ -> "Məlumat və Secure Coding Bannerlərini Göstər"
+                AppLanguage.RU -> "Показывать инфо-баннеры и Secure Coding"
+                AppLanguage.TR -> "Bilgi ve Secure Coding Bildirimlerini Göster"
+            }
+            val bannerSub = when (strings.language) {
+                AppLanguage.EN -> "Automatically hides Secure Coding 2.0 notice after 5 seconds when enabled"
+                AppLanguage.DE -> "Blendet den Secure Coding 2.0-Hinweis nach 5 Sekunden automatisch aus"
+                AppLanguage.AZ -> "Aktiv olduqda Secure Coding 2.0 bildirişi 5 saniyə sonra gizlənir"
+                AppLanguage.RU -> "Уведомление Secure Coding 2.0 скрывается через 5 секунд при включении"
+                AppLanguage.TR -> "Açıkken Secure Coding 2.0 bildirimi 5 saniye sonra otomatik gizlenir"
+            }
+
+            Card(
+                colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+                border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(iconPackTitle, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        com.punhanaghayev.bimmerpro.ui.theme.AppIconPack.entries.forEach { pack ->
+                            val selected = currentIconPack == pack
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (selected) theme.primary.copy(alpha = 0.18f) else theme.cardElevated)
+                                    .border(
+                                        width = if (selected) 1.5.dp else 1.dp,
+                                        color = if (selected) theme.primaryBright else theme.outline,
+                                        shape = RoundedCornerShape(10.dp)
+                                    )
+                                    .clickable { onSelectIconPack(pack) }
+                                    .padding(horizontal = 8.dp, vertical = 10.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = pack.localizedTitle(strings.language),
+                                    color = if (selected) theme.primaryBright else theme.textPrimary,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 2,
+                                    lineHeight = 14.sp
+                                )
+                            }
+                        }
+                    }
+
+                    HorizontalDivider(color = theme.outline.copy(alpha = 0.4f))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(bannerTitle, color = theme.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                            Text(bannerSub, color = theme.textSecondary, fontSize = 11.sp, lineHeight = 14.sp)
+                        }
+                        Switch(
+                            checked = showInfoBanners,
+                            onCheckedChange = { checked ->
+                                showInfoBanners = checked
+                                prefs.edit().putBoolean("show_info_banners", checked).apply()
+                            },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.White,
+                                checkedTrackColor = theme.primaryBright
+                            )
+                        )
                     }
                 }
             }

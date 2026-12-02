@@ -834,19 +834,26 @@ private fun ActualVsExpectedCard(
         val actual: Double,
         val expected: Double,
         val unit: String,
+        val hasReading: Boolean = true,
         val warnDeltaPct: Double = 10.0,
         val critDeltaPct: Double = 20.0
     )
 
-    val boostAct = byId["boost"]?.currentValue ?: 0.28
-    val boostExp = byId["turbo_target"]?.currentValue ?: (boostAct + 0.02)
-    val vanosAct = byId["vanos_in"]?.currentValue ?: 14.5
-    val vanosExp = byId["vanos_in_target"]?.currentValue ?: 14.8
-    val hpfpAct = byId["hpfp_actual"]?.currentValue ?: (byId["rail"]?.currentValue ?: 184.2)
-    val hpfpExp = byId["hpfp_target"]?.currentValue ?: 185.0
-    val coolantAct = byId["coolant"]?.currentValue ?: 90.0
-    val battAct = byId["batt"]?.currentValue ?: 14.2
-    val ltftAct = byId["ltft"]?.currentValue ?: 1.2
+    val boostCh = byId["boost"]
+    val boostAct = boostCh?.currentValue ?: 0.0
+    val boostExp = byId["turbo_target"]?.takeIf { it.hasReading }?.currentValue ?: (boostAct + 0.02)
+    val vanosCh = byId["vanos_in"]
+    val vanosAct = vanosCh?.currentValue ?: 0.0
+    val vanosExp = byId["vanos_in_target"]?.takeIf { it.hasReading }?.currentValue ?: 14.8
+    val hpfpCh = byId["hpfp_actual"]?.takeIf { it.hasReading } ?: byId["rail"]
+    val hpfpAct = hpfpCh?.currentValue ?: 0.0
+    val hpfpExp = byId["hpfp_target"]?.takeIf { it.hasReading }?.currentValue ?: 185.0
+    val coolantCh = byId["coolant"]
+    val coolantAct = coolantCh?.currentValue ?: 0.0
+    val battCh = byId["batt"]
+    val battAct = battCh?.currentValue ?: 0.0
+    val ltftCh = byId["ltft"]
+    val ltftAct = ltftCh?.currentValue ?: 0.0
 
     val rows = listOf(
         CompareRow(
@@ -854,6 +861,7 @@ private fun ActualVsExpectedCard(
             actual = boostAct,
             expected = boostExp,
             unit = "bar",
+            hasReading = boostCh?.hasReading == true,
             warnDeltaPct = 12.0,
             critDeltaPct = 25.0
         ),
@@ -862,6 +870,7 @@ private fun ActualVsExpectedCard(
             actual = vanosAct,
             expected = vanosExp,
             unit = "°CA",
+            hasReading = vanosCh?.hasReading == true,
             warnDeltaPct = 8.0,
             critDeltaPct = 18.0
         ),
@@ -870,6 +879,7 @@ private fun ActualVsExpectedCard(
             actual = hpfpAct,
             expected = hpfpExp,
             unit = "bar",
+            hasReading = hpfpCh?.hasReading == true,
             warnDeltaPct = 8.0,
             critDeltaPct = 15.0
         ),
@@ -878,6 +888,7 @@ private fun ActualVsExpectedCard(
             actual = coolantAct,
             expected = 90.0,
             unit = "°C",
+            hasReading = coolantCh?.hasReading == true,
             warnDeltaPct = 12.0,
             critDeltaPct = 20.0
         ),
@@ -886,6 +897,7 @@ private fun ActualVsExpectedCard(
             actual = battAct,
             expected = 14.2,
             unit = "V",
+            hasReading = battCh?.hasReading == true,
             warnDeltaPct = 6.0,
             critDeltaPct = 12.0
         ),
@@ -894,6 +906,7 @@ private fun ActualVsExpectedCard(
             actual = ltftAct,
             expected = 0.0,
             unit = "%",
+            hasReading = ltftCh?.hasReading == true,
             warnDeltaPct = 8.0,
             critDeltaPct = 15.0
         )
@@ -928,8 +941,9 @@ private fun ActualVsExpectedCard(
             Text(title, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             rows.forEach { row ->
                 val denom = kotlin.math.abs(row.expected).coerceAtLeast(1.0)
-                val deltaPct = if (row.expected == 0.0) kotlin.math.abs(row.actual) else (kotlin.math.abs(row.actual - row.expected) / denom) * 100.0
+                val deltaPct = if (!row.hasReading) 0.0 else if (row.expected == 0.0) kotlin.math.abs(row.actual) else (kotlin.math.abs(row.actual - row.expected) / denom) * 100.0
                 val deltaColor = when {
+                    !row.hasReading -> theme.textSecondary
                     deltaPct >= row.critDeltaPct -> StatusRed
                     deltaPct >= row.warnDeltaPct -> StatusAmber
                     else -> StatusGreen
@@ -956,7 +970,7 @@ private fun ActualVsExpectedCard(
                                 .padding(horizontal = 8.dp, vertical = 3.dp)
                         ) {
                             Text(
-                                text = "Δ %.1f%%".format(deltaPct),
+                                text = if (row.hasReading) "Δ %.1f%%".format(deltaPct) else "--",
                                 color = deltaColor,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold
@@ -968,8 +982,8 @@ private fun ActualVsExpectedCard(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "$colActual: %.2f %s".format(row.actual, row.unit),
-                            color = theme.primaryBright,
+                            text = if (row.hasReading) "$colActual: %.2f %s".format(row.actual, row.unit) else "$colActual: -- ${row.unit}",
+                            color = if (row.hasReading) theme.primaryBright else theme.textSecondary,
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.sp
@@ -982,7 +996,7 @@ private fun ActualVsExpectedCard(
                             fontSize = 12.sp
                         )
                     }
-                    val ratio = if (kotlin.math.abs(row.expected) > 0.01) {
+                    val ratio = if (!row.hasReading) 0f else if (kotlin.math.abs(row.expected) > 0.01) {
                         (row.actual / row.expected).toFloat().coerceIn(0f, 1.5f) / 1.5f
                     } else 0.5f
                     LinearProgressIndicator(
@@ -1038,6 +1052,7 @@ private fun LiveTelemetryChartCard(
                 }
 
                 plotted.forEachIndexed { idx, channel ->
+                    if (!channel.hasReading) return@forEachIndexed
                     val pts = channel.history
                     if (pts.size < 2) return@forEachIndexed
                     val span = (channel.maxExpected - channel.minExpected).takeIf { it > 0.0 } ?: 1.0
@@ -1072,8 +1087,8 @@ private fun LiveTelemetryChartCard(
                             Text(ch.localizedName(strings), color = theme.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.Medium)
                         }
                         Text(
-                            text = "%.1f %s".format(ch.currentValue, ch.unit),
-                            color = color,
+                            text = if (ch.hasReading) "%.1f %s".format(ch.currentValue, ch.unit) else "-- ${ch.unit}",
+                            color = if (ch.hasReading) color else theme.textSecondary,
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.sp
@@ -1119,13 +1134,16 @@ private fun DashboardArcGaugeCard(
     val theme = LocalThemeStyle.current
     val strings = LocalAppStrings.current
     val span = (channel.maxExpected - channel.minExpected).takeIf { it > 0.0 } ?: 1.0
-    val fraction = ((channel.currentValue - channel.minExpected) / span).toFloat().coerceIn(0f, 1f)
+    val fraction = if (channel.hasReading) {
+        ((channel.currentValue - channel.minExpected) / span).toFloat().coerceIn(0f, 1f)
+    } else 0f
     val styleAccent = when (dialStyle) {
         "Alpina" -> Color(0xFF00C853)
         "iDrive 8" -> Color(0xFF00E5FF)
         else -> theme.primaryBright
     }
     val gaugeColor = when {
+        !channel.hasReading -> theme.textSecondary
         fraction >= 0.9f -> StatusRed
         fraction >= 0.75f -> StatusAmber
         else -> styleAccent
@@ -1170,8 +1188,8 @@ private fun DashboardArcGaugeCard(
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = "%.1f".format(channel.currentValue),
-                        color = theme.textPrimary,
+                        text = if (channel.hasReading) "%.1f".format(channel.currentValue) else "--",
+                        color = if (channel.hasReading) theme.textPrimary else theme.textSecondary,
                         fontWeight = FontWeight.ExtraBold,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 18.sp

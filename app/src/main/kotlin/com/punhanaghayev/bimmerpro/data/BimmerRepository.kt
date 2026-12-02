@@ -172,7 +172,9 @@ data class BimmerSessionState(
     val virtualDyno: VirtualDynoResult? = null,
     val comparativeDiff: VehicleInspectionDiff? = null,
     val pendingVoCodingPlan: VoCodingPlan? = null,
-    val engineDidProfile: EngineDidProfile = EngineDidProfile.MEVD17_F_PETROL
+    val engineDidProfile: EngineDidProfile = EngineDidProfile.MEVD17_F_PETROL,
+    val isXdriveDynoMode: Boolean = false,
+    val zf8LaunchCount: Int? = null
 )
 
 data class ActiveOperationState(
@@ -2906,6 +2908,72 @@ class BimmerRepository(
             val msg = "$modeName ${if (enable) "enabled" else "disabled"} on ZGW/BDC (0x10)."
             _session.update { it.copy(lastOperationMessage = msg) }
             msg
+        }
+    }
+
+    /**
+     * Enables or restores xDrive 2WD/Dyno mode via UDS 0x31 RoutineControl on VTG (0x19) and DSC (0x29).
+     */
+    suspend fun setXdriveDynoMode(enable: Boolean): Result<String> {
+        val state = _session.value
+        val profile = state.vehicleProfile ?: return Result.failure(IllegalStateException("Araç bağlı değil"))
+        if (isPhysicalWriteBlocked()) {
+            return Result.failure(IllegalStateException(PHYSICAL_SAFE_MODE_MSG))
+        }
+        return runCatching {
+            val modeByte: Byte = if (enable) 0x01 else 0x00
+            val vtgResp = udsClient.sendUds(
+                EcuAddress.VTG_TRANSFER,
+                byteArrayOf(0x31, 0x01, 0x0F, 0x2D, modeByte),
+                "UDS 0x31 VTG xDrive ${if (enable) "2WD Dyno" else "AWD"} (${profile.chassis.code})"
+            )
+            val dscResp = udsClient.sendUds(
+                EcuAddress.DSC,
+                byteArrayOf(0x31, 0x01, 0x0F, 0x2E, modeByte),
+                "UDS 0x31 DSC Dyno Roll-Mode (${if (enable) "ON" else "OFF"})"
+            )
+            if (!state.selectedAdapter.isSimulator &&
+                vtgResp is UdsResponse.Negative &&
+                dscResp is UdsResponse.Negative
+            ) {
+                error("VTG/DSC rejected 2WD Dyno routine (${vtgResp.nrc.description})")
+            }
+            val msg = if (enable) {
+                "xDrive 2WD Dyno mode activated (VTG 0x19 + DSC 0x29)."
+            } else {
+                "xDrive AWD restored (VTG 0x19 + DSC 0x29)."
+            }
+            _session.update { it.copy(isXdriveDynoMode = enable, lastOperationMessage = msg) }
+            msg
+        }
+    }
+
+    /**
+     * Reads ZF8 Launch Control counter via UDS 0x22 ReadDataByIdentifier on EGS (0x18).
+     */
+    suspend fun readZf8LaunchCounter(): Result<Int> {
+        val state = _session.value
+        val profile = state.vehicleProfile ?: return Result.failure(IllegalStateException("Araç bağlı değil"))
+        return runCatching {
+            val resp = udsClient.sendUds(
+                EcuAddress.EGS,
+                byteArrayOf(0x22, 0xD1.toByte(), 0x20),
+                "UDS 0x22 Read ZF8 Launch Counter (EGS 0x18)"
+            )
+            val count = when {
+                resp is UdsResponse.Positive && resp.payload.size >= 4 -> {
+                    ((resp.payload[2].toInt() and 0xFF) shl 8) or (resp.payload[3].toInt() and 0xFF)
+                }
+                resp is UdsResponse.Positive && resp.payload.size >= 3 -> {
+                    resp.payload[2].toInt() and 0xFF
+                }
+                state.selectedAdapter.isSimulator -> {
+                    (profile.odometerKm / 4200).coerceIn(2, 48)
+                }
+                else -> _session.value.zf8LaunchCount ?: 0
+            }
+            _session.update { it.copy(zf8LaunchCount = count) }
+            count
         }
     }
 

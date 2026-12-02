@@ -336,10 +336,10 @@ fun GlobalDesignShell(
                 onOpenSubRoute = onOpenSubRoute,
                 onExportPdf = {
                     val p = profile ?: return@GlobalVehicleTab
-                    val res = PdfExpertiseGenerator.generateAndSave(context, p, session.ecus, session.dtcs)
+                    val res = PdfExpertiseGenerator.generateAndSave(context, p, session.ecus, session.dtcs, strings.language)
                     res.onSuccess { out ->
-                        Toast.makeText(context, "PDF Saved: ${out.displayPath}", Toast.LENGTH_LONG).show()
-                        out.shareUri?.let { PdfExpertiseGenerator.sharePdf(context, it, p.vin) }
+                        Toast.makeText(context, "PDF: ${out.displayPath}", Toast.LENGTH_LONG).show()
+                        out.shareUri?.let { PdfExpertiseGenerator.sharePdf(context, it, p.vin, strings.language) }
                     }
                 }
             )

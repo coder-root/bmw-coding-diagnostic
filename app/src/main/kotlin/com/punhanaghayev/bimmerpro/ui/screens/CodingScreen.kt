@@ -1,6 +1,7 @@
 package com.punhanaghayev.bimmerpro.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -665,7 +666,21 @@ fun CodingScreen(
             profile.chassis.name.contains("F70", ignoreCase = true) ||
             profile.chassis.name.contains("F74", ignoreCase = true)
 
-        if (isSecureCodingVehicle) {
+        val showInfoBanners = remember {
+            ctx.getSharedPreferences("bimmer_pro_settings", android.content.Context.MODE_PRIVATE)
+                .getBoolean("show_info_banners", true)
+        }
+        var showSecureBanner by remember(profile.vin, isSecureCodingVehicle, showInfoBanners) {
+            mutableStateOf(isSecureCodingVehicle && showInfoBanners)
+        }
+        LaunchedEffect(profile.vin, isSecureCodingVehicle, showInfoBanners) {
+            if (isSecureCodingVehicle && showInfoBanners) {
+                kotlinx.coroutines.delay(5000L)
+                showSecureBanner = false
+            }
+        }
+
+        androidx.compose.animation.AnimatedVisibility(visible = showSecureBanner) {
             Card(
                 colors = CardDefaults.cardColors(containerColor = StatusAmber.copy(alpha = 0.12f)),
                 border = BorderStroke(1.dp, StatusAmber.copy(alpha = 0.6f)),
@@ -1575,7 +1590,13 @@ fun CodingScreen(
                                     }
                                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         BmwOutlinedButton(
-                                            text = "Export FA.xml",
+                                            text = when (strings.language) {
+                                                AppLanguage.TR -> "FA.xml Dışa Aktar"
+                                                AppLanguage.AZ -> "FA.xml İxrac Et"
+                                                AppLanguage.DE -> "FA.xml Exportieren"
+                                                AppLanguage.RU -> "Экспорт FA.xml"
+                                                AppLanguage.EN -> "Export FA.xml"
+                                            },
                                             icon = Icons.Default.Download,
                                             modifier = Modifier.weight(1f),
                                             onClick = {
@@ -1594,11 +1615,23 @@ fun CodingScreen(
                                                     runCatching { outFile.writeText(xml, Charsets.UTF_8) }
                                                     outFile.absolutePath
                                                 }
-                                                faXmlStatusMsg = "✓ Saved: $savedPath\n(${profile.faOptions.size} FA options + copied)"
+                                                faXmlStatusMsg = when (strings.language) {
+                                                    AppLanguage.TR -> "✓ Kaydedildi: $savedPath\n(${profile.faOptions.size} FA opsiyonu + kopyalandı)"
+                                                    AppLanguage.AZ -> "✓ Saxlanıldı: $savedPath\n(${profile.faOptions.size} FA opsiyası + kopyalandı)"
+                                                    AppLanguage.DE -> "✓ Gespeichert: $savedPath\n(${profile.faOptions.size} FA-Optionen + kopiert)"
+                                                    AppLanguage.RU -> "✓ Сохранено: $savedPath\n(${profile.faOptions.size} опций FA + скопировано)"
+                                                    AppLanguage.EN -> "✓ Saved: $savedPath\n(${profile.faOptions.size} FA options + copied)"
+                                                }
                                             }
                                         )
                                         BmwOutlinedButton(
-                                            text = "Import FA.xml",
+                                            text = when (strings.language) {
+                                                AppLanguage.TR -> "FA.xml İçe Aktar"
+                                                AppLanguage.AZ -> "FA.xml İdxal Et"
+                                                AppLanguage.DE -> "FA.xml Importieren"
+                                                AppLanguage.RU -> "Импорт FA.xml"
+                                                AppLanguage.EN -> "Import FA.xml"
+                                            },
                                             icon = Icons.Default.Upload,
                                             modifier = Modifier.weight(1f),
                                             onClick = { faXmlImportLauncher.launch(arrayOf("text/*", "application/xml", "*/*")) }
@@ -1629,14 +1662,26 @@ fun CodingScreen(
                             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                     Text(
-                                        text = "E-Sys TAL / SVT I-Level Auditor",
+                                        text = when (strings.language) {
+                                            AppLanguage.TR -> "E-Sys TAL / SVT I-Level Denetleyici"
+                                            AppLanguage.AZ -> "E-Sys TAL / SVT I-Level Yoxlayıcısı"
+                                            AppLanguage.DE -> "E-Sys TAL / SVT I-Level Prüfer"
+                                            AppLanguage.RU -> "Аудитор E-Sys TAL / SVT I-Level"
+                                            AppLanguage.EN -> "E-Sys TAL / SVT I-Level Auditor"
+                                        },
                                         color = theme.primaryBright,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.sp,
                                         lineHeight = 15.sp
                                     )
                                     Text(
-                                        text = "VO Code All",
+                                        text = when (strings.language) {
+                                            AppLanguage.TR -> "Tüm ECU'lara VO Kodla"
+                                            AppLanguage.AZ -> "Bütün ECU-lara VO Kodla"
+                                            AppLanguage.DE -> "Alle ECUs VO-codieren"
+                                            AppLanguage.RU -> "VO-кодирование всех ЭБУ"
+                                            AppLanguage.EN -> "VO Code All"
+                                        },
                                         color = theme.textPrimary,
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 11.sp,
@@ -1671,18 +1716,36 @@ fun CodingScreen(
                                         modifier = Modifier.weight(1f),
                                         onClick = {
                                             talCalculated = true
-                                            voCodeAllMsg = "FP 0x$fpChecksum calculated • ${svtEcus.size} SVT nodes checked ($missingCafdCount missing CAFD)."
+                                            voCodeAllMsg = when (strings.language) {
+                                                AppLanguage.TR -> "FP 0x$fpChecksum hesaplandı • ${svtEcus.size} SVT düğümü kontrol edildi ($missingCafdCount eksik CAFD)."
+                                                AppLanguage.AZ -> "FP 0x$fpChecksum hesablandı • ${svtEcus.size} SVT qovşağı yoxlanıldı ($missingCafdCount CAFD əskik)."
+                                                AppLanguage.DE -> "FP 0x$fpChecksum berechnet • ${svtEcus.size} SVT-Knoten geprüft ($missingCafdCount fehlende CAFD)."
+                                                AppLanguage.RU -> "FP 0x$fpChecksum рассчитан • проверено ${svtEcus.size} узлов SVT (нет CAFD: $missingCafdCount)."
+                                                AppLanguage.EN -> "FP 0x$fpChecksum calculated • ${svtEcus.size} SVT nodes checked ($missingCafdCount missing CAFD)."
+                                            }
                                         }
                                     )
                                     BmwPrimaryButton(
-                                        text = "VO Code All",
+                                        text = when (strings.language) {
+                                            AppLanguage.TR -> "Tümünü VO Kodla"
+                                            AppLanguage.AZ -> "Hamısını VO Kodla"
+                                            AppLanguage.DE -> "Alle VO Codieren"
+                                            AppLanguage.RU -> "VO Код Всех"
+                                            AppLanguage.EN -> "VO Code All"
+                                        },
                                         modifier = Modifier.weight(1f),
                                         onClick = {
                                             val targetOpt = profile.faOptions.lastOrNull()
                                             val targetCode = targetOpt?.code ?: "2TB"
                                             val targetTitle = targetOpt?.description ?: "VO Code All (${svtEcus.size} ECUs)"
                                             onPreviewVoCoding(targetCode, targetTitle)
-                                            voCodeAllMsg = "VO Code All plan prepared for option $targetCode across SVT tree."
+                                            voCodeAllMsg = when (strings.language) {
+                                                AppLanguage.TR -> "$targetCode opsiyonu için SVT ağacı genelinde VO kodlama planı hazırlandı."
+                                                AppLanguage.AZ -> "$targetCode opsiyası üçün SVT ağacı üzrə VO kodlama planı hazırlandı."
+                                                AppLanguage.DE -> "VO-Codierplan für Option $targetCode über den SVT-Baum erstellt."
+                                                AppLanguage.RU -> "План VO-кодирования для опции $targetCode по дереву SVT подготовлен."
+                                                AppLanguage.EN -> "VO Code All plan prepared for option $targetCode across SVT tree."
+                                            }
                                         }
                                     )
                                 }
@@ -1710,7 +1773,17 @@ fun CodingScreen(
                                                     fontFamily = FontFamily.Monospace
                                                 )
                                                 Text(
-                                                    text = if (cafdOk) "CAFD: ${cafd!!.take(16)} • OK" else "CAFD MISSING (Detect SWE)",
+                                                    text = if (cafdOk && cafd != null) {
+                                                        "CAFD: ${cafd.take(16)} • OK"
+                                                    } else {
+                                                        when (strings.language) {
+                                                            AppLanguage.TR -> "CAFD EKSİK (Detect SWE)"
+                                                            AppLanguage.AZ -> "CAFD ƏKSİKDİR (Detect SWE)"
+                                                            AppLanguage.DE -> "CAFD FEHLT (SWE erkennen)"
+                                                            AppLanguage.RU -> "НЕТ CAFD (Detect SWE)"
+                                                            AppLanguage.EN -> "CAFD MISSING (Detect SWE)"
+                                                        }
+                                                    },
                                                     color = if (cafdOk) StatusGreen else StatusAmber,
                                                     fontSize = 10.sp,
                                                     fontFamily = FontFamily.Monospace

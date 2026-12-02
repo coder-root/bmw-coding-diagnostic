@@ -63,6 +63,8 @@ fun PerformanceDynoScreen(
     onTogglePerformanceRun: () -> Unit,
     onSelectDragMode: (DragMode) -> Unit,
     onRunVirtualDynoPull: () -> Unit,
+    onToggleXdriveDyno: (Boolean) -> Unit = {},
+    onRefreshZf8LaunchCounter: () -> Unit = {},
     onBack: () -> Unit
 ) {
     val strings = LocalAppStrings.current
@@ -324,15 +326,17 @@ fun PerformanceDynoScreen(
 
         // 5. Auto Drag + MHD/BM3 Sync Scorecard & xDrive RWD/Dyno + ZF8 Launch Counter
         item {
-            var rwdDynoMode by remember { mutableStateOf(false) }
+            val rwdDynoMode = session.isXdriveDynoMode
             val boostBar = session.liveChannels.firstOrNull { it.id == "boost" }?.currentValue ?: 1.15
             val iatC = session.liveChannels.firstOrNull { it.id == "iat" }?.currentValue ?: 34.0
             val railBar = session.liveChannels.firstOrNull { it.id == "rail_pressure" || it.id == "hpfp" }?.currentValue ?: 182.0
             val timingVal = session.liveChannels.firstOrNull { it.id == "timing" }?.currentValue ?: 11.5
             val timer = session.performanceTimer
-            val zf8Launches = remember(session.vehicleProfile?.vin) {
-                ((session.vehicleProfile?.odometerKm ?: 85000) / 4200).coerceIn(2, 48)
+            androidx.compose.runtime.LaunchedEffect(session.vehicleProfile?.vin) {
+                onRefreshZf8LaunchCounter()
             }
+            val zf8Launches = session.zf8LaunchCount
+                ?: ((session.vehicleProfile?.odometerKm ?: 85000) / 4200).coerceIn(2, 48)
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
@@ -417,7 +421,7 @@ fun PerformanceDynoScreen(
                                 }
                             },
                             modifier = Modifier.fillMaxWidth(),
-                            onClick = { rwdDynoMode = !rwdDynoMode }
+                            onClick = { onToggleXdriveDyno(!rwdDynoMode) }
                         )
                     }
                 }

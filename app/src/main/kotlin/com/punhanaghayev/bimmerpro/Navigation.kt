@@ -19,6 +19,24 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.DirectionsCar
+import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Speed
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.rounded.Build
+import androidx.compose.material.icons.rounded.DirectionsCar
+import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Code
@@ -114,6 +132,26 @@ enum class BimmerTab(val icon: ImageVector) {
     SERVICE(Icons.Default.Tune),
     DEVELOPER(Icons.Default.Settings);
 
+    fun iconFor(pack: com.punhanaghayev.bimmerpro.ui.theme.AppIconPack): ImageVector = when (pack) {
+        com.punhanaghayev.bimmerpro.ui.theme.AppIconPack.CLASSIC_OUTLINED -> when (this) {
+            GARAGE -> Icons.Outlined.DirectionsCar
+            DIAGNOSTICS -> Icons.Outlined.Build
+            CODING -> Icons.Outlined.Memory
+            LIVE -> Icons.Outlined.Speed
+            SERVICE -> Icons.Outlined.Tune
+            DEVELOPER -> Icons.Outlined.Settings
+        }
+        com.punhanaghayev.bimmerpro.ui.theme.AppIconPack.MODERN_FILLED -> icon
+        com.punhanaghayev.bimmerpro.ui.theme.AppIconPack.MINIMAL_ROUNDED -> when (this) {
+            GARAGE -> Icons.Rounded.DirectionsCar
+            DIAGNOSTICS -> Icons.Rounded.Build
+            CODING -> Icons.Rounded.Memory
+            LIVE -> Icons.Rounded.Speed
+            SERVICE -> Icons.Rounded.Tune
+            DEVELOPER -> Icons.Rounded.Settings
+        }
+    }
+
     fun label(strings: AppStrings): String = when (this) {
         GARAGE -> strings.tabGarage
         DIAGNOSTICS -> strings.tabDiagnostics
@@ -177,6 +215,9 @@ fun MainNavigation(
     }
     var designMode by remember {
         mutableStateOf(com.punhanaghayev.bimmerpro.ui.theme.AppDesignStorage.load(context))
+    }
+    var iconPack by remember {
+        mutableStateOf(com.punhanaghayev.bimmerpro.ui.theme.AppIconPackStorage.load(context))
     }
     var globalSubRoute by remember {
         mutableStateOf<com.punhanaghayev.bimmerpro.ui.screens.GlobalSubRoute?>(null)
@@ -300,7 +341,8 @@ fun MainNavigation(
         CompositionLocalProvider(
             LocalAppStrings provides strings,
             com.punhanaghayev.bimmerpro.ui.theme.LocalDefaultPanelsExpanded provides defaultPanelsExpanded,
-            com.punhanaghayev.bimmerpro.ui.theme.LocalAppDesignMode provides designMode
+            com.punhanaghayev.bimmerpro.ui.theme.LocalAppDesignMode provides designMode,
+            com.punhanaghayev.bimmerpro.ui.theme.LocalAppIconPack provides iconPack
         ) {
             androidx.activity.compose.BackHandler(enabled = activeOverlay != null) {
                 activeOverlay = null
@@ -498,6 +540,8 @@ fun MainNavigation(
                                 onTogglePerformanceRun = viewModel::togglePerformanceRun,
                                 onSelectDragMode = viewModel::setDragMode,
                                 onRunVirtualDynoPull = viewModel::runVirtualDynoPull,
+                                onToggleXdriveDyno = viewModel::setXdriveDynoMode,
+                                onRefreshZf8LaunchCounter = viewModel::refreshZf8LaunchCounter,
                                 onBack = { globalSubRoute = null }
                             )
                             com.punhanaghayev.bimmerpro.ui.screens.GlobalSubRoute.SAVED_VEHICLES -> SavedVehiclesScreen(
@@ -540,6 +584,11 @@ fun MainNavigation(
                                 onSelectDefaultPanelsExpanded = {
                                     defaultPanelsExpanded = it
                                     com.punhanaghayev.bimmerpro.ui.theme.PanelDefaultStorage.save(context, it)
+                                },
+                                currentIconPack = iconPack,
+                                onSelectIconPack = {
+                                    iconPack = it
+                                    com.punhanaghayev.bimmerpro.ui.theme.AppIconPackStorage.save(context, it)
                                 },
                                 isPhysicalSafeMode = session.isPhysicalSafeMode,
                                 isPhysicalWriteUnlocked = session.isPhysicalWriteUnlocked,
@@ -866,6 +915,7 @@ fun MainNavigation(
                     }
                 },
                 bottomBar = {
+                    val activeIconPack = com.punhanaghayev.bimmerpro.ui.theme.LocalAppIconPack.current
                     NavigationBar(containerColor = theme.surface) {
                         visibleTabs.forEach { tab ->
                             val tabLabel = tab.label(strings)
@@ -875,7 +925,7 @@ fun MainNavigation(
                                     activeOverlay = null
                                     activeTab = tab
                                 },
-                                icon = { Icon(tab.icon, contentDescription = tabLabel) },
+                                icon = { Icon(tab.iconFor(activeIconPack), contentDescription = tabLabel) },
                                 label = {
                                     Text(
                                         text = tabLabel,
@@ -941,6 +991,8 @@ fun MainNavigation(
                             onTogglePerformanceRun = viewModel::togglePerformanceRun,
                             onSelectDragMode = viewModel::setDragMode,
                             onRunVirtualDynoPull = viewModel::runVirtualDynoPull,
+                            onToggleXdriveDyno = viewModel::setXdriveDynoMode,
+                            onRefreshZf8LaunchCounter = viewModel::refreshZf8LaunchCounter,
                             onBack = { activeOverlay = null }
                         )
 
@@ -1088,6 +1140,11 @@ fun MainNavigation(
                                 onSelectDefaultPanelsExpanded = {
                                     defaultPanelsExpanded = it
                                     com.punhanaghayev.bimmerpro.ui.theme.PanelDefaultStorage.save(context, it)
+                                },
+                                currentIconPack = iconPack,
+                                onSelectIconPack = {
+                                    iconPack = it
+                                    com.punhanaghayev.bimmerpro.ui.theme.AppIconPackStorage.save(context, it)
                                 },
                                 isPhysicalSafeMode = session.isPhysicalSafeMode,
                                 isPhysicalWriteUnlocked = session.isPhysicalWriteUnlocked,

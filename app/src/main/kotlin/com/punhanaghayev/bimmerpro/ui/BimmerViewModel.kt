@@ -754,6 +754,20 @@ class BimmerViewModel(
         }
     }
 
+    fun setXdriveDynoMode(enable: Boolean) {
+        viewModelScope.launch {
+            repository.setXdriveDynoMode(enable)
+                .onSuccess { msg -> _uiEvents.emit(UiEvent.Snackbar(msg)) }
+                .onFailure { err -> _uiEvents.emit(UiEvent.Snackbar(err.message ?: "xDrive Dyno switch failed")) }
+        }
+    }
+
+    fun refreshZf8LaunchCounter() {
+        viewModelScope.launch {
+            repository.readZf8LaunchCounter()
+        }
+    }
+
     override fun onCleared() {
         stopLiveTelemetry()
         keepAliveJob?.cancel()

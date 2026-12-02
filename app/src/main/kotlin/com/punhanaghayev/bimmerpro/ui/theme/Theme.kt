@@ -8,11 +8,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-val LocalThemeStyle = compositionLocalOf { AppThemeStyle.M_CARBON }
+val LocalThemeStyle = compositionLocalOf { AppThemeStyle.BMW_M_TRICOLOR }
 
 @Composable
 fun BimmerProTheme(
-    themeStyle: AppThemeStyle = AppThemeStyle.M_CARBON,
+    themeStyle: AppThemeStyle = AppThemeStyle.BMW_M_TRICOLOR,
     layoutStyle: UiLayoutStyle = UiLayoutStyle.FRAMED,
     content: @Composable () -> Unit
 ) {

@@ -81,6 +81,7 @@ import com.punhanaghayev.bimmerpro.core.bmw.DtcSeverity
 import com.punhanaghayev.bimmerpro.core.bmw.EcuModule
 import com.punhanaghayev.bimmerpro.core.bmw.TamperStatus
 import com.punhanaghayev.bimmerpro.core.bmw.VehicleProfile
+import com.punhanaghayev.bimmerpro.core.i18n.AppLanguage
 import com.punhanaghayev.bimmerpro.core.i18n.GlobalTextLocalizer
 import com.punhanaghayev.bimmerpro.core.i18n.LocalAppStrings
 import com.punhanaghayev.bimmerpro.data.BimmerSessionState
@@ -150,7 +151,8 @@ fun DiagnosticsScreen(
     }
     val lookupResults = remember(dtcLookupQuery) { BmwDtcDictionary.search(dtcLookupQuery) }
 
-    val filteredDtcs = remember(session.dtcs, filterMode, selectedMemoryTab) {
+    val filteredDtcs = remember(session.dtcs, filterMode, selectedMemoryTab, dtcLookupQuery) {
+        val query = dtcLookupQuery.trim()
         session.dtcs.filter { dtc ->
             val memOk = selectedMemoryTab == null || dtc.memoryType == selectedMemoryTab
             val sevOk = when (filterMode) {
@@ -158,7 +160,12 @@ fun DiagnosticsScreen(
                 DtcFilterMode.ACTIVE_AND_WARN -> dtc.severity != DtcSeverity.SHADOW
                 DtcFilterMode.SHADOW_ONLY -> dtc.severity == DtcSeverity.SHADOW
             }
-            memOk && sevOk
+            val queryOk = query.isEmpty() ||
+                dtc.code.contains(query, ignoreCase = true) ||
+                dtc.title.contains(query, ignoreCase = true) ||
+                dtc.ecuName.contains(query, ignoreCase = true) ||
+                dtc.technicalDetail.contains(query, ignoreCase = true)
+            memOk && sevOk && queryOk
         }
     }
 
@@ -321,6 +328,18 @@ fun DiagnosticsScreen(
                         }
                     }
                 }
+            } else if (dtcLookupQuery.isNotBlank() && lookupResults.isEmpty()) {
+                Text(
+                    text = when (strings.language) {
+                        AppLanguage.TR -> "Sözlükte tam eşleşme yok — taranan arızalar filtreleniyor (${filteredDtcs.size})"
+                        AppLanguage.AZ -> "Lüğətdə tam uyğunluq yoxdur — skan edilmiş xətalar filtrlənir (${filteredDtcs.size})"
+                        AppLanguage.RU -> "Нет точного совпадения в словаре — фильтр по сканированным (${filteredDtcs.size})"
+                        AppLanguage.DE -> "Kein Wörterbuch-Treffer — gescannte Fehler werden gefiltert (${filteredDtcs.size})"
+                        AppLanguage.EN -> "No dictionary match — filtering scanned DTCs (${filteredDtcs.size})"
+                    },
+                    color = theme.textSecondary,
+                    fontSize = 11.sp
+                )
             }
 
             val isAllSelected = selectedScanEcuAddresses.size == allCatalogEcus.size
@@ -794,11 +813,12 @@ fun DiagnosticsScreen(
                                     context = pdfContext,
                                     profile = profile,
                                     ecus = session.ecus,
-                                    dtcs = session.dtcs
+                                    dtcs = session.dtcs,
+                                    language = strings.language
                                 )
                                 res.onSuccess { out ->
                                     pdfShareUri = out.shareUri
-                                    pdfStatus = "✓ Saved: ${out.displayPath}"
+                                    pdfStatus = "✓ ${out.displayPath}"
                                 }.onFailure { err ->
                                     pdfStatus = "Error: ${err.message}"
                                 }
@@ -806,11 +826,17 @@ fun DiagnosticsScreen(
                         )
                         if (pdfShareUri != null) {
                             BmwOutlinedButton(
-                                text = "Share PDF",
+                                text = when (strings.language) {
+                                    AppLanguage.TR -> "PDF Paylaş"
+                                    AppLanguage.AZ -> "PDF Paylaş"
+                                    AppLanguage.DE -> "PDF teilen"
+                                    AppLanguage.RU -> "Поделиться PDF"
+                                    AppLanguage.EN -> "Share PDF"
+                                },
                                 modifier = Modifier.weight(1f),
                                 onClick = {
                                     pdfShareUri?.let { uri ->
-                                        com.punhanaghayev.bimmerpro.core.report.PdfExpertiseGenerator.sharePdf(pdfContext, uri, profile.vin)
+                                        com.punhanaghayev.bimmerpro.core.report.PdfExpertiseGenerator.sharePdf(pdfContext, uri, profile.vin, strings.language)
                                     }
                                 }
                             )
