@@ -132,7 +132,9 @@ fun GarageScreen(
             val connectedAsPhysical = isConnectedNow && !session.selectedAdapter.isSimulator
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (!connectedAsSimulator) {

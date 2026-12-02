@@ -128,19 +128,34 @@ fun BatteryEnergyScreen(
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp
                     )
-                    Text(
-                        text = when (strings.language) {
-                            AppLanguage.TR -> "Voltaj: %.2f V  •  SOC: %d%%  •  SOH: %d%%".format(liveBatt, soc, soh)
-                            AppLanguage.AZ -> "Gərginlik: %.2f V  •  SOC: %d%%  •  SOH: %d%%".format(liveBatt, soc, soh)
-                            AppLanguage.DE -> "Spannung: %.2f V  •  SOC: %d%%  •  SOH: %d%%".format(liveBatt, soc, soh)
-                            AppLanguage.RU -> "Напряжение: %.2f В  •  SOC: %d%%  •  SOH: %d%%".format(liveBatt, soc, soh)
-                            AppLanguage.EN -> "Voltage: %.2f V  •  SOC: %d%%  •  SOH: %d%%".format(liveBatt, soc, soh)
-                        },
-                        color = theme.textPrimary,
-                        fontSize = 12.sp,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = when (strings.language) {
+                                AppLanguage.TR -> "Voltaj: %.2f V  •  SOC: %d%%".format(liveBatt, soc)
+                                AppLanguage.AZ -> "Gərginlik: %.2f V  •  SOC: %d%%".format(liveBatt, soc)
+                                AppLanguage.DE -> "Spannung: %.2f V  •  SOC: %d%%".format(liveBatt, soc)
+                                AppLanguage.RU -> "Напряжение: %.2f В  •  SOC: %d%%".format(liveBatt, soc)
+                                AppLanguage.EN -> "Voltage: %.2f V  •  SOC: %d%%".format(liveBatt, soc)
+                            },
+                            color = theme.textPrimary,
+                            fontSize = 12.sp,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = when (strings.language) {
+                                AppLanguage.TR -> "Akü Sağlığı (SOH): %d%%".format(soh)
+                                AppLanguage.AZ -> "Akkumulyator Sağlamlığı (SOH): %d%%".format(soh)
+                                AppLanguage.DE -> "Batteriegesundheit (SOH): %d%%".format(soh)
+                                AppLanguage.RU -> "Состояние АКБ (SOH): %d%%".format(soh)
+                                AppLanguage.EN -> "SOH: %d%%".format(soh)
+                            },
+                            color = if (soh >= 75) StatusGreen else if (soh >= 55) StatusAmber else StatusRed,
+                            fontSize = 12.sp,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                     LinearProgressIndicator(
                         progress = { (soh / 100f).coerceIn(0f, 1f) },
                         modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(4.dp)),

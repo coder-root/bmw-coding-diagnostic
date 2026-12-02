@@ -94,6 +94,65 @@ object GlobalTextLocalizer {
             }
         }
 
+        if (text == "ECU ağacı taranıyor...") {
+            return when (language) {
+                AppLanguage.EN -> "Scanning ECU tree..."
+                AppLanguage.DE -> "ECU-Baum wird gescannt..."
+                AppLanguage.AZ -> "ECU ağacı skan edilir..."
+                AppLanguage.RU -> "Сканирование дерева ЭБУ..."
+                AppLanguage.TR -> text
+            }
+        }
+
+        val dtcKmReadMatch = Regex("""^(.*?) DTC & KM okunuyor\.\.\.$""").find(text)
+        if (dtcKmReadMatch != null) {
+            val ecu = dtcKmReadMatch.groupValues[1]
+            return when (language) {
+                AppLanguage.EN -> "Reading $ecu DTC & mileage..."
+                AppLanguage.DE -> "Lese $ecu Fehler & KM..."
+                AppLanguage.AZ -> "$ecu DTC & yürüş oxunur..."
+                AppLanguage.RU -> "Чтение ошибок и пробега $ecu..."
+                AppLanguage.TR -> text
+            }
+        }
+
+        val dtcSvtQueryMatch = Regex("""^(.*?) DTC & SVT sorgulanıyor\.\.\.$""").find(text)
+        if (dtcSvtQueryMatch != null) {
+            val ecu = dtcSvtQueryMatch.groupValues[1]
+            return when (language) {
+                AppLanguage.EN -> "Querying $ecu DTC & SVT..."
+                AppLanguage.DE -> "Abfrage $ecu DTC & SVT..."
+                AppLanguage.AZ -> "$ecu DTC & SVT sorğulanır..."
+                AppLanguage.RU -> "Запрос DTC и SVT от $ecu..."
+                AppLanguage.TR -> text
+            }
+        }
+
+        val scanDoneMatch = Regex("""^Tarama tamamlandı \((\d+) kayıt\)$""").find(text)
+        if (scanDoneMatch != null) {
+            val cnt = scanDoneMatch.groupValues[1]
+            return when (language) {
+                AppLanguage.EN -> "Scan completed ($cnt record(s))"
+                AppLanguage.DE -> "Scan abgeschlossen ($cnt Einträge)"
+                AppLanguage.AZ -> "Skan tamamlandı ($cnt qeyd)"
+                AppLanguage.RU -> "Сканирование завершено (записей: $cnt)"
+                AppLanguage.TR -> text
+            }
+        }
+
+        val physScanDoneMatch = Regex("""^Fiziksel tarama tamamlandı \((\d+) ECU, (\d+) kayıt\)$""").find(text)
+        if (physScanDoneMatch != null) {
+            val ecus = physScanDoneMatch.groupValues[1]
+            val dtcs = physScanDoneMatch.groupValues[2]
+            return when (language) {
+                AppLanguage.EN -> "Physical scan completed ($ecus ECUs, $dtcs record(s))"
+                AppLanguage.DE -> "Physischer Scan abgeschlossen ($ecus Steuergeräte, $dtcs Einträge)"
+                AppLanguage.AZ -> "Fiziki skan tamamlandı ($ecus ECU, $dtcs qeyd)"
+                AppLanguage.RU -> "Физическое сканирование завершено ($ecus ЭБУ, записей: $dtcs)"
+                AppLanguage.TR -> text
+            }
+        }
+
         // Compound coding backup summary: "<Preset Title>: <Old Option> -> <New Option>"
         if (text.contains(": ") && text.contains(" -> ")) {
             val colonIdx = text.indexOf(": ")

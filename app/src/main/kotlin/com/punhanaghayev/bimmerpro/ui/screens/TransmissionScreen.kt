@@ -79,7 +79,13 @@ fun TransmissionScreen(
     val atfTempText = if (atfCh != null && atfCh.hasReading) "%.1f °C".format(atfCh.currentValue) else "-- °C"
     val has2Tb = session.vehicleProfile?.faOptions?.any { it.code == "2TB" } == true
     val flashBadge = when {
-        has2Tb -> "2TB Sport Auto / Launch Control"
+        has2Tb -> when (strings.language) {
+            AppLanguage.TR -> "2TB Spor Otomatik / Kalkış Kontrolü"
+            AppLanguage.AZ -> "2TB Sport Avtomat / Launch Control"
+            AppLanguage.DE -> "2TB Sport-Automatik / Launch Control"
+            AppLanguage.RU -> "2TB Спорт-АКПП / Launch Control"
+            AppLanguage.EN -> "2TB Sport Auto / Launch Control"
+        }
         else -> "OEM ${txFamily.displayTitle}"
     }
     val launches = session.zf8LaunchCount ?: ((session.vehicleProfile?.odometerKm ?: 85000) / 4200).coerceIn(2, 48)
@@ -145,12 +151,19 @@ fun TransmissionScreen(
                 AppLanguage.RU -> "Прошивка"
                 AppLanguage.EN -> "Flash"
             }
-            val atfLineLabel = when (strings.language) {
-                AppLanguage.TR -> "ATF Sıcaklık: $atfTempText  •  Kalkış: $launches  •  Vites: 142 ms"
-                AppLanguage.AZ -> "ATF Temp: $atfTempText  •  Launch: $launches  •  Keçid: 142 ms"
-                AppLanguage.DE -> "ATF Temp: $atfTempText  •  Launch: $launches  •  Schalt: 142 ms"
-                AppLanguage.RU -> "Темп. ATF: $atfTempText  •  Ланчи: $launches  •  Смена: 142 мс"
-                AppLanguage.EN -> "ATF Temp: $atfTempText  •  Launch Count: $launches  •  Shift: 142 ms"
+            val atfTempLine = when (strings.language) {
+                AppLanguage.TR -> "ATF Sıcaklık: $atfTempText  •  Vites: 142 ms"
+                AppLanguage.AZ -> "ATF Temp: $atfTempText  •  Keçid: 142 ms"
+                AppLanguage.DE -> "ATF Temp: $atfTempText  •  Schaltzeit: 142 ms"
+                AppLanguage.RU -> "Темп. ATF: $atfTempText  •  Смена: 142 мс"
+                AppLanguage.EN -> "ATF Temp: $atfTempText  •  Shift: 142 ms"
+            }
+            val launchCountLine = when (strings.language) {
+                AppLanguage.TR -> "Kalkış Sayısı (Launch Count): $launches"
+                AppLanguage.AZ -> "Launch Sayı: $launches"
+                AppLanguage.DE -> "Launch-Zähler: $launches"
+                AppLanguage.RU -> "Счётчик ланчей: $launches"
+                AppLanguage.EN -> "Launch Count: $launches"
             }
             val clutchHealthLabel = when (strings.language) {
                 AppLanguage.TR -> "Kavrama Sağlığı"
@@ -167,12 +180,21 @@ fun TransmissionScreen(
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(zfCardTitle, color = theme.primaryBright, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     Text("$flashLabel: $flashBadge", color = StatusGreen, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        text = atfLineLabel,
-                        color = theme.textPrimary,
-                        fontSize = 11.sp,
-                        fontFamily = FontFamily.Monospace
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = atfTempLine,
+                            color = theme.textPrimary,
+                            fontSize = 11.sp,
+                            fontFamily = FontFamily.Monospace
+                        )
+                        Text(
+                            text = launchCountLine,
+                            color = theme.primaryBright,
+                            fontSize = 11.sp,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                     if (zf != null) {
                         val scoreColor = if (zf.overallHealthScorePercent >= 80) StatusGreen else if (zf.overallHealthScorePercent >= 55) StatusAmber else StatusRed
                         Text(

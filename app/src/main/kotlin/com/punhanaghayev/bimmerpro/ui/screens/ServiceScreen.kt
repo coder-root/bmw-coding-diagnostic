@@ -817,20 +817,24 @@ fun ServiceScreen(
                     .replace(" (UDS 0x31)", "")
                     .replace("(UDS 0x31)", "")
                     .trim()
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = baseServiceTitle,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = theme.textPrimary
-                    )
-                    Text(
-                        text = "UDS 0x31",
-                        color = theme.primaryBright,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
+                Text(
+                    text = androidx.compose.ui.text.buildAnnotatedString {
+                        append(baseServiceTitle)
+                        append(" ")
+                        pushStyle(
+                            androidx.compose.ui.text.SpanStyle(
+                                color = theme.primaryBright,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        )
+                        append("(UDS 0x31)")
+                        pop()
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = theme.textPrimary
+                )
                 com.punhanaghayev.bimmerpro.ui.components.BmwCompactDropdown(
                     label = filterByEcuLabel,
                     selectedLabel = selectedServiceEcuGroup?.let { grp ->
