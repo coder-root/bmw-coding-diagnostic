@@ -564,22 +564,6 @@ fun LiveScreen(
             }
         }
 
-        // Quick navigation shortcut to dedicated Performance & Dyno screen
-        if (selectedLiveTab == 1) item {
-            val perfTitle = when (strings.language) {
-                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Performance & Dyno (0-100 / Virtual Dyno)"
-                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Performans və Dyno (0-100 / Virtual Dyno)"
-                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Динамика и Dyno (0-100 / Virtual Dyno)"
-                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Performans & Dyno (0-100 / Virtual Dyno)"
-            }
-            BmwOutlinedButton(
-                text = perfTitle,
-                icon = Icons.Default.Speed,
-                modifier = Modifier.fillMaxWidth(),
-                onClick = onOpenPerformanceDyno
-            )
-        }
-
         // Live Sensors Toolbar (Android Auto & Customize Modules below title with equal width + template Reorder button)
         if (selectedLiveTab == 0) {
         item {
