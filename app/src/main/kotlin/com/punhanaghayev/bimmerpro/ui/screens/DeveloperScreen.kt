@@ -227,7 +227,7 @@ fun DeveloperScreen(
                     label = strings.themeTitle,
                     selectedLabel = currentTheme.displayName,
                     leadingIcon = Icons.Default.Palette,
-                    items = AppThemeStyle.entries,
+                    items = AppThemeStyle.entries.filter { it != AppThemeStyle.GLOBAL_OLED },
                     itemLabel = { it.displayName },
                     itemLeadingContent = { style ->
                         Box(
