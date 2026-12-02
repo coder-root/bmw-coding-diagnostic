@@ -1259,12 +1259,20 @@ private fun ExpandableEcuCard(
 
             com.punhanaghayev.bimmerpro.ui.components.BmwSmoothExpandable(visible = expanded) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = "HW: ${ecu.hardwareVersion} • CAFD: ${ecu.cafdId ?: "-"}" +
-                            (ecu.reportedMileageKm?.let { " • %,d km".format(it) } ?: ""),
-                        color = theme.textSecondary,
-                        fontSize = 11.sp
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "HW: ${ecu.hardwareVersion} • SW: ${ecu.softwareVersion}" +
+                                (ecu.reportedMileageKm?.let { " • %,d km".format(it) } ?: ""),
+                            color = theme.textSecondary,
+                            fontSize = 11.sp
+                        )
+                        Text(
+                            text = "CAFD: ${ecu.cafdId ?: "-"}",
+                            color = theme.textSecondary,
+                            fontSize = 10.sp,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
                     if (!ecu.svkSummary.isNullOrBlank()) {
                         Text(
                             text = "SVK: ${ecu.svkSummary}",

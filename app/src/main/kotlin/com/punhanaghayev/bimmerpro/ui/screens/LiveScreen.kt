@@ -980,9 +980,9 @@ private fun ActualVsExpectedCard(
                             )
                         }
                     }
-                    Row(
+                    Column(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Text(
                             text = if (row.hasReading) "$colActual: %.2f %s".format(row.actual, row.unit) else "$colActual: -- ${row.unit}",

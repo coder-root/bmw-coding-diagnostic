@@ -1905,7 +1905,10 @@ fun ServiceScreen(
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(modeTitle, fontWeight = FontWeight.Bold, color = theme.textPrimary, fontSize = 13.sp)
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(modeTitle.replace(" (UDS 0x31)", ""), fontWeight = FontWeight.Bold, color = theme.textPrimary, fontSize = 13.sp)
+                        Text("(UDS 0x31)", color = theme.primaryBright, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                    }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(
                             onClick = {

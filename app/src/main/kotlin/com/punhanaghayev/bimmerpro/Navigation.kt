@@ -1107,6 +1107,9 @@ fun MainNavigation(
                             onResetZf8Adaptation = {
                                 viewModel.sendManualUdsCommand(0x18, "31010F0A") {}
                             },
+                            onRunTransmissionRoutine = { ecuAddr, hex ->
+                                viewModel.sendManualUdsCommand(ecuAddr, hex) {}
+                            },
                             onRefreshLaunchCounter = viewModel::refreshZf8LaunchCounter,
                             onBack = { activeOverlay = null }
                         )

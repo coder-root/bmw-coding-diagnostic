@@ -175,7 +175,8 @@ data class BimmerSessionState(
     val engineDidProfile: EngineDidProfile = EngineDidProfile.MEVD17_F_PETROL,
     val isXdriveDynoMode: Boolean = false,
     val zf8LaunchCount: Int? = null,
-    val hasCompletedScan: Boolean = false
+    val hasCompletedScan: Boolean = false,
+    val transmissionFamily: com.punhanaghayev.bimmerpro.core.bmw.TransmissionFamily = com.punhanaghayev.bimmerpro.core.bmw.TransmissionFamily.ZF_8HP
 )
 
 data class ActiveOperationState(
@@ -800,6 +801,10 @@ class BimmerRepository(
                     scanProgress = 1f,
                     scanStatusText = "Tarama tamamlandı (${refreshedDtcs.size} kayıt)",
                     ecus = simEcus,
+                    transmissionFamily = _session.value.vehicleProfile?.let { p ->
+                        val egs = simEcus.firstOrNull { it.address == EcuAddress.EGS }
+                        com.punhanaghayev.bimmerpro.core.bmw.TransmissionFamily.detect(p.chassis, p.modelDisplayName, p.engineCode, egs?.softwareVersion, egs?.variantName)
+                    } ?: it.transmissionFamily,
                     dtcs = refreshedDtcs,
                     offlineReport = health,
                     savedVehicles = savedWithSnap ?: it.savedVehicles,
@@ -1005,6 +1010,10 @@ class BimmerRepository(
                 scanStatusText = "Fiziksel tarama tamamlandı (${updatedEcus.size} ECU, ${physicalDtcs.size} kayıt)",
                 vehicleProfile = updatedProfile ?: it.vehicleProfile,
                 ecus = finalEcus,
+                transmissionFamily = (updatedProfile ?: it.vehicleProfile)?.let { p ->
+                    val egs = finalEcus.firstOrNull { it.address == EcuAddress.EGS }
+                    com.punhanaghayev.bimmerpro.core.bmw.TransmissionFamily.detect(p.chassis, p.modelDisplayName, p.engineCode, egs?.softwareVersion, egs?.variantName)
+                } ?: it.transmissionFamily,
                 dtcs = physicalDtcs,
                 ibsHealth = liveIbs,
                 dpfHealth = liveDpf,

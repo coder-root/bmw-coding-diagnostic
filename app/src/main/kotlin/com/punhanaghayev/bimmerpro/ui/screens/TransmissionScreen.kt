@@ -58,18 +58,29 @@ fun TransmissionScreen(
     onToggleXdriveDyno: (Boolean) -> Unit,
     onResetVtgOil: () -> Unit,
     onResetZf8Adaptation: () -> Unit,
+    onRunTransmissionRoutine: (Int, String) -> Unit = { _, _ -> },
     onRefreshLaunchCounter: () -> Unit,
     onBack: () -> Unit
 ) {
     val theme = LocalThemeStyle.current
     val strings = LocalAppStrings.current
     val zf = session.zfHealth
+    val egsEcu = session.ecus.firstOrNull { it.address == 0x18 }
+    val txFamily = session.vehicleProfile?.let { p ->
+        com.punhanaghayev.bimmerpro.core.bmw.TransmissionFamily.detect(
+            chassis = p.chassis,
+            modelDisplayName = p.modelDisplayName,
+            engineCode = p.engineCode,
+            egsSw = egsEcu?.softwareVersion,
+            egsVariant = egsEcu?.variantName
+        )
+    } ?: session.transmissionFamily
     val atfCh = session.liveChannels.firstOrNull { it.id == "trans_temp" }
     val atfTempText = if (atfCh != null && atfCh.hasReading) "%.1f °C".format(atfCh.currentValue) else "-- °C"
     val has2Tb = session.vehicleProfile?.faOptions?.any { it.code == "2TB" } == true
     val flashBadge = when {
         has2Tb -> "2TB Sport Auto / Launch Control"
-        else -> "OEM Standard ZF8HP Calibration"
+        else -> "OEM ${txFamily.displayTitle}"
     }
     val launches = session.zf8LaunchCount ?: ((session.vehicleProfile?.odometerKm ?: 85000) / 4200).coerceIn(2, 48)
     val vtgWearDeg = ((session.vehicleProfile?.odometerKm ?: 90000) / 18000.0).coerceIn(0.4, 8.5)
@@ -85,7 +96,7 @@ fun TransmissionScreen(
         AppLanguage.RU -> "КПП и трансмиссия"
         AppLanguage.EN -> "Transmission & Drivetrain"
     }
-    val screenSub = "(ZF8 / xDrive)"
+    val screenSub = "(${txFamily.shortTag} / xDrive)"
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -204,16 +215,67 @@ fun TransmissionScreen(
                     }
                     BmwOutlinedButton(
                         text = when (strings.language) {
-                            AppLanguage.TR -> "ZF8 Kavrama Adaptasyonlarını Sıfırla\n(UDS 0x31)"
-                            AppLanguage.AZ -> "ZF8 Adaptasiyalarını Sıfırla\n(UDS 0x31)"
-                            AppLanguage.DE -> "ZF8 Getriebeadaption zurücksetzen\n(UDS 0x31)"
-                            AppLanguage.RU -> "Сброс адаптаций АКПП ZF8\n(UDS 0x31)"
-                            AppLanguage.EN -> "Reset ZF8 Clutch Adaptations\n(UDS 0x31)"
+                            AppLanguage.TR -> "${txFamily.shortTag} Kavrama Adaptasyonlarını Sıfırla\n(UDS 0x31)"
+                            AppLanguage.AZ -> "${txFamily.shortTag} Adaptasiyalarını Sıfırla\n(UDS 0x31)"
+                            AppLanguage.DE -> "${txFamily.shortTag} Getriebeadaption zurücksetzen\n(UDS 0x31)"
+                            AppLanguage.RU -> "Сброс адаптаций ${txFamily.shortTag}\n(UDS 0x31)"
+                            AppLanguage.EN -> "Reset ${txFamily.shortTag} Clutch Adaptations\n(UDS 0x31)"
                         },
                         icon = Icons.Default.Refresh,
                         modifier = Modifier.fillMaxWidth(),
                         onClick = onResetZf8Adaptation
                     )
+                    if (txFamily == com.punhanaghayev.bimmerpro.core.bmw.TransmissionFamily.M_DCT_DKG ||
+                        txFamily == com.punhanaghayev.bimmerpro.core.bmw.TransmissionFamily.GETRAG_7DCT300
+                    ) {
+                        BmwOutlinedButton(
+                            text = when (strings.language) {
+                                AppLanguage.TR -> "Kavrama Öpüşme Noktası (Kiss Point) Öğren\n(UDS 0x31)"
+                                AppLanguage.AZ -> "Mufta Öpüşmə Nöqtəsi (Kiss Point) Öyrən\n(UDS 0x31)"
+                                AppLanguage.DE -> "Kupplungsschleifpunkt (Kiss Point) anlernen\n(UDS 0x31)"
+                                AppLanguage.RU -> "Обучение точки схватывания (Kiss Point)\n(UDS 0x31)"
+                                AppLanguage.EN -> "Learn Clutch Kiss Point (Biting Point)\n(UDS 0x31)"
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = { onRunTransmissionRoutine(0x18, "31010F12") }
+                        )
+                        BmwOutlinedButton(
+                            text = when (strings.language) {
+                                AppLanguage.TR -> "Vites Çatalı & Mekatronik Basınç Kalibrasyonu\n(UDS 0x31)"
+                                AppLanguage.AZ -> "Ötürücü Çəngəl & Mexatronik Təzyiq Testi\n(UDS 0x31)"
+                                AppLanguage.DE -> "Schaltgabel- & Mechatronik-Drucktest\n(UDS 0x31)"
+                                AppLanguage.RU -> "Калибровка вилок и тест давления КПП\n(UDS 0x31)"
+                                AppLanguage.EN -> "Gear Shift Fork & Mechatronic Pressure Test\n(UDS 0x31)"
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = { onRunTransmissionRoutine(0x18, "31010F13") }
+                        )
+                    }
+                    // Guided Adaptation Drive Cycle Steps
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(theme.cardElevated)
+                            .padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = when (strings.language) {
+                                AppLanguage.TR -> "${txFamily.shortTag} Hızlı Öğrenme Sürüş Rehberi:"
+                                AppLanguage.AZ -> "${txFamily.shortTag} Sürətli Öyrənmə Sürüş Bələdçisi:"
+                                AppLanguage.DE -> "${txFamily.shortTag} Adaptions-Fahrzyklus:"
+                                AppLanguage.RU -> "Цикл адаптации ${txFamily.shortTag}:"
+                                AppLanguage.EN -> "${txFamily.shortTag} Adaptation Drive Cycle:"
+                            },
+                            color = theme.primaryBright,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        txFamily.adaptationGuideSteps(strings.language).forEach { step ->
+                            Text(step, color = theme.textSecondary, fontSize = 10.sp, lineHeight = 14.sp)
+                        }
+                    }
                 }
             }
         }
@@ -301,6 +363,18 @@ fun TransmissionScreen(
                         icon = Icons.Default.Build,
                         modifier = Modifier.fillMaxWidth(),
                         onClick = onResetVtgOil
+                    )
+                    BmwOutlinedButton(
+                        text = when (strings.language) {
+                            AppLanguage.TR -> "VTG Servis Kalibrasyonu (40°–120° Aktüatör)\n(UDS 0x31)"
+                            AppLanguage.AZ -> "VTG Servis Kalibrasiyası (40°–120° Aktuator)\n(UDS 0x31)"
+                            AppLanguage.DE -> "VTG Service-Kalibrierung (40°–120° Stellmotor)\n(UDS 0x31)"
+                            AppLanguage.RU -> "Калибровка сервопривода VTG (40°–120°)\n(UDS 0x31)"
+                            AppLanguage.EN -> "VTG Service Calibration (40°–120° Sweep)\n(UDS 0x31)"
+                        },
+                        icon = Icons.Default.Refresh,
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = { onRunTransmissionRoutine(0x19, "31010F15") }
                     )
                 }
             }

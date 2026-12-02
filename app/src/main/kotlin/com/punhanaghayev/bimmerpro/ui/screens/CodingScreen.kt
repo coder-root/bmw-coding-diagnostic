@@ -1795,7 +1795,14 @@ fun CodingScreen(
                                         lineHeight = 14.sp
                                     )
                                     Text(
-                                        text = "FP Hash: 0x$fpChecksum  •  SVT ECUs: ${svtEcus.size}",
+                                        text = "FP Hash: 0x$fpChecksum",
+                                        color = theme.textSecondary,
+                                        fontSize = 11.sp,
+                                        fontFamily = FontFamily.Monospace,
+                                        lineHeight = 14.sp
+                                    )
+                                    Text(
+                                        text = "SVT ECUs: ${svtEcus.size}",
                                         color = theme.textSecondary,
                                         fontSize = 11.sp,
                                         fontFamily = FontFamily.Monospace,
