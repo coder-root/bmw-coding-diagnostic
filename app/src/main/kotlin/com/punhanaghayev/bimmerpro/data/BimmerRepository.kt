@@ -865,13 +865,23 @@ class BimmerRepository(
                     )
                 )
             }
-            val resp = runCatching {
+            var resp = runCatching {
                 udsClient.sendUds(
                     ecu.address,
-                    UdsCodec.buildReadDtcByStatusMask(0x09),
+                    UdsCodec.buildReadDtcByStatusMask(0x0D),
                     "UDS 0x19 Error Memory (${ecu.shortName})"
                 )
             }.getOrNull()
+            if (resp !is UdsResponse.Positive) {
+                kotlinx.coroutines.delay(35)
+                resp = runCatching {
+                    udsClient.sendUds(
+                        ecu.address,
+                        UdsCodec.buildReadDtcByStatusMask(0x09),
+                        "UDS 0x19 Retry (${ecu.shortName})"
+                    )
+                }.getOrNull()
+            }
             if (resp is UdsResponse.Positive) {
                 val errorParsed = PhysicalUdsParser.parseDtcRecords(
                     ecu.address, ecu.shortName, resp.payload, odo, volts, DtcMemoryType.ERROR_MEMORY
@@ -2028,11 +2038,14 @@ class BimmerRepository(
                 val isEnet = activeTransport !is TcpElmStnTransportAdapter &&
                     activeTransport !is BleObdTransportAdapter &&
                     activeTransport !is ClassicBtObdTransportAdapter
-                val coreIds = setOf("rpm", "speed", "boost", "coolant", "load", "throttle", "iat", "batt")
+                val coreIds = setOf(
+                    "rpm", "speed", "boost", "coolant", "load", "throttle", "iat", "batt",
+                    "oil_temp", "hpfp_actual", "rail", "ltft", "stft", "lambda_afr"
+                )
                 val candidateDefs = activeDefs
                 val coreDefs = candidateDefs.filter { it.id in coreIds }
-                val extraDefs = candidateDefs.filterNot { it.id in coreIds || (unsupportedLivePidMisses[it.id] ?: 0) >= 3 }
-                val extraBatchSize = 2
+                val extraDefs = candidateDefs.filterNot { it.id in coreIds || (unsupportedLivePidMisses[it.id] ?: 0) >= 5 }
+                val extraBatchSize = 4
                 val extraBatch = if (extraDefs.isEmpty()) {
                     emptyList()
                 } else {
