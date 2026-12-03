@@ -472,11 +472,22 @@ fun GarageScreen(
                                     profile.faOptions.forEach { opt ->
                                         val localizedOptDesc = com.punhanaghayev.bimmerpro.core.bmw.BmwFaOptionDictionary.lookup(opt.code, strings.language)
                                             ?: com.punhanaghayev.bimmerpro.core.i18n.GlobalTextLocalizer.localize(opt.description, strings.language)
-                                        Text(
-                                            text = "• ${opt.code} — $localizedOptDesc",
-                                            color = theme.textPrimary,
-                                            fontSize = 11.sp
-                                        )
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Text(
+                                                text = "•",
+                                                color = theme.textPrimary,
+                                                fontSize = 11.sp
+                                            )
+                                            Text(
+                                                text = "${opt.code} — $localizedOptDesc",
+                                                color = theme.textPrimary,
+                                                fontSize = 11.sp,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                        }
                                     }
                                     if (session.connectionPurpose == ConnectionPurpose.CODING) {
                                         Spacer(Modifier.height(4.dp))

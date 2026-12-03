@@ -284,9 +284,10 @@ fun SvtIStepComparisonCard(
                                 }
                             }
                             val formattedSvk = row.svkText
-                                .replace(" • SWFL", "\nSWFL")
-                                .replace(" | SWFL", "\nSWFL")
-                                .replace(" SWFL", "\nSWFL")
+                                .replace(" • SWFL:", "\nSWFL:")
+                                .replace(" | SWFL:", "\nSWFL:")
+                                .replace(" • SWFL_", "\nSWFL: SWFL_")
+                                .replace(" | SWFL_", "\nSWFL: SWFL_")
                             Text(
                                 text = formattedSvk,
                                 color = theme.textSecondary,

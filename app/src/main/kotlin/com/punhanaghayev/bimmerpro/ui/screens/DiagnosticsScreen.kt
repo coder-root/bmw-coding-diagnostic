@@ -684,7 +684,7 @@ fun DiagnosticsScreen(
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Column(
                             modifier = Modifier
@@ -694,32 +694,21 @@ fun DiagnosticsScreen(
                                 .padding(horizontal = 8.dp, vertical = 6.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Text("IBS / Battery", color = theme.textSecondary, fontSize = 9.sp, maxLines = 1)
-                            Text(battSohText, color = battColor, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1)
-                        }
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(theme.surface)
-                                .padding(horizontal = 6.dp, vertical = 6.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
                             Text(
-                                text = if (permCnt > 0) "Err / Info / Perm" else "Error / Info",
+                                text = "Err / Info / Perm",
                                 color = theme.textSecondary,
                                 fontSize = 9.sp,
                                 maxLines = 1
                             )
                             Row(
-                                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
                                     text = "$errCnt Err",
                                     color = if (errCnt > 0) StatusRed else StatusGreen,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 10.sp,
+                                    fontSize = 11.sp,
                                     maxLines = 1
                                 )
                                 Text("•", color = theme.textSecondary, fontSize = 10.sp)
@@ -727,19 +716,17 @@ fun DiagnosticsScreen(
                                     text = "$infoCnt Info",
                                     color = StatusAmber,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 10.sp,
+                                    fontSize = 11.sp,
                                     maxLines = 1
                                 )
-                                if (permCnt > 0) {
-                                    Text("•", color = theme.textSecondary, fontSize = 10.sp)
-                                    Text(
-                                        text = "$permCnt Perm",
-                                        color = StatusAmber,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 10.sp,
-                                        maxLines = 1
-                                    )
-                                }
+                                Text("•", color = theme.textSecondary, fontSize = 10.sp)
+                                Text(
+                                    text = "$permCnt Perm",
+                                    color = androidx.compose.ui.graphics.Color(0xFF94A3B8),
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 11.sp,
+                                    maxLines = 1
+                                )
                             }
                         }
                         Column(
