@@ -112,12 +112,19 @@ fun SvtIStepComparisonCard(
     val originalCount = rows.count { it.status == SvtModuleStatus.ORIGINAL }
     val changedCount = rows.size - originalCount
 
-    val title = when (strings.language) {
-        AppLanguage.EN -> "SVT / I-Step Software & Module History"
-        AppLanguage.DE -> "SVT / I-Stufe Software- & Modulhistorie"
-        AppLanguage.AZ -> "SVT / I-Step Proqram və Modul Tarixçəsi"
-        AppLanguage.RU -> "SVT / I-Step: Анализ ПО и истории модулей"
-        AppLanguage.TR -> "SVT / I-Step Yazılım & Modül Geçmişi"
+    val titleLine1 = when (strings.language) {
+        AppLanguage.EN -> "SVT / I-Step Software"
+        AppLanguage.DE -> "SVT / I-Stufe Software"
+        AppLanguage.AZ -> "SVT / I-Step Proqram"
+        AppLanguage.RU -> "SVT / I-Step ПО"
+        AppLanguage.TR -> "SVT / I-Step Yazılım"
+    }
+    val titleLine2 = when (strings.language) {
+        AppLanguage.EN -> "Module History"
+        AppLanguage.DE -> "& Modulhistorie"
+        AppLanguage.AZ -> "və Modul Tarixçəsi"
+        AppLanguage.RU -> "и история модулей"
+        AppLanguage.TR -> "& Modül Geçmişi"
     }
     val showLabel = when (strings.language) {
         AppLanguage.EN -> "Show"; AppLanguage.DE -> "Anzeigen"; AppLanguage.AZ -> "Göstər"; AppLanguage.RU -> "Показать"; AppLanguage.TR -> "Göster"
@@ -132,15 +139,18 @@ fun SvtIStepComparisonCard(
                 .fillMaxWidth()
                 .clickable { expanded = !expanded },
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
             Row(
                 modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(Icons.Default.Memory, contentDescription = null, tint = theme.primaryBright, modifier = Modifier.size(18.dp))
-                Text(title, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Icon(Icons.Default.Memory, contentDescription = null, tint = theme.primaryBright, modifier = Modifier.padding(top = 2.dp).size(18.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Text(titleLine1, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
+                    Text(titleLine2, color = theme.textSecondary, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, maxLines = 1)
+                }
             }
             Spacer(Modifier.width(6.dp))
             Row(
@@ -273,12 +283,16 @@ fun SvtIStepComparisonCard(
                                     Text(badgeText, color = badgeColor, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
+                            val formattedSvk = row.svkText
+                                .replace(" • SWFL", "\nSWFL")
+                                .replace(" | SWFL", "\nSWFL")
+                                .replace(" SWFL", "\nSWFL")
                             Text(
-                                text = row.svkText,
+                                text = formattedSvk,
                                 color = theme.textSecondary,
                                 fontSize = 10.sp,
                                 fontFamily = FontFamily.Monospace,
-                                maxLines = 2,
+                                maxLines = 3,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }

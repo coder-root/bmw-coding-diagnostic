@@ -558,6 +558,82 @@ fun DeveloperScreen(
             }
         }
 
+        // Date & Time Format Settings (24h / 12h AM-PM & DD.MM.YYYY / MM/DD/YYYY / YYYY-MM-DD)
+        item {
+            val dtSettings = com.punhanaghayev.bimmerpro.core.i18n.LocalDateTimeSettings.current
+            val updateDt = com.punhanaghayev.bimmerpro.core.i18n.LocalDateTimeSettingsUpdater.current
+            val dtTitle = when (strings.language) {
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Date & Time Format"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Datums- & Zeitformat"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Tarix və Saat Formatı"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Формат даты и времени"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Tarih ve Saat Formatı"
+            }
+            val dtPreviewLabel = when (strings.language) {
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Preview: ${dtSettings.formatDateTime()}"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Vorschau: ${dtSettings.formatDateTime()}"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Önizləmə: ${dtSettings.formatDateTime()}"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Пример: ${dtSettings.formatDateTime()}"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Önizleme: ${dtSettings.formatDateTime()}"
+            }
+            Card(
+                colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+                border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(dtTitle, fontWeight = FontWeight.Bold, color = theme.textPrimary, fontSize = 14.sp)
+                    Text(dtPreviewLabel, color = theme.primaryBright, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        com.punhanaghayev.bimmerpro.core.i18n.DateFormatPattern.entries.forEach { dpPat ->
+                            val sel = dtSettings.datePattern == dpPat
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (sel) theme.primary.copy(alpha = 0.22f) else theme.cardElevated)
+                                    .border(1.dp, if (sel) theme.primaryBright else theme.outline, RoundedCornerShape(8.dp))
+                                    .clickable { updateDt(dtSettings.copy(datePattern = dpPat)) }
+                                    .padding(horizontal = 6.dp, vertical = 8.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = dpPat.label,
+                                    color = if (sel) theme.primaryBright else theme.textPrimary,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        com.punhanaghayev.bimmerpro.core.i18n.TimeFormatPattern.entries.forEach { tpPat ->
+                            val sel = dtSettings.timePattern == tpPat
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (sel) theme.primary.copy(alpha = 0.22f) else theme.cardElevated)
+                                    .border(1.dp, if (sel) theme.primaryBright else theme.outline, RoundedCornerShape(8.dp))
+                                    .clickable { updateDt(dtSettings.copy(timePattern = tpPat)) }
+                                    .padding(horizontal = 6.dp, vertical = 8.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = tpPat.localizedLabel(strings.language),
+                                    color = if (sel) theme.primaryBright else theme.textPrimary,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // Android Head Unit / Auto-Cockpit Mode (8:3 / 24:9 Ultrawide & Tablet)
         item {
             val ctx = androidx.compose.ui.platform.LocalContext.current

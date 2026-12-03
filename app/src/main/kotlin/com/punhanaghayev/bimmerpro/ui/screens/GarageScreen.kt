@@ -411,12 +411,24 @@ fun GarageScreen(
                                     }
                                 }
                                 buildSheet.commonSibs.forEach { sib ->
-                                    Text(
-                                        text = "• $sib",
-                                        color = com.punhanaghayev.bimmerpro.ui.theme.StatusAmber,
-                                        fontSize = 10.sp,
-                                        lineHeight = 14.sp
-                                    )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Text(
+                                            text = "•",
+                                            color = com.punhanaghayev.bimmerpro.ui.theme.StatusAmber,
+                                            fontSize = 10.sp,
+                                            lineHeight = 14.sp
+                                        )
+                                        Text(
+                                            text = sib,
+                                            color = com.punhanaghayev.bimmerpro.ui.theme.StatusAmber,
+                                            fontSize = 10.sp,
+                                            lineHeight = 14.sp,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
                                 }
                             }
                         }

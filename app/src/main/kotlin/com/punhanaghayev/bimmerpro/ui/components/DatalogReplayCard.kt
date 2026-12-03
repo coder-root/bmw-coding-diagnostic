@@ -156,12 +156,11 @@ fun DatalogReplayCard(
                 .fillMaxWidth()
                 .clickable { expanded = !expanded },
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.dp)) {
                 Text(titleMain, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 15.sp)
                 Text(titleSub, color = theme.primaryBright, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, lineHeight = 13.sp)
-                Text(sub, color = theme.textSecondary, fontSize = 11.sp, lineHeight = 13.sp)
             }
             Spacer(Modifier.width(6.dp))
             Row(
@@ -190,6 +189,7 @@ fun DatalogReplayCard(
 
         BmwSmoothExpandable(visible = expanded) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(sub, color = theme.textSecondary, fontSize = 11.sp, lineHeight = 13.sp)
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     BmwOutlinedButton(
                         text = loadCsvLabel,

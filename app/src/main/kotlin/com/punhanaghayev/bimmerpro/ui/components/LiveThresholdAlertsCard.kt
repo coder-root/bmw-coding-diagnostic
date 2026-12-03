@@ -157,20 +157,11 @@ fun LiveThresholdAlertsCard(
                 .fillMaxWidth()
                 .clickable { expanded = !expanded },
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
-            Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(
-                    imageVector = Icons.Default.NotificationsActive,
-                    contentDescription = null,
-                    tint = if (breached.isNotEmpty()) StatusRed else theme.primaryBright,
-                    modifier = Modifier.size(18.dp)
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                    Text(titleMain, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 15.sp)
-                    Text(titleSub, color = theme.primaryBright, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, lineHeight = 13.sp)
-                    Text(sub, color = if (breached.isNotEmpty()) StatusRed else StatusGreen, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, lineHeight = 13.sp)
-                }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                Text(titleMain, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 15.sp)
+                Text(titleSub, color = theme.primaryBright, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, lineHeight = 13.sp)
             }
             Spacer(Modifier.width(6.dp))
             Row(
@@ -214,6 +205,7 @@ fun LiveThresholdAlertsCard(
 
         BmwSmoothExpandable(visible = expanded) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(sub, color = if (breached.isNotEmpty()) StatusRed else StatusGreen, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, lineHeight = 13.sp)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,

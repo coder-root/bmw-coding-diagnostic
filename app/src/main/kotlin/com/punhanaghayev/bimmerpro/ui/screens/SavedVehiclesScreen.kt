@@ -19,7 +19,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -55,6 +57,48 @@ fun SavedVehiclesScreen(
     val strings = LocalAppStrings.current
     val theme = LocalThemeStyle.current
 
+    var showDeleteAllConfirm by remember { mutableStateOf(false) }
+
+    if (showDeleteAllConfirm) {
+        val confirmTitle = when (strings.language) {
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Delete All Garage History"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Gesamten Verlauf löschen"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Bütün Qaraj Tarixçəsini Sil"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Удалить всю историю гаража"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Tüm Garaj Geçmişini Sil"
+        }
+        val confirmBody = when (strings.language) {
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Are you sure you want to delete all saved vehicles and diagnostic history?"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Möchten Sie wirklich alle gespeicherten Fahrzeuge und den Verlauf löschen?"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Yadda saxlanmış bütün avtomobilləri və tarixçəni silmək istədiyinizə əminsiniz?"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Удалить все сохранённые автомобили и историю диагностики?"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Kayıtlı tüm araçları ve geçmişi silmek istediğinizden emin misiniz?"
+        }
+        val confirmBtn = when (strings.language) {
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Delete All History"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Verlauf löschen"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Tarixçəni Sil"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Удалить историю"
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Tüm Geçmişi Sil"
+        }
+        AlertDialog(
+            onDismissRequest = { showDeleteAllConfirm = false },
+            title = { Text(confirmTitle, fontWeight = FontWeight.Bold) },
+            text = { Text(confirmBody) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDeleteAllConfirm = false
+                    onClearAllSavedVehicles()
+                }) {
+                    Text(confirmBtn, color = com.punhanaghayev.bimmerpro.ui.theme.StatusRed, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteAllConfirm = false }) { Text(strings.cancelBtn) }
+            }
+        )
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -77,14 +121,14 @@ fun SavedVehiclesScreen(
                     modifier = Modifier.weight(1f)
                 )
                 if (savedVehicles.isNotEmpty()) {
-                    TextButton(onClick = onClearAllSavedVehicles) {
+                    TextButton(onClick = { showDeleteAllConfirm = true }) {
                         Text(
                             text = when (strings.language) {
-                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Hepsini Sil"
-                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Hamısını Sil"
-                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Alle löschen"
-                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Удалить все"
-                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Delete All"
+                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Tüm Geçmişi Sil"
+                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Bütün Tarixçəni Sil"
+                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Verlauf löschen"
+                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Удалить историю"
+                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Delete All History"
                             },
                             color = com.punhanaghayev.bimmerpro.ui.theme.StatusRed,
                             fontSize = 12.sp,

@@ -284,22 +284,38 @@ fun SupportedBmwScreen(
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp
                         )
-                        Text(
-                            text = "$diagPrefix ${GlobalTextLocalizer.localize(model.diagnosticSummary, strings.language)}",
-                            color = theme.textSecondary,
-                            fontSize = 11.sp
-                        )
-                        Text(
-                            text = "$codingPrefix ${GlobalTextLocalizer.localize(model.codingSummary, strings.language)}",
-                            color = theme.textSecondary,
-                            fontSize = 11.sp
-                        )
-                        Text(
-                            text = "$adapterPrefix ${GlobalTextLocalizer.localize(model.requiredAdapter, strings.language)}",
-                            color = theme.primaryBright,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium
-                        )
+                        listOf(
+                            diagPrefix to GlobalTextLocalizer.localize(model.diagnosticSummary, strings.language),
+                            codingPrefix to GlobalTextLocalizer.localize(model.codingSummary, strings.language)
+                        ).forEach { (pfx, body) ->
+                            val hasBullet = pfx.startsWith("•")
+                            val cleanPfx = pfx.removePrefix("•").trimStart()
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                if (hasBullet) {
+                                    Text("•", color = theme.textSecondary, fontSize = 11.sp)
+                                }
+                                Text(
+                                    text = "$cleanPfx $body",
+                                    color = theme.textSecondary,
+                                    fontSize = 11.sp,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            val hasBullet = adapterPrefix.startsWith("•")
+                            val cleanPfx = adapterPrefix.removePrefix("•").trimStart()
+                            if (hasBullet) {
+                                Text("•", color = theme.primaryBright, fontSize = 11.sp)
+                            }
+                            Text(
+                                text = "$cleanPfx ${GlobalTextLocalizer.localize(model.requiredAdapter, strings.language)}",
+                                color = theme.primaryBright,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
 
                         if (model.limitationNote != null) {
                             Text(

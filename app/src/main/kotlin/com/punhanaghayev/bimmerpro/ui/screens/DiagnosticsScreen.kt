@@ -651,6 +651,7 @@ fun DiagnosticsScreen(
                 }
                 val errCnt = session.dtcs.count { it.memoryType == DtcMemoryType.ERROR_MEMORY }
                 val infoCnt = session.dtcs.count { it.memoryType == DtcMemoryType.INFO_MEMORY }
+                val permCnt = session.dtcs.count { it.memoryType == DtcMemoryType.PERMANENT_MEMORY }
                 val battSohText = session.ibsHealth?.let { "${it.stateOfHealthPercent}% SOH" }
                     ?: "%.1fV".format(profile.batteryVoltage)
                 val battColor = when {
@@ -658,7 +659,6 @@ fun DiagnosticsScreen(
                     (session.ibsHealth?.stateOfHealthPercent ?: 90) >= 55 -> StatusAmber
                     else -> StatusRed
                 }
-                val dtcColor = if (errCnt == 0) StatusGreen else StatusRed
                 val cbsNextKm = session.serviceRoutines.firstOrNull()?.description
                 com.punhanaghayev.bimmerpro.ui.components.BmwSectionSurface(borderColor = theme.outline) {
                     Row(
@@ -702,11 +702,45 @@ fun DiagnosticsScreen(
                                 .weight(1f)
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(theme.surface)
-                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                                .padding(horizontal = 6.dp, vertical = 6.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Text("Error / Info", color = theme.textSecondary, fontSize = 9.sp, maxLines = 1)
-                            Text("$errCnt Err • $infoCnt Info", color = dtcColor, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1)
+                            Text(
+                                text = if (permCnt > 0) "Err / Info / Perm" else "Error / Info",
+                                color = theme.textSecondary,
+                                fontSize = 9.sp,
+                                maxLines = 1
+                            )
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "$errCnt Err",
+                                    color = if (errCnt > 0) StatusRed else StatusGreen,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 10.sp,
+                                    maxLines = 1
+                                )
+                                Text("•", color = theme.textSecondary, fontSize = 10.sp)
+                                Text(
+                                    text = "$infoCnt Info",
+                                    color = StatusAmber,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 10.sp,
+                                    maxLines = 1
+                                )
+                                if (permCnt > 0) {
+                                    Text("•", color = theme.textSecondary, fontSize = 10.sp)
+                                    Text(
+                                        text = "$permCnt Perm",
+                                        color = StatusAmber,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 10.sp,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
                         }
                         Column(
                             modifier = Modifier
@@ -1614,11 +1648,15 @@ private fun ExpandableEcuCard(
                         fontWeight = FontWeight.Medium
                     )
                     Text(
-                        "${ecu.softwareVersion}" +
-                            (ecu.variantName?.let { " • $it" } ?: "") +
-                            " | ${GlobalTextLocalizer.localize(ecu.codingCapability.label, strings.language)}",
+                        "${ecu.softwareVersion}" + (ecu.variantName?.let { " • $it" } ?: ""),
                         color = theme.textSecondary,
                         fontSize = 11.sp
+                    )
+                    Text(
+                        GlobalTextLocalizer.localize(ecu.codingCapability.label, strings.language),
+                        color = theme.primaryBright,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
                 val isOffline = total == 0 && (ecu.softwareVersion.contains("error", ignoreCase = true) || ecu.hardwareVersion.contains("error", ignoreCase = true))

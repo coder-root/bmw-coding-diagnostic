@@ -219,7 +219,7 @@ fun LogReplayCard(
                     .fillMaxWidth()
                     .clickable { expanded = !expanded },
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.Top
             ) {
                 Row(
                     modifier = Modifier.weight(1f),
@@ -411,17 +411,25 @@ fun LogReplayCard(
                                         .weight(1f)
                                         .clip(RoundedCornerShape(8.dp))
                                         .background(theme.surface)
-                                        .padding(horizontal = 6.dp, vertical = 5.dp),
+                                        .padding(horizontal = 4.dp, vertical = 5.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
-                                    Text(s.name, color = theme.textSecondary, fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(
+                                        text = s.name.substringBefore(" ("),
+                                        color = theme.textSecondary,
+                                        fontSize = 8.sp,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                     Text(
                                         text = "%.2f".format(valAtCursor),
                                         color = s.color,
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
                                         fontFamily = FontFamily.Monospace,
-                                        maxLines = 1
+                                        maxLines = 1,
+                                        softWrap = false
                                     )
                                 }
                             }

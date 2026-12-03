@@ -155,7 +155,7 @@ fun SmoothRunningBalanceCard(
                 .fillMaxWidth()
                 .clickable { expanded = !expanded },
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
             Column(
                 modifier = Modifier.weight(1f).padding(start = 2.dp),
@@ -163,7 +163,6 @@ fun SmoothRunningBalanceCard(
             ) {
                 Text(titleMain, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 15.sp)
                 Text(titleSub, color = theme.primaryBright, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, lineHeight = 13.sp)
-                Text(verdict, color = statusColor, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, lineHeight = 14.sp)
             }
             Spacer(Modifier.width(6.dp))
             Row(
@@ -186,6 +185,7 @@ fun SmoothRunningBalanceCard(
 
         BmwSmoothExpandable(visible = expanded) {
             Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text(verdict, color = statusColor, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, lineHeight = 14.sp)
                 corrections.forEach { (cyl, corrOrNull) ->
                     val hasRead = corrOrNull != null
                     val corr = corrOrNull ?: 0.0

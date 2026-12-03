@@ -387,13 +387,21 @@ fun MainNavigation(
     ) {
         val theme = LocalThemeStyle.current
         val deviceLayoutClass = com.punhanaghayev.bimmerpro.ui.theme.rememberDeviceLayoutClass()
+        var dateTimeSettings by remember {
+            mutableStateOf(com.punhanaghayev.bimmerpro.core.i18n.DateTimeSettingsStorage.load(context))
+        }
         CompositionLocalProvider(
             LocalAppStrings provides strings,
             com.punhanaghayev.bimmerpro.ui.theme.LocalDefaultPanelsExpanded provides defaultPanelsExpanded,
             com.punhanaghayev.bimmerpro.ui.theme.LocalAppDesignMode provides designMode,
             com.punhanaghayev.bimmerpro.ui.theme.LocalAppIconPack provides iconPack,
             com.punhanaghayev.bimmerpro.ui.theme.LocalAppUserLevel provides userLevel,
-            com.punhanaghayev.bimmerpro.ui.theme.LocalDeviceLayoutClass provides deviceLayoutClass
+            com.punhanaghayev.bimmerpro.ui.theme.LocalDeviceLayoutClass provides deviceLayoutClass,
+            com.punhanaghayev.bimmerpro.core.i18n.LocalDateTimeSettings provides dateTimeSettings,
+            com.punhanaghayev.bimmerpro.core.i18n.LocalDateTimeSettingsUpdater provides { updated ->
+                dateTimeSettings = updated
+                com.punhanaghayev.bimmerpro.core.i18n.DateTimeSettingsStorage.save(context, updated)
+            }
         ) {
             androidx.activity.compose.BackHandler(enabled = activeOverlay != null) {
                 activeOverlay = null

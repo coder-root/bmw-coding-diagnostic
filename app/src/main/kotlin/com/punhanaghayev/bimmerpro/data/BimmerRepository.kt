@@ -753,10 +753,18 @@ class BimmerRepository(
     }
 
     suspend fun runFullVehicleScan(selectedAddresses: Set<Int>? = null) {
-        val baseEcus = _session.value.ecus.ifEmpty {
-            BmwEcuAndPidCatalog.allBmwEcus.map { def ->
-                EcuModule(def.address, def.shortName, def.fullName, "Live", "Live", null, CodingCapability.FDL_ONLY, 0, 0)
+        val sim = activeTransport as? SimulatorTransportAdapter
+        val fullCatalog = BmwEcuAndPidCatalog.allBmwEcus.map { def ->
+            val existing = _session.value.ecus.firstOrNull { it.address == def.address }
+            existing ?: EcuModule(def.address, def.shortName, def.fullName, "Live", "Live", null, CodingCapability.FDL_ONLY, 0, 0)
+        }
+        val baseEcus = if (sim != null) {
+            sim.bundle.ecus.map { simEcu ->
+                _session.value.ecus.firstOrNull { it.address == simEcu.address } ?: simEcu
             }
+        } else {
+            val extraSession = _session.value.ecus.filter { s -> fullCatalog.none { it.address == s.address } }
+            fullCatalog + extraSession
         }
         val ecus = if (selectedAddresses.isNullOrEmpty()) {
             baseEcus
@@ -787,7 +795,6 @@ class BimmerRepository(
         }
         val total = ecus.size.toFloat()
 
-        val sim = activeTransport as? SimulatorTransportAdapter
         if (sim != null) {
             ecus.forEachIndexed { index, ecu ->
                 val p = (index + 1) / total
@@ -822,7 +829,11 @@ class BimmerRepository(
                     svkSummary = svk?.summaryText() ?: ecu.svkSummary
                 )
             }
-            val refreshedDtcs = sim.currentDtcs()
+            val refreshedDtcs = if (selectedAddresses.isNullOrEmpty()) {
+                sim.currentDtcs()
+            } else {
+                sim.currentDtcs().filter { it.ecuAddress in selectedAddresses }
+            }
             val health = OfflineFaultAnalyzer.analyze(
                 refreshedDtcs,
                 _session.value.liveChannels,

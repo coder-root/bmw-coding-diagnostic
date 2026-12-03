@@ -1179,37 +1179,44 @@ fun ServiceScreen(
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(
+                        Column(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Row(
-                                modifier = Modifier.weight(1f),
-                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.Top,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Icon(Icons.Default.Tune, contentDescription = null, tint = theme.primaryBright, modifier = Modifier.size(18.dp))
-                                Text(
-                                    text = strings.adasTitle,
-                                    fontWeight = FontWeight.Bold,
-                                    color = theme.textPrimary,
-                                    fontSize = 13.sp,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                                Icon(Icons.Default.Tune, contentDescription = null, tint = theme.primaryBright, modifier = Modifier.padding(top = 2.dp).size(18.dp))
+                                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                    val adasMain = strings.adasTitle.substringBefore(" (")
+                                    val adasSub = if (strings.adasTitle.contains("(")) "(${strings.adasTitle.substringAfter("(")}" else "(KAFAS & ACC)"
+                                    Text(
+                                        text = adasMain,
+                                        fontWeight = FontWeight.Bold,
+                                        color = theme.textPrimary,
+                                        fontSize = 13.sp
+                                    )
+                                    Text(
+                                        text = adasSub,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = theme.primaryBright,
+                                        fontSize = 11.sp
+                                    )
+                                }
                             }
-                            Spacer(Modifier.width(8.dp))
                             Box(
                                 modifier = Modifier
+                                    .fillMaxWidth()
                                     .clip(RoundedCornerShape(6.dp))
-                                    .background(StatusGreen.copy(alpha = 0.16f))
-                                    .padding(horizontal = 8.dp, vertical = 3.dp)
+                                    .background((if (adas.isAccWithinTolerance) StatusGreen else StatusAmber).copy(alpha = 0.16f))
+                                    .padding(horizontal = 10.dp, vertical = 5.dp)
                             ) {
                                 Text(
                                     text = if (adas.isAccWithinTolerance) strings.radarOkLabel else strings.radarAlignRequiredLabel,
                                     color = if (adas.isAccWithinTolerance) StatusGreen else StatusAmber,
-                                    fontSize = 10.sp,
+                                    fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
                                     softWrap = false,
                                     maxLines = 1
@@ -1308,73 +1315,65 @@ fun ServiceScreen(
                             .fillMaxWidth()
                             .clickable { showZfDetails = !showZfDetails },
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.Top
                     ) {
                         Row(
                             modifier = Modifier.weight(1f),
-                            verticalAlignment = Alignment.CenterVertically,
+                            verticalAlignment = Alignment.Top,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Icon(Icons.Default.Settings, contentDescription = null, tint = scoreColor, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Default.Settings, contentDescription = null, tint = scoreColor, modifier = Modifier.padding(top = 2.dp).size(18.dp))
                             Text(
                                 text = strings.zfAdaptTitle,
                                 fontWeight = FontWeight.Bold,
                                 color = theme.textPrimary,
                                 fontSize = 13.sp,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
                         Spacer(Modifier.width(6.dp))
-                        Column(
-                            horizontalAlignment = Alignment.End,
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(theme.surface)
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            Row(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(theme.surface)
-                                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                Text(
-                                    text = if (showZfDetails) hideLabel else showLabel,
-                                    color = theme.primaryBright,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                Icon(
-                                    imageVector = if (showZfDetails) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                                    contentDescription = null,
-                                    tint = theme.primaryBright,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                            if (showZfDetails) {
-                                Box(
-                                    modifier = Modifier
-                                        .width(68.dp)
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(scoreColor.copy(alpha = 0.18f))
-                                        .padding(horizontal = 6.dp, vertical = 4.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = "$overallScore%",
-                                        color = scoreColor,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        softWrap = false,
-                                        maxLines = 1
-                                    )
-                                }
-                            }
+                            Text(
+                                text = if (showZfDetails) hideLabel else showLabel,
+                                color = theme.primaryBright,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Icon(
+                                imageVector = if (showZfDetails) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                contentDescription = null,
+                                tint = theme.primaryBright,
+                                modifier = Modifier.size(16.dp)
+                            )
                         }
                     }
 
                     com.punhanaghayev.bimmerpro.ui.components.BmwSmoothExpandable(visible = showZfDetails) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(scoreColor.copy(alpha = 0.18f))
+                                    .padding(horizontal = 10.dp, vertical = 5.dp)
+                            ) {
+                                Text(
+                                    text = "$overallScore%",
+                                    color = scoreColor,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    softWrap = false,
+                                    maxLines = 1
+                                )
+                            }
 
                     // Oil Temp & Degradation + Reset pushed cleanly below 96% badge
                     Row(
@@ -1590,7 +1589,8 @@ fun ServiceScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text(rec.date, fontWeight = FontWeight.Bold, color = theme.textPrimary, fontSize = 12.sp)
+                                val dtSettings = com.punhanaghayev.bimmerpro.core.i18n.LocalDateTimeSettings.current
+                                Text(dtSettings.formatDateString(rec.date), fontWeight = FontWeight.Bold, color = theme.textPrimary, fontSize = 12.sp)
                                 Text("%,d km".format(rec.mileageKm), color = theme.primaryBright, fontSize = 12.sp)
                             }
                             Text(rec.dealerCode, color = theme.textSecondary, fontSize = 11.sp)

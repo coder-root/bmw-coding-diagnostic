@@ -1,7 +1,10 @@
 package com.punhanaghayev.bimmerpro.ui.screens
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -48,6 +51,7 @@ fun DeveloperInfoScreen(
 ) {
     val strings = LocalAppStrings.current
     val theme = LocalThemeStyle.current
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     val title = when (strings.language) {
         AppLanguage.EN, AppLanguage.DE -> "Developer"
@@ -114,6 +118,18 @@ fun DeveloperInfoScreen(
                                 .padding(top = 4.dp)
                                 .clip(RoundedCornerShape(50))
                                 .background(theme.cardElevated)
+                                .clickable {
+                                    val subject = Uri.encode("BMW Expert PRO Support - v${BuildConfig.VERSION_NAME}")
+                                    val body = Uri.encode(
+                                        "App Version: v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})\n" +
+                                            "Device: ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} (Android ${android.os.Build.VERSION.RELEASE})\n\n" +
+                                            "Describe your issue:\n"
+                                    )
+                                    val emailIntent = Intent(Intent.ACTION_SENDTO).apply {
+                                        data = Uri.parse("mailto:cwghost@hotmail.com?subject=$subject&body=$body")
+                                    }
+                                    runCatching { context.startActivity(emailIntent) }
+                                }
                                 .padding(horizontal = 14.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)

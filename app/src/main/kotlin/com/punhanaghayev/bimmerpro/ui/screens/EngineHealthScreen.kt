@@ -230,7 +230,7 @@ fun EngineHealthScreen(
                         }
                         session.dpfHealth?.let { dpf ->
                             Text(
-                                text = "DPF Soot: %.1fg  •  Ash: %.1fg  •  ΔP: %.1f mbar".format(
+                                text = "DPF Soot: %.1fg  •  Ash: %.1fg\nΔP: %.1f mbar".format(
                                     dpf.sootMassGrams,
                                     dpf.ashMassGrams,
                                     dpf.backpressureMbar
