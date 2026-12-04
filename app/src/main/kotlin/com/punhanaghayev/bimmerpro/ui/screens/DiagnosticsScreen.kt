@@ -1520,11 +1520,11 @@ fun DiagnosticsScreen(
                 }
             }
             val withErrorLabel = when (strings.language) {
-                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Sadece Hatalılar ($errorEcusCount)"
-                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Yalnız Xətalılar ($errorEcusCount)"
-                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Mit Fehlern ($errorEcusCount)"
-                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "С ошибками ($errorEcusCount)"
-                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "With Errors ($errorEcusCount)"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Hatalı ECU ($errorEcusCount)"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Xətalı ECU ($errorEcusCount)"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Mit Fehlern ($errorEcusCount STG)"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "ЭБУ с ошибками ($errorEcusCount)"
+                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "With Errors ($errorEcusCount ECUs)"
             }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1663,10 +1663,19 @@ private fun ExpandableEcuCard(
                     )
                 }
                 val isOffline = total == 0 && (ecu.softwareVersion.contains("error", ignoreCase = true) || ecu.hardwareVersion.contains("error", ignoreCase = true))
+                val hasErrMem = ecuDtcs.any { it.memoryType == DtcMemoryType.ERROR_MEMORY }
+                val hasInfoMem = ecuDtcs.any { it.memoryType == DtcMemoryType.INFO_MEMORY }
+                val hasPermMem = ecuDtcs.any { it.memoryType == DtcMemoryType.PERMANENT_MEMORY }
                 if (isOffline) {
                     BmwStatusBadge(statusType = BadgeStatusType.ERROR, text = "link error —")
                 } else if (total > 0) {
-                    BmwStatusBadge(statusType = BadgeStatusType.WARNING, count = total)
+                    val badgeType = when {
+                        hasErrMem -> BadgeStatusType.ERROR
+                        hasInfoMem -> BadgeStatusType.WARNING
+                        hasPermMem -> BadgeStatusType.NEUTRAL
+                        else -> BadgeStatusType.ERROR
+                    }
+                    BmwStatusBadge(statusType = badgeType, count = total)
                 } else {
                     BmwStatusBadge(statusType = BadgeStatusType.OK, count = 0)
                 }

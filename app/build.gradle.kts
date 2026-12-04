@@ -20,8 +20,8 @@ android {
     applicationId = "com.bimmerexpertpro"
     minSdk = 26
     targetSdk = 36
-    versionCode = 117
-    versionName = "15.6.5"
+    versionCode = 118
+    versionName = "15.6.6"
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 

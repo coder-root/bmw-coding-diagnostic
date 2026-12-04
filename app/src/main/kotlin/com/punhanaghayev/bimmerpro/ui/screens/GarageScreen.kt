@@ -130,7 +130,7 @@ fun GarageScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 8.dp),
+                    .padding(top = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (!connectedAsSimulator) {
@@ -194,8 +194,6 @@ fun GarageScreen(
                             softWrap = false,
                             overflow = TextOverflow.Ellipsis
                         )
-
-                        BatterySafetyPill(voltage = profile.batteryVoltage)
 
                         // Vehicle Technical Information & I-Level (Expandable Show/Hide)
                         var showVehicleInfo by remember { mutableStateOf(false) }
@@ -523,11 +521,27 @@ fun GarageScreen(
                                     .background(theme.cardElevated)
                                     .padding(10.dp)
                             ) {
-                                Text(
-                                    text = strings.simVoltageTestLabel.format(profile.batteryVoltage),
-                                    color = theme.textSecondary,
-                                    fontSize = 11.sp
-                                )
+                                val rawSimVolt = strings.simVoltageTestLabel.format(profile.batteryVoltage)
+                                val simVoltParts = rawSimVolt.split(":", limit = 2)
+                                if (simVoltParts.size == 2) {
+                                    Text(
+                                        text = "${simVoltParts[0]}:",
+                                        color = theme.textSecondary,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        text = simVoltParts[1].trimStart(),
+                                        color = theme.primaryBright,
+                                        fontSize = 11.sp
+                                    )
+                                } else {
+                                    Text(
+                                        text = rawSimVolt,
+                                        color = theme.textSecondary,
+                                        fontSize = 11.sp
+                                    )
+                                }
                                 Slider(
                                     value = profile.batteryVoltage.toFloat(),
                                     onValueChange = { onAdjustSimVoltage(((it * 10).toInt()) / 10.0) },
@@ -824,7 +838,7 @@ private fun ModeSelectorCard(
     val theme = LocalThemeStyle.current
     Card(
         modifier = modifier
-            .height(54.dp)
+            .height(42.dp)
             .clickable(onClick = onClick),
         colors = CardDefaults.cardColors(
             containerColor = if (selected) theme.primary.copy(alpha = 0.22f) else theme.card
@@ -833,7 +847,7 @@ private fun ModeSelectorCard(
             width = if (selected) 1.5.dp else 1.dp,
             color = if (selected) theme.primaryBright else theme.outline
         ),
-        shape = RoundedCornerShape(14.dp)
+        shape = RoundedCornerShape(10.dp)
     ) {
         Row(
             modifier = Modifier
@@ -846,14 +860,14 @@ private fun ModeSelectorCard(
                 imageVector = icon,
                 contentDescription = null,
                 tint = if (selected) theme.primaryBright else theme.textSecondary,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(18.dp)
             )
             Column(modifier = Modifier.weight(1f, fill = false)) {
                 Text(
                     text = title,
                     color = theme.textPrimary,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp,
+                    fontSize = 12.sp,
                     maxLines = 1,
                     softWrap = false,
                     overflow = TextOverflow.Ellipsis
