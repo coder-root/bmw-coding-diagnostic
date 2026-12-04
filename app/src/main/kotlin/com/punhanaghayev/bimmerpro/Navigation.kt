@@ -1024,7 +1024,7 @@ fun MainNavigation(
                         val activeIconPack = com.punhanaghayev.bimmerpro.ui.theme.LocalAppIconPack.current
                         androidx.compose.material3.NavigationRail(
                             containerColor = theme.surface,
-                            modifier = Modifier.fillMaxHeight()
+                            modifier = Modifier.width(80.dp).fillMaxHeight()
                         ) {
                             Column(
                                 modifier = Modifier
@@ -1061,7 +1061,7 @@ fun MainNavigation(
                                 }
                                 if (isUltrawideLive) {
                                     androidx.compose.material3.HorizontalDivider(
-                                        modifier = Modifier.padding(vertical = 4.dp, horizontal = 8.dp),
+                                        modifier = Modifier.width(56.dp).padding(vertical = 4.dp),
                                         color = theme.outline
                                     )
                                     androidx.compose.material3.NavigationRailItem(
