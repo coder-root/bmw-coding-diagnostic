@@ -43,6 +43,7 @@ class TcpElmStnTransportAdapter(
 
     private var lastRoutedEcu: Int = -1
     private var lastWasStandardObd: Boolean = false
+    private val direct11BitAddresses = mutableSetOf<Int>()
 
     override suspend fun connect() = withContext(Dispatchers.IO) {
         _connectionState.value = ConnectionState.Connecting("${adapterType.displayName} ($host:$port)")
@@ -58,8 +59,8 @@ class TcpElmStnTransportAdapter(
             try {
                 val s = WifiNetworkBinder.createSocket(context).apply {
                     tcpNoDelay = true
-                    soTimeout = timeoutMs
-                    connect(InetSocketAddress(host, tryPort), timeoutMs)
+                    soTimeout = timeoutMs.coerceAtMost(3000)
+                    connect(InetSocketAddress(host, tryPort), 2500)
                 }
                 connectedSocket = s
                 connectedPort = tryPort
@@ -103,7 +104,7 @@ class TcpElmStnTransportAdapter(
             sendAtCommand("ATCAF1")
             sendAtCommand("ATAL")
             sendAtCommand("ATAT2")
-            sendAtCommand("ATST28") // 160ms fast D-CAN timeout for rapid multi-ECU scanning
+            sendAtCommand("ATST20") // 128ms fast D-CAN timeout for rapid live telemetry & scanning
             // Enable STN2255 ISO-TP long-frame segmentation receive when supported
             if (isStnChip) {
                 sendAtCommand("STCSEGR 1", waitMs = 400)
@@ -159,42 +160,61 @@ class TcpElmStnTransportAdapter(
             parseStnUdsResponse(rawResponse)
         } else {
             val ecuHex = "%02X".format(targetEcu)
-            if (lastWasStandardObd || lastRoutedEcu != targetEcu) {
-                sendAtCommand("ATSH6F1")
-                sendAtCommand("ATCEA$ecuHex")
-                sendAtCommand("ATCRA6$ecuHex")
-                sendAtCommand("ATFCSH6F1")
-                sendAtCommand("ATFCSD${ecuHex}300000")
-                sendAtCommand("ATFCSM1")
-                lastRoutedEcu = targetEcu
-                lastWasStandardObd = false
-            }
-            val rawResponse = if (isStnChip) {
-                // STN2255 / vLinker fast ISO-TP with explicit BMW extended address (x:<ecuHex>)
-                val stpxResp = sendAtCommand("STPX h:6F1, x:$ecuHex, d:$hexPayload, t:400")
-                if (stpxResp.contains("?", ignoreCase = true) || stpxResp.contains("NO DATA", ignoreCase = true)) {
-                    sendAtCommand(hexPayload)
-                } else {
-                    stpxResp
-                }
-            } else {
-                sendAtCommand(hexPayload)
-            }
-            val parsedExt = parseStnUdsResponse(rawResponse)
-            // Fallback to direct 11-bit CAN physical addressing (7E0->7E8 DME, 7E1->7E9 EGS) if ZGW 6F1 returned NO DATA
-            if ((rawResponse.contains("NO DATA", ignoreCase = true) || rawResponse.isBlank()) &&
-                (targetEcu == 0x12 || targetEcu == 0x18)
-            ) {
+            if (targetEcu in direct11BitAddresses && (targetEcu == 0x12 || targetEcu == 0x18)) {
                 val (txCan, rxCan) = if (targetEcu == 0x12) "7E0" to "7E8" else "7E1" to "7E9"
-                sendAtCommand("ATCEA")
-                sendAtCommand("ATSH$txCan")
-                sendAtCommand("ATCRA$rxCan")
-                sendAtCommand("ATFCSM0")
-                lastRoutedEcu = -1
-                lastWasStandardObd = false
+                if (lastWasStandardObd || lastRoutedEcu != (targetEcu or 0x1000)) {
+                    sendAtCommand("ATCEA")
+                    sendAtCommand("ATSH$txCan")
+                    sendAtCommand("ATCRA$rxCan")
+                    sendAtCommand("ATFCSM0")
+                    lastRoutedEcu = targetEcu or 0x1000
+                    lastWasStandardObd = false
+                }
                 parseStnUdsResponse(sendAtCommand(hexPayload))
             } else {
-                parsedExt
+                if (lastWasStandardObd || lastRoutedEcu != targetEcu) {
+                    sendAtCommand("ATSH6F1")
+                    sendAtCommand("ATCEA$ecuHex")
+                    sendAtCommand("ATCRA6$ecuHex")
+                    sendAtCommand("ATFCSH6F1")
+                    sendAtCommand("ATFCSD${ecuHex}300000")
+                    sendAtCommand("ATFCSM1")
+                    lastRoutedEcu = targetEcu
+                    lastWasStandardObd = false
+                }
+                val rawResponse = if (isStnChip) {
+                    // STN2255 / vLinker fast ISO-TP with explicit BMW extended address (x:<ecuHex>)
+                    val stpxResp = sendAtCommand("STPX h:6F1, x:$ecuHex, d:$hexPayload, t:180")
+                    if (stpxResp.contains("?", ignoreCase = true)) {
+                        isStnChip = false
+                        sendAtCommand(hexPayload)
+                    } else {
+                        stpxResp
+                    }
+                } else {
+                    sendAtCommand(hexPayload)
+                }
+                val parsedExt = parseStnUdsResponse(rawResponse)
+                // Fallback to direct 11-bit CAN physical addressing (7E0->7E8 DME, 7E1->7E9 EGS) if ZGW 6F1 returned NO DATA
+                if ((rawResponse.contains("NO DATA", ignoreCase = true) || rawResponse.isBlank()) &&
+                    (targetEcu == 0x12 || targetEcu == 0x18)
+                ) {
+                    val (txCan, rxCan) = if (targetEcu == 0x12) "7E0" to "7E8" else "7E1" to "7E9"
+                    sendAtCommand("ATCEA")
+                    sendAtCommand("ATSH$txCan")
+                    sendAtCommand("ATCRA$rxCan")
+                    sendAtCommand("ATFCSM0")
+                    lastRoutedEcu = targetEcu or 0x1000
+                    lastWasStandardObd = false
+                    val directRaw = sendAtCommand(hexPayload)
+                    val directParsed = parseStnUdsResponse(directRaw)
+                    if (directParsed.isNotEmpty() && !directRaw.contains("NO DATA", ignoreCase = true)) {
+                        direct11BitAddresses.add(targetEcu)
+                    }
+                    directParsed
+                } else {
+                    parsedExt
+                }
             }
         }
 

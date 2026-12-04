@@ -139,8 +139,9 @@ class ClassicBtObdTransportAdapter(
                 lastWasStandardObd = false
             }
             val raw = if (isStnChip) {
-                val stpx = sendAtCommand("STPX h:6F1, x:$ecuHex, d:$hexPayload, t:400")
-                if (stpx.contains("?", ignoreCase = true) || stpx.contains("NO DATA", ignoreCase = true)) {
+                val stpx = sendAtCommand("STPX h:6F1, x:$ecuHex, d:$hexPayload, t:180")
+                if (stpx.contains("?", ignoreCase = true)) {
+                    isStnChip = false
                     sendIsoTpPayload(hsfz.payload)
                 } else stpx
             } else {

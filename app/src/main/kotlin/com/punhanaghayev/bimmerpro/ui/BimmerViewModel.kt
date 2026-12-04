@@ -450,7 +450,7 @@ class BimmerViewModel(
         telemetryJob = viewModelScope.launch {
             while (isActive) {
                 repository.stepLiveTelemetry()
-                delay(150)
+                delay(100)
             }
         }
     }

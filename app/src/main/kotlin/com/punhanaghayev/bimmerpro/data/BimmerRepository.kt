@@ -381,13 +381,20 @@ class BimmerRepository(
                     "UDS 0x22 Read VIN (0xF190)"
                 )
             }.getOrNull()
-            val voltResp = runCatching {
-                udsClient.sendUds(
-                    EcuAddress.ZGW_BDC,
-                    UdsCodec.buildReadDataById(SimulatorTransportAdapter.DID_BATTERY_MV),
-                    "UDS 0x22 Read Battery Voltage"
-                )
-            }.getOrNull()
+            val preReadVoltage = (activeTransport as? TcpElmStnTransportAdapter)?.lastReadVoltage
+                ?: (activeTransport as? ClassicBtObdTransportAdapter)?.lastReadVoltage
+                ?: (activeTransport as? BleObdTransportAdapter)?.lastReadVoltage
+            val voltResp = if (preReadVoltage != null) {
+                null
+            } else {
+                runCatching {
+                    udsClient.sendUds(
+                        EcuAddress.ZGW_BDC,
+                        UdsCodec.buildReadDataById(SimulatorTransportAdapter.DID_BATTERY_MV),
+                        "UDS 0x22 Read Battery Voltage"
+                    )
+                }.getOrNull()
+            }
             val iLevelResp = runCatching {
                 udsClient.sendUds(
                     EcuAddress.ZGW_BDC,
@@ -508,7 +515,7 @@ class BimmerRepository(
                     Triple(EcuAddress.DME_DDE, 0xF4A6, "DME / DDE")
                 )
                 for ((addr, did, label) in odoProbes) {
-                    if (initMileageReadings.any { it.moduleName == label }) continue
+                    if (initMileageReadings.isNotEmpty()) break
                     val r = runCatching {
                         udsClient.sendUds(addr, UdsCodec.buildReadDataById(did), "UDS 0x22 Read Odometer ($label)")
                     }.getOrNull() as? UdsResponse.Positive
@@ -2256,12 +2263,16 @@ class BimmerRepository(
     }
 
     private val unsupportedLivePidMisses = mutableMapOf<String, Int>()
+    private val stickyLiveProtocol = mutableMapOf<String, String>()
 
     suspend fun stepLiveTelemetry() {
         val current = _session.value.liveChannels
         if (current.isEmpty()) return
         telemetryTick++
-        if (telemetryTick <= 1L) unsupportedLivePidMisses.clear()
+        if (telemetryTick <= 1L) {
+            unsupportedLivePidMisses.clear()
+            stickyLiveProtocol.clear()
+        }
 
         val sim = activeTransport as? SimulatorTransportAdapter
         if (sim == null) {
@@ -2290,55 +2301,92 @@ class BimmerRepository(
                 val isEnet = activeTransport !is TcpElmStnTransportAdapter &&
                     activeTransport !is BleObdTransportAdapter &&
                     activeTransport !is ClassicBtObdTransportAdapter
-                val coreIds = setOf(
-                    "rpm", "speed", "boost", "coolant", "load", "throttle", "iat", "batt",
-                    "oil_temp", "hpfp_actual", "rail", "ltft", "stft", "lambda_afr"
-                )
-                val candidateDefs = activeDefs
+                val coreIds = if (isEnet) {
+                    setOf(
+                        "rpm", "speed", "boost", "coolant", "load", "throttle", "iat", "batt",
+                        "oil_temp", "hpfp_actual", "rail", "ltft", "stft", "lambda_afr"
+                    )
+                } else {
+                    setOf(
+                        "rpm", "speed", "boost", "coolant", "oil_temp", "load", "throttle",
+                        "iat", "batt", "hpfp_actual", "rail"
+                    )
+                }
+                val retryCooldown = (telemetryTick % 25L) == 0L
+                val candidateDefs = activeDefs.filter { def ->
+                    retryCooldown || (unsupportedLivePidMisses[def.id] ?: 0) < 3
+                }.ifEmpty { activeDefs }
                 val coreDefs = candidateDefs.filter { it.id in coreIds }
-                val extraDefs = candidateDefs.filterNot { it.id in coreIds || (unsupportedLivePidMisses[it.id] ?: 0) >= 5 }
-                val extraBatchSize = 4
+                val extraDefs = candidateDefs.filterNot { it.id in coreIds }
+                val extraBatchSize = if (isEnet) 4 else 2
                 val extraBatch = if (extraDefs.isEmpty()) {
                     emptyList()
                 } else {
                     val extraCount = ((extraDefs.size + extraBatchSize - 1) / extraBatchSize).coerceAtLeast(1)
-                    val extraStart = (telemetryTick % extraCount) * extraBatchSize
+                    val extraStart = ((telemetryTick % extraCount).toInt()) * extraBatchSize
                     extraDefs.drop(extraStart).take(extraBatchSize)
                 }
-                val batch = (coreDefs + extraBatch).distinctBy { it.id }
+                // Group by protocol (OBD01 first, then UDS22 sorted by ECU address) to eliminate AT header thrashing
+                val batch = (coreDefs + extraBatch)
+                    .distinctBy { it.id }
+                    .sortedWith(
+                        compareBy(
+                            { def ->
+                                val sticky = stickyLiveProtocol[def.id]
+                                val prefersObd = !isEnet && PhysicalUdsParser.obdMode01FallbackPidsFor(def.id).isNotEmpty()
+                                when {
+                                    sticky == "OBD01" -> 0
+                                    sticky == "UDS22" -> 1
+                                    prefersObd -> 0
+                                    else -> 1
+                                }
+                            },
+                            { it.ecuAddress }
+                        )
+                    )
                 val polledValues = mutableMapOf<String, Double>()
                 isLivePollingActive = true
                 lastLivePollTimestampMs = System.currentTimeMillis()
                 try {
                     batch.forEach { def ->
                         val fallbackObdPids = PhysicalUdsParser.obdMode01FallbackPidsFor(def.id)
+                        val sticky = stickyLiveProtocol[def.id]
                         var parsed: Double? = null
-                        if (!isEnet && fallbackObdPids.isNotEmpty()) {
+                        val tryObdFirst = sticky == "OBD01" || (sticky == null && !isEnet && fallbackObdPids.isNotEmpty())
+                        if (tryObdFirst && fallbackObdPids.isNotEmpty()) {
                             for (pidByte in fallbackObdPids) {
                                 val obdResp = runCatching {
                                     udsClient.sendUds(EcuAddress.DME_DDE, byteArrayOf(0x01, pidByte.toByte()), "OBD 0x01 Live ${def.id}")
                                 }.getOrNull() as? UdsResponse.Positive
                                 if (obdResp != null && obdResp.serviceId == 0x01) {
                                     parsed = PhysicalUdsParser.parseObdMode01Response(def.id, obdResp.payload)
-                                    if (parsed != null) break
+                                    if (parsed != null) {
+                                        stickyLiveProtocol[def.id] = "OBD01"
+                                        break
+                                    }
                                 }
                             }
                         }
-                        if (parsed == null) {
+                        if (parsed == null && sticky != "OBD01") {
                             val resp = runCatching {
                                 udsClient.sendUds(def.ecuAddress, UdsCodec.buildReadDataById(def.did), "UDS 0x22 Live ${def.id}")
                             }.getOrNull() as? UdsResponse.Positive
                             parsed = resp?.payload?.let {
                                 PhysicalUdsParser.parsePhysicalPidValue(def.id, it, def.did)
                             }
-                            if (parsed == null && isEnet && fallbackObdPids.isNotEmpty()) {
+                            if (parsed != null) {
+                                stickyLiveProtocol[def.id] = "UDS22"
+                            } else if (!tryObdFirst && fallbackObdPids.isNotEmpty()) {
                                 for (pidByte in fallbackObdPids) {
                                     val obdResp = runCatching {
                                         udsClient.sendUds(EcuAddress.DME_DDE, byteArrayOf(0x01, pidByte.toByte()), "OBD 0x01 Live ${def.id}")
                                     }.getOrNull() as? UdsResponse.Positive
                                     if (obdResp != null && obdResp.serviceId == 0x01) {
                                         parsed = PhysicalUdsParser.parseObdMode01Response(def.id, obdResp.payload)
-                                        if (parsed != null) break
+                                        if (parsed != null) {
+                                            stickyLiveProtocol[def.id] = "OBD01"
+                                            break
+                                        }
                                     }
                                 }
                             }
@@ -2346,7 +2394,7 @@ class BimmerRepository(
                         if (parsed != null) {
                             polledValues[def.id] = parsed
                             unsupportedLivePidMisses[def.id] = 0
-                        } else if (def.id !in coreIds) {
+                        } else {
                             unsupportedLivePidMisses[def.id] = (unsupportedLivePidMisses[def.id] ?: 0) + 1
                         }
                     }

@@ -210,7 +210,6 @@ fun MainNavigation(
     viewModel: BimmerViewModel = viewModel()
 ) {
     val session by viewModel.session.collectAsStateWithLifecycle()
-    val protocolLogs by viewModel.protocolLogs.collectAsStateWithLifecycle()
     val isLiveRunning by viewModel.isLiveStreamRunning.collectAsStateWithLifecycle()
     val isLiveRefreshing by viewModel.isLiveRefreshing.collectAsStateWithLifecycle()
     val otaState by viewModel.otaState.collectAsStateWithLifecycle()
@@ -237,6 +236,9 @@ fun MainNavigation(
         }
     }
 
+    val availableLiveChannels = remember(session.engineDidProfile, session.discoveredDidOverrides) {
+        viewModel.availableLiveChannels()
+    }
     var activeTab by remember { mutableStateOf(BimmerTab.GARAGE) }
     var activeOverlay by remember { mutableStateOf<OverlayRoute?>(null) }
     var langMenuExpanded by remember { mutableStateOf(false) }
@@ -634,7 +636,7 @@ fun MainNavigation(
                                 isLiveStreamRunning = isLiveRunning,
                                 isRefreshing = isLiveRefreshing,
                                 onRefreshLive = viewModel::refreshLiveTelemetryOnce,
-                                availableLiveChannels = viewModel.availableLiveChannels(),
+                                availableLiveChannels = availableLiveChannels,
                                 onToggleLiveStream = viewModel::toggleLiveTelemetry,
                                 onTogglePerformanceRun = viewModel::togglePerformanceRun,
                                 onExportCsv = { viewModel.exportTelemetryCsv(context) },
@@ -701,16 +703,19 @@ fun MainNavigation(
                                 onReloadSavedVehicles = viewModel::reloadSavedVehicles,
                                 onBack = { globalSubRoute = null }
                             )
-                            com.punhanaghayev.bimmerpro.ui.screens.GlobalSubRoute.PACKET_INSPECTOR -> PacketInspectorScreen(
-                                protocolLogs = protocolLogs,
-                                isConnected = isConnected,
-                                onSendManualUds = { addr, hex, cb -> viewModel.sendManualUdsCommand(addr, hex, cb) },
-                                onExportSupportBundle = { viewModel.exportSupportBundle(context) },
-                                onExportTrace = { viewModel.exportSessionTrace(context) },
-                                onImportAndReplayTrace = { importTraceLauncher.launch(arrayOf("text/*", "*/*")) },
-                                onClearLogs = viewModel::clearProtocolLogs,
-                                onBack = { globalSubRoute = null }
-                            )
+                            com.punhanaghayev.bimmerpro.ui.screens.GlobalSubRoute.PACKET_INSPECTOR -> {
+                                val globalLogs by viewModel.protocolLogs.collectAsStateWithLifecycle()
+                                PacketInspectorScreen(
+                                    protocolLogs = globalLogs,
+                                    isConnected = isConnected,
+                                    onSendManualUds = { addr, hex, cb -> viewModel.sendManualUdsCommand(addr, hex, cb) },
+                                    onExportSupportBundle = { viewModel.exportSupportBundle(context) },
+                                    onExportTrace = { viewModel.exportSessionTrace(context) },
+                                    onImportAndReplayTrace = { importTraceLauncher.launch(arrayOf("text/*", "*/*")) },
+                                    onClearLogs = viewModel::clearProtocolLogs,
+                                    onBack = { globalSubRoute = null }
+                                )
+                            }
                             com.punhanaghayev.bimmerpro.ui.screens.GlobalSubRoute.SETTINGS -> DeveloperScreen(
                                 otaState = otaState,
                                 dataPackStatus = session.dataPackStatus,
@@ -1344,16 +1349,19 @@ fun MainNavigation(
                             onBack = { activeOverlay = null }
                         )
 
-                        OverlayRoute.PACKET_INSPECTOR -> PacketInspectorScreen(
-                            protocolLogs = protocolLogs,
-                            isConnected = isConnected,
-                            onSendManualUds = { addr, hex, cb -> viewModel.sendManualUdsCommand(addr, hex, cb) },
-                            onExportSupportBundle = { viewModel.exportSupportBundle(context) },
-                            onExportTrace = { viewModel.exportSessionTrace(context) },
-                            onImportAndReplayTrace = { importTraceLauncher.launch(arrayOf("text/*", "*/*")) },
-                            onClearLogs = viewModel::clearProtocolLogs,
-                            onBack = { activeOverlay = null }
-                        )
+                        OverlayRoute.PACKET_INSPECTOR -> {
+                            val liveProtocolLogs by viewModel.protocolLogs.collectAsStateWithLifecycle()
+                            PacketInspectorScreen(
+                                protocolLogs = liveProtocolLogs,
+                                isConnected = isConnected,
+                                onSendManualUds = { addr, hex, cb -> viewModel.sendManualUdsCommand(addr, hex, cb) },
+                                onExportSupportBundle = { viewModel.exportSupportBundle(context) },
+                                onExportTrace = { viewModel.exportSessionTrace(context) },
+                                onImportAndReplayTrace = { importTraceLauncher.launch(arrayOf("text/*", "*/*")) },
+                                onClearLogs = viewModel::clearProtocolLogs,
+                                onBack = { activeOverlay = null }
+                            )
+                        }
 
                         OverlayRoute.SUPPORTED_BMW -> com.punhanaghayev.bimmerpro.ui.screens.SupportedBmwScreen(
                             onBack = { activeOverlay = null }
@@ -1573,7 +1581,7 @@ fun MainNavigation(
                                 isLiveStreamRunning = isLiveRunning,
                                 isRefreshing = isLiveRefreshing,
                                 onRefreshLive = viewModel::refreshLiveTelemetryOnce,
-                                availableLiveChannels = viewModel.availableLiveChannels(),
+                                availableLiveChannels = availableLiveChannels,
                                 onToggleLiveStream = viewModel::toggleLiveTelemetry,
                                 onTogglePerformanceRun = viewModel::togglePerformanceRun,
                                 onExportCsv = { viewModel.exportTelemetryCsv(context) },
@@ -1791,7 +1799,7 @@ fun MainNavigation(
                                     }
                                 )
                             }
-                            if (isConnected || protocolLogs.isNotEmpty()) {
+                            if (isConnected || viewModel.protocolLogs.value.isNotEmpty()) {
                                 DropdownMenuItem(
                                     leadingIcon = { Icon(Icons.Default.Code, contentDescription = null, tint = theme.primaryBright) },
                                     text = { Text("Live HSFZ") },
