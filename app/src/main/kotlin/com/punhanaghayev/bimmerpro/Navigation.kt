@@ -212,6 +212,7 @@ fun MainNavigation(
     val session by viewModel.session.collectAsStateWithLifecycle()
     val protocolLogs by viewModel.protocolLogs.collectAsStateWithLifecycle()
     val isLiveRunning by viewModel.isLiveStreamRunning.collectAsStateWithLifecycle()
+    val isLiveRefreshing by viewModel.isLiveRefreshing.collectAsStateWithLifecycle()
     val otaState by viewModel.otaState.collectAsStateWithLifecycle()
     val appLanguage by viewModel.appLanguage.collectAsStateWithLifecycle()
     val themeStyle by viewModel.themeStyle.collectAsStateWithLifecycle()
@@ -631,6 +632,8 @@ fun MainNavigation(
                             com.punhanaghayev.bimmerpro.ui.screens.GlobalSubRoute.LIVE -> LiveScreen(
                                 session = session,
                                 isLiveStreamRunning = isLiveRunning,
+                                isRefreshing = isLiveRefreshing,
+                                onRefreshLive = viewModel::refreshLiveTelemetryOnce,
                                 availableLiveChannels = viewModel.availableLiveChannels(),
                                 onToggleLiveStream = viewModel::toggleLiveTelemetry,
                                 onTogglePerformanceRun = viewModel::togglePerformanceRun,
@@ -1568,6 +1571,8 @@ fun MainNavigation(
                             BimmerTab.LIVE -> LiveScreen(
                                 session = session,
                                 isLiveStreamRunning = isLiveRunning,
+                                isRefreshing = isLiveRefreshing,
+                                onRefreshLive = viewModel::refreshLiveTelemetryOnce,
                                 availableLiveChannels = viewModel.availableLiveChannels(),
                                 onToggleLiveStream = viewModel::toggleLiveTelemetry,
                                 onTogglePerformanceRun = viewModel::togglePerformanceRun,

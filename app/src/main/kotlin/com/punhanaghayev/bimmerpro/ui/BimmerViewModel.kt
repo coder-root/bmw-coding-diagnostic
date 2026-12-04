@@ -81,6 +81,9 @@ class BimmerViewModel(
     private val _otaPromptDismissed = MutableStateFlow(false)
     val otaPromptDismissed: StateFlow<Boolean> = _otaPromptDismissed.asStateFlow()
 
+    private val _isLiveRefreshing = MutableStateFlow(false)
+    val isLiveRefreshing: StateFlow<Boolean> = _isLiveRefreshing.asStateFlow()
+
     private val _uiEvents = MutableSharedFlow<UiEvent>()
     val uiEvents: SharedFlow<UiEvent> = _uiEvents.asSharedFlow()
 
@@ -456,6 +459,18 @@ class BimmerViewModel(
         telemetryJob?.cancel()
         telemetryJob = null
         _isLiveStreamRunning.value = false
+    }
+
+    fun refreshLiveTelemetryOnce() {
+        if (_isLiveRefreshing.value) return
+        viewModelScope.launch {
+            _isLiveRefreshing.value = true
+            runCatching {
+                repository.stepLiveTelemetry()
+            }
+            delay(250)
+            _isLiveRefreshing.value = false
+        }
     }
 
     fun adjustSimulatedVoltage(voltage: Double) {

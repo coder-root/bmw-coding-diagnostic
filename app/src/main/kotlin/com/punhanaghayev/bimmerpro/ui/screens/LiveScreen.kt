@@ -91,11 +91,13 @@ import com.punhanaghayev.bimmerpro.ui.theme.StatusAmber
 import com.punhanaghayev.bimmerpro.ui.theme.StatusGreen
 import com.punhanaghayev.bimmerpro.ui.theme.StatusRed
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun LiveScreen(
     session: BimmerSessionState,
     isLiveStreamRunning: Boolean,
+    isRefreshing: Boolean = false,
+    onRefreshLive: () -> Unit = {},
     availableLiveChannels: List<LiveSensorChannel>,
     onToggleLiveStream: () -> Unit,
     onTogglePerformanceRun: () -> Unit,
@@ -520,8 +522,13 @@ fun LiveScreen(
         }
         }
 
+        androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = onRefreshLive,
+            modifier = Modifier.weight(1f).fillMaxWidth()
+        ) {
         LazyColumn(
-            modifier = Modifier.weight(1f).fillMaxWidth(),
+            modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -937,6 +944,7 @@ fun LiveScreen(
                     }
                 }
             }
+        }
         }
         }
     }
