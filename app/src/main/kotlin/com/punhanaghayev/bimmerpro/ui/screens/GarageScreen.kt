@@ -130,7 +130,7 @@ fun GarageScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 12.dp),
+                    .padding(start = 14.dp, end = 14.dp, top = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (!connectedAsSimulator) {
