@@ -318,18 +318,28 @@ fun SupportedBmwScreen(
                         }
 
                         if (model.limitationNote != null) {
-                            Text(
-                                text = "$limitPrefix ${GlobalTextLocalizer.localize(model.limitationNote, strings.language)}",
-                                color = StatusAmber,
-                                fontSize = 11.sp
-                            )
+                            val cleanLimitPfx = limitPrefix.removePrefix("⚠️").trimStart()
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("⚠️", fontSize = 11.sp)
+                                Text(
+                                    text = "$cleanLimitPfx ${GlobalTextLocalizer.localize(model.limitationNote, strings.language)}",
+                                    color = StatusAmber,
+                                    fontSize = 11.sp,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
                         }
                         if (model.howToSupportSolution != null) {
-                            Text(
-                                text = "$solutionPrefix ${GlobalTextLocalizer.localize(model.howToSupportSolution, strings.language)}",
-                                color = StatusGreen,
-                                fontSize = 11.sp
-                            )
+                            val cleanSolPfx = solutionPrefix.removePrefix("💡").trimStart()
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("💡", fontSize = 11.sp)
+                                Text(
+                                    text = "$cleanSolPfx ${GlobalTextLocalizer.localize(model.howToSupportSolution, strings.language)}",
+                                    color = StatusGreen,
+                                    fontSize = 11.sp,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
                         }
                     }
                 }

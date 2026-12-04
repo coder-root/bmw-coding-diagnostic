@@ -119,10 +119,10 @@ fun BlackBoxRecorderCard(
     }
 
     val title = when (strings.language) {
-        AppLanguage.EN, AppLanguage.DE -> "Black-Box Pre-Trigger Recorder (60s)"
-        AppLanguage.AZ -> "Qara Qutu Avtomatik Qeydiyyatçı (60 san)"
-        AppLanguage.RU -> "Черный ящик (Буфер 60 сек + автозахват)"
-        AppLanguage.TR -> "Arıza Anı Kara Kutusu (60 sn Ring-Buffer)"
+        AppLanguage.EN, AppLanguage.DE -> "Black-Box Pre-Trigger Recorder"
+        AppLanguage.AZ -> "Qara Qutu Avtomatik Qeydiyyatçı"
+        AppLanguage.RU -> "Черный ящик (автозахват)"
+        AppLanguage.TR -> "Arıza Anı Kara Kutusu"
     }
     val sub = when (strings.language) {
         AppLanguage.EN, AppLanguage.DE -> if (armed) "Armed • ${ringBuffer.size}s buffered • ${lockedSnapshots.size} locked" else "Disarmed"

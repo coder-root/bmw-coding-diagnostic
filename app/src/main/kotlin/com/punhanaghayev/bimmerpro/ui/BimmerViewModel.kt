@@ -645,6 +645,17 @@ class BimmerViewModel(
                     _otaState.value = OtaCheckState.Error(err.message ?: "OTA server unreachable")
                 }
             }
+            val packUpdate = repository.checkDataPackUpdate()
+            if (packUpdate != null) {
+                val msg = when (_appLanguage.value) {
+                    AppLanguage.EN -> "Offline DTC Data Pack update available (v${packUpdate.remoteVersion}, ${packUpdate.remoteCount} codes)."
+                    AppLanguage.DE -> "Offline-DTC-Datenpaket-Update verfügbar (v${packUpdate.remoteVersion}, ${packUpdate.remoteCount} Codes)."
+                    AppLanguage.AZ -> "Oflayn DTC Məlumat Paketi yeniləməsi mövcuddur (v${packUpdate.remoteVersion}, ${packUpdate.remoteCount} kod)."
+                    AppLanguage.RU -> "Доступно обновление офлайн-базы DTC (v${packUpdate.remoteVersion}, ${packUpdate.remoteCount} кодов)."
+                    AppLanguage.TR -> "Çevrimdışı DTC Veri Paketi güncellemesi mevcut (v${packUpdate.remoteVersion}, ${packUpdate.remoteCount} kod)."
+                }
+                _uiEvents.emit(UiEvent.Snackbar(msg))
+            }
         }
     }
 

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,7 +26,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -105,34 +108,50 @@ fun SavedVehiclesScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = theme.primaryBright)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = theme.primaryBright)
+                    }
+                    Text(
+                        text = strings.savedVehiclesTitle,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = theme.textPrimary,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
-                Text(
-                    text = strings.savedVehiclesTitle,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = theme.textPrimary,
-                    modifier = Modifier.weight(1f)
-                )
                 if (savedVehicles.isNotEmpty()) {
-                    TextButton(onClick = { showDeleteAllConfirm = true }) {
+                    OutlinedButton(
+                        onClick = { showDeleteAllConfirm = true },
+                        modifier = Modifier.fillMaxWidth().height(42.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, com.punhanaghayev.bimmerpro.ui.theme.StatusRed.copy(alpha = 0.75f)),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = com.punhanaghayev.bimmerpro.ui.theme.StatusRed
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.DeleteOutline,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
                         Text(
                             text = when (strings.language) {
                                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Tüm Geçmişi Sil"
                                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Bütün Tarixçəni Sil"
                                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Verlauf löschen"
-                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Удалить историю"
+                                com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Удалить всю историю"
                                 com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Delete All History"
                             },
-                            color = com.punhanaghayev.bimmerpro.ui.theme.StatusRed,
                             fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
                         )
                     }
                 }

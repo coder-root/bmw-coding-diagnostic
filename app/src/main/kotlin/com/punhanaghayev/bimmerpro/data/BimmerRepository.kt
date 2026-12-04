@@ -3138,6 +3138,13 @@ class BimmerRepository(
         }
     }
 
+    suspend fun checkDataPackUpdate(): DataPackStatus.UpdateAvailable? {
+        val ctx = appContext ?: return null
+        val update = DataPackDownloader.checkRemoteDtcPackUpdate(ctx.filesDir) ?: return null
+        _session.update { it.copy(dataPackStatus = update) }
+        return update
+    }
+
     suspend fun runAdapterHealthCheck(): com.punhanaghayev.bimmerpro.core.protocol.AdapterHealthReport {
         val state = _session.value
         val voltage = state.vehicleProfile?.batteryVoltage ?: 12.6

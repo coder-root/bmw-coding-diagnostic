@@ -312,7 +312,21 @@ fun TransmissionScreen(
                             fontWeight = FontWeight.Bold
                         )
                         txFamily.adaptationGuideSteps(strings.language).forEach { step ->
-                            Text(step, color = theme.textSecondary, fontSize = 10.sp, lineHeight = 14.sp)
+                            val parts = step.split(" ", limit = 2)
+                            if (parts.size == 2 && parts[0].endsWith(".")) {
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(parts[0], color = theme.textSecondary, fontSize = 10.sp, lineHeight = 14.sp)
+                                    Text(
+                                        text = parts[1],
+                                        color = theme.textSecondary,
+                                        fontSize = 10.sp,
+                                        lineHeight = 14.sp,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            } else {
+                                Text(step, color = theme.textSecondary, fontSize = 10.sp, lineHeight = 14.sp)
+                            }
                         }
                     }
                 }

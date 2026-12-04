@@ -72,6 +72,12 @@ sealed interface DataPackStatus {
         val updatedAt: String
     ) : DataPackStatus
 
+    data class UpdateAvailable(
+        val currentVersion: String?,
+        val remoteVersion: String,
+        val remoteCount: Int
+    ) : DataPackStatus
+
     data class Error(val message: String) : DataPackStatus
 }
 
@@ -142,6 +148,38 @@ object DataPackDownloader {
             File(dir, "bmw_dtc_pack.json").writeText(raw)
             File(dir, "bmw_dtc_pack.sha256").writeText(hash)
             parsed
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    suspend fun checkRemoteDtcPackUpdate(filesDir: File): DataPackStatus.UpdateAvailable? = withContext(Dispatchers.IO) {
+        val localMeta = loadCachedMeta(filesDir)
+        val conn = (URL(DTC_PACK_URL).openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 5000
+            readTimeout = 8000
+            setRequestProperty("User-Agent", "BMWExpertPRO-DataPack")
+        }
+        try {
+            if (conn.responseCode !in 200..299) return@withContext null
+            val raw = conn.inputStream.bufferedReader().use { it.readText() }
+            val parsed = json.decodeFromString<ExternalDtcPackDto>(raw)
+            if (parsed.entries.isEmpty()) return@withContext null
+            val hasNewer = localMeta == null ||
+                SemVerComparator.isNewer(parsed.packVersion, localMeta.packVersion) ||
+                (parsed.packVersion != localMeta.packVersion && parsed.entries.size > localMeta.entryCount)
+            if (hasNewer) {
+                DataPackStatus.UpdateAvailable(
+                    currentVersion = localMeta?.packVersion,
+                    remoteVersion = parsed.packVersion,
+                    remoteCount = parsed.entries.size
+                )
+            } else {
+                null
+            }
+        } catch (_: Throwable) {
+            null
         } finally {
             conn.disconnect()
         }

@@ -914,29 +914,68 @@ fun CodingScreen(
                                             fontWeight = FontWeight.ExtraBold
                                         )
                                     }
-                                    if (showChecklist) {
-                                        Text(
-                                            text = "• Voltage ≥ 12.5V: %.2f V (%s)".format(battV, if (voltOk) "OK" else "LOW — Charger Recommended"),
-                                            color = if (voltOk) StatusGreen else StatusAmber,
-                                            fontSize = 11.sp
-                                        )
-                                        Text(
-                                            text = "• Engine Off / KL15 Ignition On: ${if (engineOffOk) "OK (0 rpm)" else "STOP ENGINE"}",
-                                            color = if (engineOffOk) StatusGreen else StatusAmber,
-                                            fontSize = 11.sp
-                                        )
-                                        Text(
-                                            text = "• Auto-NCD Backup Lock: ${if (backupOk) "LOCKED (${session.backups.size} snapshots)" else "AUTO-ON BEFORE WRITE"}",
-                                            color = StatusGreen,
-                                            fontSize = 11.sp
-                                        )
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth().clickable { showRetrofitGuide = !showRetrofitGuide },
-                                            horizontalArrangement = Arrangement.SpaceBetween
-                                        ) {
-                                            Text("Retrofit Guide (CarPlay / 2TB / 6WB / Iconic Glow)", color = theme.primaryBright, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                            Text(if (showRetrofitGuide) "▲" else "▼", color = theme.primaryBright, fontSize = 11.sp)
-                                        }
+                                     if (showChecklist) {
+                                         val voltLabel = when (strings.language) {
+                                             AppLanguage.EN -> "Voltage ≥ 12.5V"
+                                             AppLanguage.DE -> "Spannung ≥ 12.5V"
+                                             AppLanguage.AZ -> "Gərginlik ≥ 12.5V"
+                                             AppLanguage.RU -> "Напряжение ≥ 12.5В"
+                                             AppLanguage.TR -> "Voltaj ≥ 12.5V"
+                                         }
+                                         val voltLowText = when (strings.language) {
+                                             AppLanguage.EN -> "LOW — Charger Recommended"
+                                             AppLanguage.DE -> "NIEDRIG — Ladegerät empfohlen"
+                                             AppLanguage.AZ -> "AŞAĞI — Şarj cihazı tövsiyə olunur"
+                                             AppLanguage.RU -> "НИЗКОЕ — Рекомендуется зарядка"
+                                             AppLanguage.TR -> "DÜŞÜK — Şarj Cihazı Önerilir"
+                                         }
+                                         Text(
+                                             text = "• $voltLabel: %.2f V (%s)".format(battV, if (voltOk) "OK" else voltLowText),
+                                             color = if (voltOk) StatusGreen else StatusAmber,
+                                             fontSize = 11.sp
+                                         )
+                                         val engLabel = when (strings.language) {
+                                             AppLanguage.EN -> "• Engine Off / KL15 Ignition On: ${if (engineOffOk) "OK (0 rpm)" else "STOP ENGINE"}"
+                                             AppLanguage.DE -> "• Motor Aus / Zündung KL15 Ein: ${if (engineOffOk) "OK (0 U/min)" else "MOTOR STOPPEN"}"
+                                             AppLanguage.AZ -> "• Mühərrik Söndülü / KL15 Açıq: ${if (engineOffOk) "OK (0 rpm)" else "MÜHƏRRİKİ DAYANDIR"}"
+                                             AppLanguage.RU -> "• Двигатель выкл / Зажигание KL15: ${if (engineOffOk) "OK (0 об/мин)" else "ЗАГЛУШИТЕ ДВС"}"
+                                             AppLanguage.TR -> "• Motor Kapalı / KL15 Kontak Açık: ${if (engineOffOk) "OK (0 rpm)" else "MOTORU DURDUR"}"
+                                         }
+                                         Text(
+                                             text = engLabel,
+                                             color = if (engineOffOk) StatusGreen else StatusAmber,
+                                             fontSize = 11.sp
+                                         )
+                                         val bkpLabel = when (strings.language) {
+                                             AppLanguage.EN -> "• Auto-NCD Backup Lock: ${if (backupOk) "LOCKED (${session.backups.size} snapshots)" else "AUTO-ON BEFORE WRITE"}"
+                                             AppLanguage.DE -> "• Auto-NCD Backup-Schutz: ${if (backupOk) "GESICHERT (${session.backups.size})" else "AUTO VOR SCHREIBEN"}"
+                                             AppLanguage.AZ -> "• Avto-NCD Ehtiyat Kilidi: ${if (backupOk) "QORUNUR (${session.backups.size})" else "YAZMADAN ÖNCƏ AVTO"}"
+                                             AppLanguage.RU -> "• Авто-резерв NCD: ${if (backupOk) "ЗАЩИЩЕНО (${session.backups.size})" else "АВТО ПЕРЕД ЗАПИСЬЮ"}"
+                                             AppLanguage.TR -> "• Oto-NCD Yedek Kilidi: ${if (backupOk) "KİLİTLİ (${session.backups.size} yedek)" else "YAZMADAN ÖNCE OTO"}"
+                                         }
+                                         Text(
+                                             text = bkpLabel,
+                                             color = StatusGreen,
+                                             fontSize = 11.sp
+                                         )
+                                         Row(
+                                             modifier = Modifier.fillMaxWidth().clickable { showRetrofitGuide = !showRetrofitGuide },
+                                             horizontalArrangement = Arrangement.SpaceBetween
+                                         ) {
+                                             Text(
+                                                 text = when (strings.language) {
+                                                     AppLanguage.EN -> "Retrofit Guide (CarPlay / 2TB / 6WB / Iconic Glow)"
+                                                     AppLanguage.DE -> "Nachrüstungs-Guide (CarPlay / 2TB / 6WB / Iconic Glow)"
+                                                     AppLanguage.AZ -> "Retrofit Bələdçisi (CarPlay / 2TB / 6WB / Iconic Glow)"
+                                                     AppLanguage.RU -> "Гид по дооснащению (CarPlay / 2TB / 6WB / Iconic Glow)"
+                                                     AppLanguage.TR -> "Retrofit Rehberi (CarPlay / 2TB / 6WB / Iconic Glow)"
+                                                 },
+                                                 color = theme.primaryBright,
+                                                 fontSize = 11.sp,
+                                                 fontWeight = FontWeight.Bold
+                                             )
+                                             Text(if (showRetrofitGuide) "▲" else "▼", color = theme.primaryBright, fontSize = 11.sp)
+                                         }
                                         if (showRetrofitGuide) {
                                             val retrofits = listOf(
                                                 Triple("CarPlay Fullscreen", "HU_NBT2 (ID5/6) or HU_MGU", "VO 6CP + FSC 0x0143 / 0x0176 • KAFAS not required"),
@@ -995,13 +1034,27 @@ fun CodingScreen(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
+                                    val vimLabel = when (strings.language) {
+                                        AppLanguage.EN -> "VIM Wizard"
+                                        AppLanguage.DE -> "VIM-Assistent"
+                                        AppLanguage.AZ -> "VIM Sihirbazı"
+                                        AppLanguage.RU -> "Мастер VIM"
+                                        AppLanguage.TR -> "VIM Sihirbazı"
+                                    }
+                                    val favPrefix = when (strings.language) {
+                                        AppLanguage.EN -> "Fav"
+                                        AppLanguage.DE -> "Fav."
+                                        AppLanguage.AZ -> "Seçilmiş"
+                                        AppLanguage.RU -> "Избранное"
+                                        AppLanguage.TR -> "Favori"
+                                    }
                                     BmwOutlinedButton(
-                                        text = "VIM Wizard",
+                                        text = vimLabel,
                                         modifier = Modifier.weight(1f),
                                         onClick = { showVimWizard = true }
                                     )
                                     BmwOutlinedButton(
-                                        text = if (showFavoritesOnly) "★ Fav (${favoriteIds.size})" else "☆ Fav (${favoriteIds.size})",
+                                        text = if (showFavoritesOnly) "★ $favPrefix (${favoriteIds.size})" else "☆ $favPrefix (${favoriteIds.size})",
                                         modifier = Modifier.weight(1f),
                                         onClick = { showFavoritesOnly = !showFavoritesOnly }
                                     )
@@ -1013,7 +1066,13 @@ fun CodingScreen(
                             if (favPresets.isEmpty()) {
                                 item {
                                     Text(
-                                        text = "No favorite presets yet. Tap ★ on any coding option.",
+                                        text = when (strings.language) {
+                                            AppLanguage.EN -> "No favorite presets yet. Tap ★ on any coding option."
+                                            AppLanguage.DE -> "Noch keine Favoriten. Tippen Sie auf ★ bei einer Option."
+                                            AppLanguage.AZ -> "Hələ seçilmiş yoxdur. İstənilən kodlamada ★ işarəsinə toxunun."
+                                            AppLanguage.RU -> "Избранных нет. Нажмите ★ на любой кодировке."
+                                            AppLanguage.TR -> "Henüz favori yok. Herhangi bir kodlamada ★ simgesine dokunun."
+                                        },
                                         color = theme.textSecondary,
                                         fontSize = 12.sp
                                     )
@@ -1249,8 +1308,15 @@ fun CodingScreen(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
+                                        val copiedPrefix = when (strings.language) {
+                                            AppLanguage.EN -> "JSON copied to clipboard!"
+                                            AppLanguage.DE -> "JSON in Zwischenablage kopiert!"
+                                            AppLanguage.AZ -> "JSON mübadilə buferinə kopyalandı!"
+                                            AppLanguage.RU -> "JSON скопирован в буфер!"
+                                            AppLanguage.TR -> "JSON panoya kopyalandı!"
+                                        }
                                         Text(
-                                            text = "JSON copied to clipboard!\n${jsonPayload.take(90)}",
+                                            text = "$copiedPrefix\n${jsonPayload.take(90)}",
                                             color = StatusGreen,
                                             fontSize = 10.sp,
                                             fontFamily = FontFamily.Monospace,
@@ -1288,13 +1354,15 @@ fun CodingScreen(
                             }
                         }
                         val filteredPresets = session.presets.filter { preset ->
+                            val locTitle = com.punhanaghayev.bimmerpro.core.i18n.CodingPresetLocalizer.title(preset, strings.language)
+                            val locDesc = com.punhanaghayev.bimmerpro.core.i18n.CodingPresetLocalizer.description(preset, strings.language)
                             (selectedEasyModule == null || preset.targetEcu == selectedEasyModule) &&
                                 (selectedCategory == null || preset.category == selectedCategory) &&
                                 (easySearchQuery.isBlank() ||
                                     preset.title.contains(easySearchQuery, ignoreCase = true) ||
-                                    GlobalTextLocalizer.localize(preset.title, strings.language).contains(easySearchQuery, ignoreCase = true) ||
+                                    locTitle.contains(easySearchQuery, ignoreCase = true) ||
                                     preset.description.contains(easySearchQuery, ignoreCase = true) ||
-                                    GlobalTextLocalizer.localize(preset.description, strings.language).contains(easySearchQuery, ignoreCase = true) ||
+                                    locDesc.contains(easySearchQuery, ignoreCase = true) ||
                                     preset.targetEcu.contains(easySearchQuery, ignoreCase = true))
                         }
                         items(filteredPresets, key = { it.id }) { preset ->
@@ -1534,10 +1602,24 @@ fun CodingScreen(
                                     Text("${chk.voCode} • ${chk.headline}", color = chkColor, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                     Text(chk.detail, color = theme.textPrimary, fontSize = 11.sp)
                                     if (chk.affectedEcus.isNotEmpty()) {
-                                        Text("ECUs: ${chk.affectedEcus.joinToString(", ")}", color = theme.primaryBright, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                                        val ecuLbl = when (strings.language) {
+                                            AppLanguage.EN -> "ECUs"
+                                            AppLanguage.DE -> "Steuergeräte"
+                                            AppLanguage.AZ -> "ECU-lar"
+                                            AppLanguage.RU -> "ЭБУ"
+                                            AppLanguage.TR -> "ECU'lar"
+                                        }
+                                        Text("$ecuLbl: ${chk.affectedEcus.joinToString(", ")}", color = theme.primaryBright, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
                                     }
                                     if (chk.hardwareRequirements.isNotEmpty()) {
-                                        Text("HW/Cable: ${chk.hardwareRequirements.joinToString(" • ")}", color = theme.textSecondary, fontSize = 10.sp)
+                                        val hwLbl = when (strings.language) {
+                                            AppLanguage.EN -> "HW/Cable"
+                                            AppLanguage.DE -> "Hardware/Kabel"
+                                            AppLanguage.AZ -> "Avadanlıq/Kabel"
+                                            AppLanguage.RU -> "Оборудование/Кабель"
+                                            AppLanguage.TR -> "Donanım/Kablo"
+                                        }
+                                        Text("$hwLbl: ${chk.hardwareRequirements.joinToString(" • ")}", color = theme.textSecondary, fontSize = 10.sp)
                                     }
                                 }
                             }
@@ -2397,7 +2479,7 @@ private fun PresetCodingCard(
                                 .padding(horizontal = 2.dp)
                         )
                     }
-                    Text("${preset.targetEcu} • ${GlobalTextLocalizer.localize(preset.category.label, strings.language)}", color = theme.primaryBright, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("${preset.targetEcu} • ${preset.category.localized(strings.language)}", color = theme.primaryBright, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
                 if (isStaged) {
                     Box(
@@ -2417,20 +2499,20 @@ private fun PresetCodingCard(
                 }
             }
             Text(
-                com.punhanaghayev.bimmerpro.core.i18n.GlobalTextLocalizer.localize(preset.title, strings.language),
+                com.punhanaghayev.bimmerpro.core.i18n.CodingPresetLocalizer.title(preset, strings.language),
                 color = theme.textPrimary,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 14.sp
             )
             Text(
-                com.punhanaghayev.bimmerpro.core.i18n.GlobalTextLocalizer.localize(preset.description, strings.language),
+                com.punhanaghayev.bimmerpro.core.i18n.CodingPresetLocalizer.description(preset, strings.language),
                 color = theme.textSecondary,
                 fontSize = 12.sp
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 preset.options.forEachIndexed { idx, label ->
                     val selected = effectiveIndex == idx
-                    val localizedOpt = com.punhanaghayev.bimmerpro.core.i18n.GlobalTextLocalizer.localize(label, strings.language)
+                    val localizedOpt = com.punhanaghayev.bimmerpro.core.i18n.CodingPresetLocalizer.option(preset, idx, label, strings.language)
                     FilterChip(
                         selected = selected,
                         onClick = { if (enabled) onSelectOption(idx) },

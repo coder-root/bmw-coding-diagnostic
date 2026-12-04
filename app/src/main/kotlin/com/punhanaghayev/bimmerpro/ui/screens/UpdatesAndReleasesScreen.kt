@@ -212,6 +212,16 @@ fun UpdatesAndReleasesScreen(
                             val dateClean = dataPackStatus.updatedAt.substringBefore(" ")
                             strings.dataPackUpToDate.format(dataPackStatus.packVersion, dateClean, dataPackStatus.totalCount) to StatusGreen
                         }
+                        is DataPackStatus.UpdateAvailable -> {
+                            val msg = when (strings.language) {
+                                AppLanguage.EN -> "Update available: v${dataPackStatus.remoteVersion} (${dataPackStatus.remoteCount} codes) — tap Download to update"
+                                AppLanguage.DE -> "Update verfügbar: v${dataPackStatus.remoteVersion} (${dataPackStatus.remoteCount} Codes) — zum Aktualisieren tippen"
+                                AppLanguage.AZ -> "Yeni yeniləmə var: v${dataPackStatus.remoteVersion} (${dataPackStatus.remoteCount} kod) — yeniləmək üçün toxunun"
+                                AppLanguage.RU -> "Доступно обновление: v${dataPackStatus.remoteVersion} (${dataPackStatus.remoteCount} кодов) — нажмите для загрузки"
+                                AppLanguage.TR -> "Yeni güncelleme var: v${dataPackStatus.remoteVersion} (${dataPackStatus.remoteCount} kod) — güncellemek için dokunun"
+                            }
+                            msg to com.punhanaghayev.bimmerpro.ui.theme.StatusAmber
+                        }
                         is DataPackStatus.Error -> dataPackStatus.message to StatusRed
                     }
                     Text(
