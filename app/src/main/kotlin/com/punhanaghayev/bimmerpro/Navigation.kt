@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -90,6 +91,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -195,7 +197,8 @@ private enum class OverlayRoute {
     ENGINE_HEALTH,
     SOUND_EXHAUST,
     UPDATES_RELEASES,
-    DEVELOPER_INFO
+    DEVELOPER_INFO,
+    SETTINGS
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -222,11 +225,11 @@ fun MainNavigation(
     val isConnected = session.vehicleProfile != null && session.connectionState is ConnectionState.Connected
     val visibleTabs = remember(isConnected, session.connectionPurpose) {
         if (!isConnected) {
-            listOf(BimmerTab.GARAGE, BimmerTab.DEVELOPER)
+            listOf(BimmerTab.GARAGE)
         } else if (session.connectionPurpose == ConnectionPurpose.CODING) {
-            listOf(BimmerTab.GARAGE, BimmerTab.CODING, BimmerTab.DEVELOPER)
+            listOf(BimmerTab.GARAGE, BimmerTab.CODING)
         } else {
-            listOf(BimmerTab.GARAGE, BimmerTab.DIAGNOSTICS, BimmerTab.LIVE, BimmerTab.SERVICE, BimmerTab.DEVELOPER)
+            listOf(BimmerTab.GARAGE, BimmerTab.DIAGNOSTICS, BimmerTab.LIVE, BimmerTab.SERVICE)
         }
     }
 
@@ -426,7 +429,7 @@ fun MainNavigation(
             androidx.activity.compose.BackHandler(enabled = activeOverlay != null) {
                 activeOverlay = null
             }
-            // 1. First-launch Language Picker (auto-detected, EN default)
+            // 1. First-launch Language & Theme Picker (auto-detected, EN default)
             if (!isLanguageConfirmed) {
                 var draftLang by remember { mutableStateOf(appLanguage) }
                 val draftStrings = remember(draftLang) { AppLocalization.stringsFor(draftLang) }
@@ -434,7 +437,10 @@ fun MainNavigation(
                     onDismissRequest = {},
                     title = { Text(draftStrings.welcomeLangTitle, fontWeight = FontWeight.Bold) },
                     text = {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(
+                            modifier = Modifier.verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
                             Text(draftStrings.welcomeLangSub, fontSize = 12.sp)
                             AppLanguage.entries.forEach { lang ->
                                 val selected = lang == draftLang
@@ -449,12 +455,62 @@ fun MainNavigation(
                                     shape = RoundedCornerShape(10.dp)
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 12.dp, vertical = 10.dp),
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text("${lang.flagCode} • ${lang.nativeName}", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                                         if (selected) Text("✓", color = theme.primaryBright, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = when (draftLang) {
+                                    AppLanguage.EN -> "Theme"
+                                    AppLanguage.DE -> "Design / Thema"
+                                    AppLanguage.AZ -> "Mövzu (Tema)"
+                                    AppLanguage.RU -> "Тема оформления"
+                                    AppLanguage.TR -> "Tema Seçimi"
+                                },
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp
+                            )
+                            com.punhanaghayev.bimmerpro.ui.theme.AppThemeStyle.entries.forEach { tStyle ->
+                                val tSelected = tStyle == themeStyle
+                                Card(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { viewModel.setThemeStyle(tStyle) },
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = if (tSelected) theme.primary.copy(alpha = 0.22f) else theme.card
+                                    ),
+                                    border = BorderStroke(1.dp, if (tSelected) theme.primaryBright else theme.outline),
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(14.dp)
+                                                    .clip(androidx.compose.foundation.shape.CircleShape)
+                                                    .background(tStyle.primaryBright)
+                                                    .border(1.dp, tStyle.outline, androidx.compose.foundation.shape.CircleShape)
+                                            )
+                                            Text(tStyle.displayName, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                                        }
+                                        if (tSelected) Text("✓", color = theme.primaryBright, fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }
@@ -747,7 +803,10 @@ fun MainNavigation(
                                                 color = if (isConnected) StatusGreen else StatusRed,
                                                 shape = androidx.compose.foundation.shape.CircleShape
                                             )
-                                            .clickable { showConnectionPopup = !showConnectionPopup },
+                                            .clickable {
+                                                topMenuExpanded = false
+                                                showConnectionPopup = !showConnectionPopup
+                                            },
                                         contentAlignment = Alignment.Center
                                     ) {
                                         BmwRoundelLogo(size = 26.dp)
@@ -886,18 +945,13 @@ fun MainNavigation(
                                     )
                                 }
 
-                                IconButton(onClick = { showLanguagePickerDialog = true }) {
+                                IconButton(onClick = {
+                                    topMenuExpanded = false
+                                    showLanguagePickerDialog = true
+                                }) {
                                     Icon(
                                         imageVector = Icons.Default.Language,
                                         contentDescription = strings.languageTitle,
-                                        tint = theme.primaryBright
-                                    )
-                                }
-
-                                IconButton(onClick = { topMenuExpanded = !topMenuExpanded }) {
-                                    Icon(
-                                        Icons.Default.Menu,
-                                        contentDescription = "Menu",
                                         tint = theme.primaryBright
                                     )
                                 }
@@ -909,15 +963,19 @@ fun MainNavigation(
                             enter = androidx.compose.animation.expandVertically() + androidx.compose.animation.fadeIn(),
                             exit = androidx.compose.animation.shrinkVertically() + androidx.compose.animation.fadeOut()
                         ) {
+                            val endpoint = (session.connectionState as? com.punhanaghayev.bimmerpro.core.protocol.ConnectionState.Connected)?.endpoint
+                                ?.takeIf { it.isNotBlank() && it != "-" }
                             val connLabel = when (val cs = session.connectionState) {
-                                is com.punhanaghayev.bimmerpro.core.protocol.ConnectionState.Connected ->
-                                    when (strings.language) {
-                                        AppLanguage.EN -> "Connected • ${session.selectedAdapter.displayName}"
-                                        AppLanguage.DE -> "Verbunden • ${session.selectedAdapter.displayName}"
-                                        AppLanguage.AZ -> "Qoşulub • ${session.selectedAdapter.displayName}"
-                                        AppLanguage.RU -> "Подключено • ${session.selectedAdapter.displayName}"
-                                        AppLanguage.TR -> "Bağlı • ${session.selectedAdapter.displayName}"
+                                is com.punhanaghayev.bimmerpro.core.protocol.ConnectionState.Connected -> {
+                                    val base = when (strings.language) {
+                                        AppLanguage.EN -> "Connected"
+                                        AppLanguage.DE -> "Verbunden"
+                                        AppLanguage.AZ -> "Qoşulub"
+                                        AppLanguage.RU -> "Подключено"
+                                        AppLanguage.TR -> "Bağlı"
                                     }
+                                    if (endpoint != null) "$base • $endpoint" else base
+                                }
                                 is com.punhanaghayev.bimmerpro.core.protocol.ConnectionState.Connecting ->
                                     when (strings.language) {
                                         AppLanguage.EN -> "Connecting..."
@@ -942,7 +1000,6 @@ fun MainNavigation(
                                     AppLanguage.TR -> "Bağlı değil"
                                 }
                             }
-                            val endpoint = (session.connectionState as? com.punhanaghayev.bimmerpro.core.protocol.ConnectionState.Connected)?.endpoint ?: "-"
                             val liveBatt = session.liveChannels.firstOrNull { it.id == "batt" && it.hasReading }?.currentValue
                                 ?: session.vehicleProfile?.batteryVoltage
                             Column(
@@ -966,18 +1023,18 @@ fun MainNavigation(
                                     )
                                     Text("✕", color = theme.textSecondary, fontSize = 12.sp)
                                 }
-                                Text(
-                                    text = "${session.selectedAdapter.displayName} • $endpoint",
-                                    color = theme.textSecondary,
-                                    fontSize = 11.sp
-                                )
                                 session.vehicleProfile?.let { vp ->
                                     val vStr = liveBatt?.let { " • %.2f V".format(it) } ?: ""
                                     Text(
-                                        text = "${vp.modelDisplayName} (${vp.chassis.code}) • VIN ${vp.vin.takeLast(7)}$vStr",
+                                        text = "${vp.modelDisplayName} (${vp.chassis.code})",
                                         color = theme.primaryBright,
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        text = "VIN ${vp.vin.takeLast(7)}$vStr",
+                                        color = theme.textSecondary,
+                                        fontSize = 11.sp
                                     )
                                 }
                             }
@@ -992,8 +1049,10 @@ fun MainNavigation(
                             visibleTabs.forEach { tab ->
                                 val tabLabel = tab.label(strings)
                                 NavigationBarItem(
-                                    selected = activeOverlay == null && activeTab == tab,
+                                    selected = activeOverlay == null && activeTab == tab && !topMenuExpanded,
                                     onClick = {
+                                        topMenuExpanded = false
+                                        showConnectionPopup = false
                                         activeOverlay = null
                                         activeTab = tab
                                     },
@@ -1025,6 +1084,41 @@ fun MainNavigation(
                                     )
                                 )
                             }
+                            val menuLabel = when (strings.language) {
+                                AppLanguage.EN -> "Menu"
+                                AppLanguage.DE -> "Menü"
+                                AppLanguage.AZ -> "Menyu"
+                                AppLanguage.RU -> "Меню"
+                                AppLanguage.TR -> "Menü"
+                            }
+                            NavigationBarItem(
+                                selected = topMenuExpanded,
+                                onClick = {
+                                    showConnectionPopup = false
+                                    topMenuExpanded = !topMenuExpanded
+                                },
+                                icon = {
+                                    Icon(Icons.Default.Menu, contentDescription = menuLabel)
+                                },
+                                label = {
+                                    Text(
+                                        text = menuLabel,
+                                        fontSize = 10.sp,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = theme.primaryBright,
+                                    selectedTextColor = theme.primaryBright,
+                                    indicatorColor = theme.card,
+                                    unselectedIconColor = theme.textSecondary,
+                                    unselectedTextColor = theme.textSecondary
+                                )
+                            )
                         }
                     }
                 }
@@ -1036,93 +1130,100 @@ fun MainNavigation(
                 ) {
                     if (deviceLayoutClass != com.punhanaghayev.bimmerpro.ui.theme.DeviceLayoutClass.PHONE) {
                         val activeIconPack = com.punhanaghayev.bimmerpro.ui.theme.LocalAppIconPack.current
-                        androidx.compose.material3.NavigationRail(
-                            containerColor = theme.surface,
-                            modifier = Modifier.width(80.dp).fillMaxHeight()
+                        Surface(
+                            color = theme.surface,
+                            modifier = Modifier
+                                .width(76.dp)
+                                .fillMaxHeight()
+                                .clipToBounds()
                         ) {
                             Column(
                                 modifier = Modifier
-                                    .fillMaxHeight()
-                                    .verticalScroll(androidx.compose.foundation.rememberScrollState()),
-                                horizontalAlignment = Alignment.CenterHorizontally
+                                    .fillMaxSize()
+                                    .verticalScroll(androidx.compose.foundation.rememberScrollState())
+                                    .padding(vertical = 6.dp, horizontal = 4.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 visibleTabs.forEach { tab ->
                                     val tabLabel = tab.label(strings)
-                                    androidx.compose.material3.NavigationRailItem(
-                                        selected = activeOverlay == null && activeTab == tab,
+                                    val customTint = tab.colorFor(activeIconPack)
+                                    CompactRailItem(
+                                        selected = activeOverlay == null && activeTab == tab && !topMenuExpanded,
+                                        icon = tab.iconFor(activeIconPack),
+                                        label = tabLabel,
+                                        iconTint = customTint,
+                                        theme = theme,
                                         onClick = {
+                                            topMenuExpanded = false
+                                            showConnectionPopup = false
                                             activeOverlay = null
                                             activeTab = tab
-                                        },
-                                        modifier = Modifier.idriveFocusable(),
-                                        icon = {
-                                            val customTint = tab.colorFor(activeIconPack)
-                                            if (customTint != null) {
-                                                Icon(tab.iconFor(activeIconPack), contentDescription = tabLabel, tint = customTint)
-                                            } else {
-                                                Icon(tab.iconFor(activeIconPack), contentDescription = tabLabel)
-                                            }
-                                        },
-                                        label = {
-                                            Text(
-                                                text = tabLabel,
-                                                fontSize = 10.sp,
-                                                maxLines = 1,
-                                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                                            )
                                         }
                                     )
                                 }
+                                val railMenuLabel = when (strings.language) {
+                                    AppLanguage.EN -> "Menu"
+                                    AppLanguage.DE -> "Menü"
+                                    AppLanguage.AZ -> "Menyu"
+                                    AppLanguage.RU -> "Меню"
+                                    AppLanguage.TR -> "Menü"
+                                }
+                                CompactRailItem(
+                                    selected = topMenuExpanded,
+                                    icon = Icons.Default.Menu,
+                                    label = railMenuLabel,
+                                    iconTint = null,
+                                    theme = theme,
+                                    onClick = {
+                                        showConnectionPopup = false
+                                        topMenuExpanded = !topMenuExpanded
+                                    }
+                                )
                                 if (isUltrawideLive) {
                                     androidx.compose.material3.HorizontalDivider(
-                                        modifier = Modifier.width(56.dp).padding(vertical = 4.dp),
+                                        modifier = Modifier.width(48.dp).padding(vertical = 2.dp),
                                         color = theme.outline
                                     )
-                                    androidx.compose.material3.NavigationRailItem(
+                                    CompactRailItem(
                                         selected = ultrawideLiveTab == 0,
-                                        onClick = { ultrawideLiveTab = 0 },
-                                        modifier = Modifier.idriveFocusable(),
-                                        icon = { Icon(Icons.Default.Speed, contentDescription = "Cockpit") },
-                                        label = { Text("Cockpit", fontSize = 9.sp, maxLines = 1) }
+                                        icon = Icons.Default.Speed,
+                                        label = "Cockpit",
+                                        iconTint = null,
+                                        theme = theme,
+                                        onClick = { ultrawideLiveTab = 0 }
                                     )
-                                    androidx.compose.material3.NavigationRailItem(
+                                    CompactRailItem(
                                         selected = ultrawideLiveTab == 1,
-                                        onClick = { ultrawideLiveTab = 1 },
-                                        modifier = Modifier.idriveFocusable(),
-                                        icon = { Icon(Icons.Default.Tune, contentDescription = "Scope") },
-                                        label = { Text("Scope", fontSize = 9.sp, maxLines = 1) }
+                                        icon = Icons.Default.Tune,
+                                        label = "Scope",
+                                        iconTint = null,
+                                        theme = theme,
+                                        onClick = { ultrawideLiveTab = 1 }
                                     )
-                                    androidx.compose.material3.NavigationRailItem(
+                                    CompactRailItem(
                                         selected = ultrawideLiveTab == 2,
-                                        onClick = { ultrawideLiveTab = 2 },
-                                        modifier = Modifier.idriveFocusable(),
-                                        icon = { Icon(Icons.Default.Build, contentDescription = "Engine") },
-                                        label = { Text("Engine", fontSize = 9.sp, maxLines = 1) }
+                                        icon = Icons.Default.Build,
+                                        label = "Engine",
+                                        iconTint = null,
+                                        theme = theme,
+                                        onClick = { ultrawideLiveTab = 2 }
                                     )
-                                    androidx.compose.material3.NavigationRailItem(
+                                    CompactRailItem(
                                         selected = isLiveRunning,
-                                        onClick = { viewModel.toggleLiveTelemetry() },
-                                        modifier = Modifier.idriveFocusable(),
-                                        icon = {
-                                            Icon(
-                                                imageVector = if (isLiveRunning) Icons.Default.CheckCircle else Icons.Default.Speed,
-                                                contentDescription = null,
-                                                tint = if (isLiveRunning) StatusGreen else com.punhanaghayev.bimmerpro.ui.theme.StatusAmber
-                                            )
-                                        },
-                                        label = { Text(if (isLiveRunning) strings.stopBtn else strings.startBtn, fontSize = 9.sp, maxLines = 1) }
+                                        icon = if (isLiveRunning) Icons.Default.CheckCircle else Icons.Default.Speed,
+                                        label = if (isLiveRunning) strings.stopBtn else strings.startBtn,
+                                        iconTint = if (isLiveRunning) StatusGreen else com.punhanaghayev.bimmerpro.ui.theme.StatusAmber,
+                                        theme = theme,
+                                        onClick = { viewModel.toggleLiveTelemetry() }
                                     )
-                                    androidx.compose.material3.NavigationRailItem(
+                                    CompactRailItem(
                                         selected = ultrawideFullscreen,
-                                        onClick = { ultrawideFullscreen = !ultrawideFullscreen },
-                                        modifier = Modifier.idriveFocusable(),
-                                        icon = {
-                                            Icon(
-                                                imageVector = Icons.Default.Memory,
-                                                contentDescription = null
-                                            )
-                                        },
-                                        label = { Text(if (ultrawideFullscreen) "Bar" else "Full", fontSize = 9.sp, maxLines = 1) }
+                                        icon = Icons.Default.Memory,
+                                        label = if (ultrawideFullscreen) "Bar" else "Full",
+                                        iconTint = null,
+                                        theme = theme,
+                                        onClick = { ultrawideFullscreen = !ultrawideFullscreen }
                                     )
                                 }
                             }
@@ -1244,6 +1345,53 @@ fun MainNavigation(
                         OverlayRoute.DEVELOPER_INFO -> DeveloperInfoScreen(
                             onExportSupportBundle = { viewModel.exportSupportBundle(context) },
                             onBack = { activeOverlay = null }
+                        )
+
+                        OverlayRoute.SETTINGS -> DeveloperScreen(
+                            otaState = otaState,
+                            dataPackStatus = session.dataPackStatus,
+                            currentLanguage = appLanguage,
+                            currentTheme = themeStyle,
+                            currentDesignMode = designMode,
+                            onSelectDesignMode = { newMode ->
+                                designMode = newMode
+                                com.punhanaghayev.bimmerpro.ui.theme.AppDesignStorage.save(context, newMode)
+                            },
+                            currentLayoutStyle = layoutStyle,
+                            onSelectLayoutStyle = {
+                                layoutStyle = it
+                                com.punhanaghayev.bimmerpro.ui.theme.UiLayoutStorage.save(context, it)
+                            },
+                            defaultPanelsExpanded = defaultPanelsExpanded,
+                            onSelectDefaultPanelsExpanded = {
+                                defaultPanelsExpanded = it
+                                com.punhanaghayev.bimmerpro.ui.theme.PanelDefaultStorage.save(context, it)
+                            },
+                            currentIconPack = iconPack,
+                            onSelectIconPack = {
+                                iconPack = it
+                                com.punhanaghayev.bimmerpro.ui.theme.AppIconPackStorage.save(context, it)
+                            },
+                            currentUserLevel = userLevel,
+                            onSelectUserLevel = {
+                                userLevel = it
+                                com.punhanaghayev.bimmerpro.ui.theme.AppUserLevelStorage.save(context, it)
+                            },
+                            isPhysicalSafeMode = session.isPhysicalSafeMode,
+                            isPhysicalWriteUnlocked = session.isPhysicalWriteUnlocked,
+                            isSimulatorActive = session.selectedAdapter.isSimulator || !isConnected,
+                            dtcDictionaryCount = session.dtcDictionaryCount,
+                            onSelectLanguage = viewModel::setAppLanguage,
+                            onSelectTheme = viewModel::setThemeStyle,
+                            onCheckOta = { viewModel.checkForOtaUpdates(silent = false) },
+                            onDownloadOta = { release -> viewModel.downloadAndInstallOta(context, release) },
+                            onTogglePhysicalWriteUnlock = viewModel::setPhysicalWriteUnlocked,
+                            onDownloadDataPack = viewModel::downloadDataPack,
+                            onExportSupportBundle = { viewModel.exportSupportBundle(context) },
+                            onOpenUpdatesAndReleases = { activeOverlay = OverlayRoute.UPDATES_RELEASES },
+                            onOpenDeveloperInfo = { activeOverlay = OverlayRoute.DEVELOPER_INFO },
+                            workshopProfile = workshopProfile,
+                            onSaveWorkshopProfile = viewModel::saveWorkshopProfile
                         )
 
                         null -> when (activeTab) {
@@ -1596,6 +1744,14 @@ fun MainNavigation(
                                 }
                             )
                             DropdownMenuItem(
+                                leadingIcon = { Icon(Icons.Default.Settings, contentDescription = null, tint = theme.primaryBright) },
+                                text = { Text(strings.tabDeveloper) },
+                                onClick = {
+                                    topMenuExpanded = false
+                                    activeOverlay = OverlayRoute.SETTINGS
+                                }
+                            )
+                            DropdownMenuItem(
                                 leadingIcon = { Icon(Icons.Default.SystemUpdate, contentDescription = null, tint = theme.primaryBright) },
                                 text = {
                                     Text(
@@ -1641,12 +1797,67 @@ fun MainNavigation(
 }
 
 @Composable
+private fun CompactRailItem(
+    selected: Boolean,
+    icon: ImageVector,
+    label: String,
+    iconTint: Color?,
+    theme: AppThemeStyle,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .idriveFocusable()
+            .padding(vertical = 4.dp, horizontal = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .width(44.dp)
+                .height(26.dp)
+                .clip(RoundedCornerShape(13.dp))
+                .background(if (selected) theme.primary.copy(alpha = 0.22f) else Color.Transparent),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = iconTint ?: if (selected) theme.primaryBright else theme.textSecondary,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+        Text(
+            text = label,
+            fontSize = 9.sp,
+            lineHeight = 11.sp,
+            maxLines = 1,
+            softWrap = false,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            color = if (selected) theme.primaryBright else theme.textSecondary,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+@Composable
 private fun OperationProgressDialog(
     operation: ActiveOperationState,
     strings: AppStrings,
     theme: AppThemeStyle,
     onDismiss: () -> Unit
 ) {
+    LaunchedEffect(operation.isCompleted, operation.isSuccess) {
+        if (operation.isCompleted) {
+            kotlinx.coroutines.delay(if (operation.isSuccess) 400L else 1800L)
+            onDismiss()
+        }
+    }
     AlertDialog(
         onDismissRequest = {
             if (operation.isCompleted) onDismiss()
@@ -1732,18 +1943,6 @@ private fun OperationProgressDialog(
                 }
             }
         },
-        confirmButton = {
-            if (operation.isCompleted) {
-                Button(
-                    onClick = onDismiss,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (operation.isSuccess) theme.primary else StatusRed
-                    ),
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Text(strings.operationDoneBtn)
-                }
-            }
-        }
+        confirmButton = {}
     )
 }

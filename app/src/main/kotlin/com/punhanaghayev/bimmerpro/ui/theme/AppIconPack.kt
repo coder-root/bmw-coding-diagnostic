@@ -34,7 +34,7 @@ enum class AppIconPack(val id: String) {
     }
 }
 
-val LocalAppIconPack = compositionLocalOf { AppIconPack.CLASSIC_OUTLINED }
+val LocalAppIconPack = compositionLocalOf { AppIconPack.COLORFUL_ICONS }
 
 object AppIconPackStorage {
     private const val PREFS_NAME = "bimmer_pro_settings"
@@ -42,8 +42,8 @@ object AppIconPackStorage {
 
     fun load(context: Context): AppIconPack {
         val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getString(KEY_ICON_PACK, AppIconPack.CLASSIC_OUTLINED.id)
-        return AppIconPack.entries.firstOrNull { it.id == raw } ?: AppIconPack.CLASSIC_OUTLINED
+            .getString(KEY_ICON_PACK, AppIconPack.COLORFUL_ICONS.id)
+        return AppIconPack.entries.firstOrNull { it.id == raw } ?: AppIconPack.COLORFUL_ICONS
     }
 
     fun save(context: Context, pack: AppIconPack) {

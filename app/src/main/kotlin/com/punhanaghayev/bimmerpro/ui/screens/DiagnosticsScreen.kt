@@ -700,33 +700,43 @@ fun DiagnosticsScreen(
                                 fontSize = 9.sp,
                                 maxLines = 1
                             )
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
+                            if (!session.hasCompletedScan) {
                                 Text(
-                                    text = "$errCnt Err",
-                                    color = if (errCnt > 0) StatusRed else StatusGreen,
+                                    text = "—",
+                                    color = theme.textSecondary,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 11.sp,
                                     maxLines = 1
                                 )
-                                Text("•", color = theme.textSecondary, fontSize = 10.sp)
-                                Text(
-                                    text = "$infoCnt Info",
-                                    color = StatusAmber,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 11.sp,
-                                    maxLines = 1
-                                )
-                                Text("•", color = theme.textSecondary, fontSize = 10.sp)
-                                Text(
-                                    text = "$permCnt Perm",
-                                    color = androidx.compose.ui.graphics.Color(0xFF94A3B8),
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 11.sp,
-                                    maxLines = 1
-                                )
+                            } else {
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "$errCnt Err",
+                                        color = if (errCnt > 0) StatusRed else StatusGreen,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 11.sp,
+                                        maxLines = 1
+                                    )
+                                    Text("•", color = theme.textSecondary, fontSize = 10.sp)
+                                    Text(
+                                        text = "$infoCnt Info",
+                                        color = StatusAmber,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 11.sp,
+                                        maxLines = 1
+                                    )
+                                    Text("•", color = theme.textSecondary, fontSize = 10.sp)
+                                    Text(
+                                        text = "$permCnt Perm",
+                                        color = androidx.compose.ui.graphics.Color(0xFF94A3B8),
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 11.sp,
+                                        maxLines = 1
+                                    )
+                                }
                             }
                         }
                         Column(
@@ -739,8 +749,14 @@ fun DiagnosticsScreen(
                         ) {
                             Text("ODO / Service", color = theme.textSecondary, fontSize = 9.sp, maxLines = 1)
                             Text(
-                                text = if (profile.odometerKm > 0) "%,d km".format(profile.odometerKm) else (cbsNextKm?.take(12) ?: "OK"),
-                                color = theme.primaryBright,
+                                text = if (!session.hasCompletedScan) {
+                                    "—"
+                                } else if (profile.odometerKm > 0) {
+                                    "%,d km".format(profile.odometerKm)
+                                } else {
+                                    cbsNextKm?.take(12) ?: "OK"
+                                },
+                                color = if (!session.hasCompletedScan) theme.textSecondary else theme.primaryBright,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 11.sp,
                                 maxLines = 1
@@ -1605,7 +1621,7 @@ private fun ExpandableEcuCard(
     val ecuScope = androidx.compose.runtime.rememberCoroutineScope()
     val theme = LocalThemeStyle.current
     val strings = LocalAppStrings.current
-    val total = ecu.activeDtcCount + ecu.shadowDtcCount
+    val total = ecuDtcs.size
 
     Card(
         modifier = Modifier

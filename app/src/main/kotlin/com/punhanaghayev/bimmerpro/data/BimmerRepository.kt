@@ -818,21 +818,24 @@ class BimmerRepository(
                 )
                 delay(70)
             }
+            val refreshedDtcs = if (selectedAddresses.isNullOrEmpty()) {
+                sim.currentDtcs()
+            } else {
+                sim.currentDtcs().filter { it.ecuAddress in selectedAddresses }
+            }
             val simEcus = ecus.map { ecu ->
                 val svkResp = runCatching {
                     udsClient.sendUds(ecu.address, UdsCodec.buildReadDataById(SimulatorTransportAdapter.DID_SVK), "UDS 0x22 Read SVK (${ecu.shortName})")
                 }.getOrNull() as? UdsResponse.Positive
                 val chassis = _session.value.vehicleProfile?.chassis ?: BmwChassis.F10
                 val svk = svkResp?.let { EcuVariantResolver.parseSvk(ecu.address, chassis, it.payload) }
+                val ecuDtcs = refreshedDtcs.filter { it.ecuAddress == ecu.address }
                 ecu.copy(
                     variantName = svk?.resolvedVariant ?: EcuVariantResolver.resolveVariant(ecu.address, chassis, ecu.softwareVersion),
-                    svkSummary = svk?.summaryText() ?: ecu.svkSummary
+                    svkSummary = svk?.summaryText() ?: ecu.svkSummary,
+                    activeDtcCount = ecuDtcs.count { it.severity != com.punhanaghayev.bimmerpro.core.bmw.DtcSeverity.SHADOW },
+                    shadowDtcCount = ecuDtcs.count { it.severity == com.punhanaghayev.bimmerpro.core.bmw.DtcSeverity.SHADOW }
                 )
-            }
-            val refreshedDtcs = if (selectedAddresses.isNullOrEmpty()) {
-                sim.currentDtcs()
-            } else {
-                sim.currentDtcs().filter { it.ecuAddress in selectedAddresses }
             }
             val health = OfflineFaultAnalyzer.analyze(
                 refreshedDtcs,
@@ -986,7 +989,7 @@ class BimmerRepository(
                         updatedEcus.add(
                             ecu.copy(
                                 softwareVersion = "KWP2000",
-                                activeDtcCount = kwpDtcs.count { it.status == com.punhanaghayev.bimmerpro.core.bmw.DtcStatus.ACTIVE },
+                                activeDtcCount = kwpDtcs.count { it.severity != com.punhanaghayev.bimmerpro.core.bmw.DtcSeverity.SHADOW },
                                 shadowDtcCount = kwpDtcs.count { it.severity == com.punhanaghayev.bimmerpro.core.bmw.DtcSeverity.SHADOW }
                             )
                         )

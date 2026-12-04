@@ -13,7 +13,7 @@ val LocalThemeStyle = compositionLocalOf { AppThemeStyle.BMW_M_TRICOLOR }
 @Composable
 fun BimmerProTheme(
     themeStyle: AppThemeStyle = AppThemeStyle.BMW_M_TRICOLOR,
-    layoutStyle: UiLayoutStyle = UiLayoutStyle.FRAMED,
+    layoutStyle: UiLayoutStyle = UiLayoutStyle.BORDERLESS,
     content: @Composable () -> Unit
 ) {
     val scheme = if (themeStyle.isDark) {

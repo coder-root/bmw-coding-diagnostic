@@ -49,11 +49,11 @@ enum class UiLayoutStyle(val code: String) {
 
     companion object {
         fun fromCode(code: String?): UiLayoutStyle =
-            entries.firstOrNull { it.code.equals(code, ignoreCase = true) } ?: FRAMED
+            entries.firstOrNull { it.code.equals(code, ignoreCase = true) } ?: BORDERLESS
     }
 }
 
-val LocalUiLayoutStyle = compositionLocalOf { UiLayoutStyle.FRAMED }
+val LocalUiLayoutStyle = compositionLocalOf { UiLayoutStyle.BORDERLESS }
 
 object UiLayoutStorage {
     private const val PREFS_NAME = "bmw_expert_pro_prefs"
@@ -61,7 +61,7 @@ object UiLayoutStorage {
 
     fun load(context: Context): UiLayoutStyle {
         val code = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getString(KEY_LAYOUT_STYLE, UiLayoutStyle.FRAMED.code)
+            .getString(KEY_LAYOUT_STYLE, UiLayoutStyle.BORDERLESS.code)
         return UiLayoutStyle.fromCode(code)
     }
 
