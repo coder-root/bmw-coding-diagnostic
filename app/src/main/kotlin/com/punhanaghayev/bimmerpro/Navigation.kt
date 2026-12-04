@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,6 +31,7 @@ import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.outlined.Build
@@ -57,6 +59,7 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Tune
@@ -1036,6 +1039,98 @@ fun MainNavigation(
                                         color = theme.textSecondary,
                                         fontSize = 11.sp
                                     )
+                                }
+                                if (isConnected) {
+                                    val report = session.adapterHealthReport
+                                    val healthTitle = when (strings.language) {
+                                        AppLanguage.EN, AppLanguage.DE -> "Adapter Health & Latency Test"
+                                        AppLanguage.AZ -> "Adapter Sağlamlığı və Gecikmə Testi"
+                                        AppLanguage.RU -> "Диагностика адаптера и задержка"
+                                        AppLanguage.TR -> "Adaptör Sağlık & Gecikme Testi"
+                                    }
+                                    val runTestBtn = when (strings.language) {
+                                        AppLanguage.EN, AppLanguage.DE -> "Run 5x Ping & Latency Test"
+                                        AppLanguage.AZ -> "5x Ping və Gecikmə Testini Başlat"
+                                        AppLanguage.RU -> "Запустить 5x Ping тест"
+                                        AppLanguage.TR -> "5x Ping & Gecikme Testi Başlat"
+                                    }
+                                    val gradeColor = when (report?.grade) {
+                                        com.punhanaghayev.bimmerpro.core.protocol.AdapterReadinessGrade.EXCELLENT -> StatusGreen
+                                        com.punhanaghayev.bimmerpro.core.protocol.AdapterReadinessGrade.GOOD -> theme.primaryBright
+                                        com.punhanaghayev.bimmerpro.core.protocol.AdapterReadinessGrade.UNSTABLE -> com.punhanaghayev.bimmerpro.ui.theme.StatusAmber
+                                        com.punhanaghayev.bimmerpro.core.protocol.AdapterReadinessGrade.CRITICAL -> StatusRed
+                                        null -> theme.outline
+                                    }
+                                    Spacer(Modifier.height(4.dp))
+                                    androidx.compose.material3.HorizontalDivider(color = theme.outline.copy(alpha = 0.5f))
+                                    Spacer(Modifier.height(4.dp))
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(theme.card)
+                                            .border(1.dp, gradeColor.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
+                                            .padding(10.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(healthTitle, fontWeight = FontWeight.Bold, color = theme.textPrimary, fontSize = 11.sp)
+                                            if (report != null) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .clip(RoundedCornerShape(5.dp))
+                                                        .background(gradeColor.copy(alpha = 0.18f))
+                                                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                                                ) {
+                                                    Text(report.grade.name, color = gradeColor, fontSize = 9.sp, fontWeight = FontWeight.Bold, softWrap = false)
+                                                }
+                                            }
+                                        }
+                                        if (report != null) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                listOf(
+                                                    "Avg RTT" to "${report.avgLatencyMs} ms",
+                                                    "Min/Max" to "${report.minLatencyMs}/${report.maxLatencyMs} ms",
+                                                    "Loss" to "${report.packetLossPercent}%"
+                                                ).forEach { (lbl, valStr) ->
+                                                    Column(
+                                                        modifier = Modifier
+                                                            .weight(1f)
+                                                            .clip(RoundedCornerShape(6.dp))
+                                                            .background(theme.surface)
+                                                            .padding(horizontal = 6.dp, vertical = 4.dp),
+                                                        horizontalAlignment = Alignment.CenterHorizontally
+                                                    ) {
+                                                        Text(lbl, color = theme.textSecondary, fontSize = 9.sp, maxLines = 1)
+                                                        Text(valStr, color = theme.primaryBright, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                                    }
+                                                }
+                                            }
+                                            Text(
+                                                text = "Auto-Tuner: ${report.targetLiveFpsHz} Hz • ATST${report.recommendedAtstHex}",
+                                                color = theme.primaryBright,
+                                                fontSize = 9.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
+                                            )
+                                        }
+                                        OutlinedButton(
+                                            onClick = { viewModel.runAdapterHealthCheck() },
+                                            modifier = Modifier.fillMaxWidth().height(34.dp),
+                                            shape = RoundedCornerShape(8.dp),
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                                            border = BorderStroke(1.dp, theme.primaryBright.copy(alpha = 0.65f))
+                                        ) {
+                                            Text(runTestBtn, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = theme.primaryBright, maxLines = 1)
+                                        }
+                                    }
                                 }
                             }
                         }
