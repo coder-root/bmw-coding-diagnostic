@@ -1002,8 +1002,12 @@ fun CodingScreen(
                                                 }
                                             }
                                             val (_, hw, req) = retrofits[selectedRetrofitIdx]
+                                            val reqParts = req.split(" • ", limit = 2)
                                             Text("HW: $hw", color = theme.textPrimary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-                                            Text("Req: $req", color = theme.textSecondary, fontSize = 10.sp)
+                                            Text("Req: ${reqParts[0]}", color = theme.textSecondary, fontSize = 10.sp)
+                                            if (reqParts.size == 2) {
+                                                Text(reqParts[1], color = theme.textSecondary, fontSize = 10.sp)
+                                            }
                                         }
                                     }
                                 }
@@ -1648,7 +1652,13 @@ fun CodingScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(strings.faVoTitle, fontWeight = FontWeight.Bold, color = theme.textPrimary, modifier = Modifier.weight(1f))
+                                    val faTitleParts = strings.faVoTitle.split("(", limit = 2)
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(faTitleParts[0].trimEnd(), fontWeight = FontWeight.Bold, color = theme.textPrimary)
+                                        if (faTitleParts.size == 2) {
+                                            Text("(${faTitleParts[1]}", fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = theme.textSecondary)
+                                        }
+                                    }
                                     Row(
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(8.dp))
@@ -1673,7 +1683,10 @@ fun CodingScreen(
                                             ) {
                                                 val localizedOptDesc = com.punhanaghayev.bimmerpro.core.bmw.BmwFaOptionDictionary.lookup(opt.code, strings.language)
                                                     ?: com.punhanaghayev.bimmerpro.core.i18n.GlobalTextLocalizer.localize(opt.description, strings.language)
-                                                Text("${opt.code} • $localizedOptDesc", color = theme.textPrimary, fontSize = 11.sp)
+                                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                    Text("${opt.code} •", color = theme.primaryBright, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                                    Text(localizedOptDesc, color = theme.textPrimary, fontSize = 11.sp)
+                                                }
                                             }
                                         }
                                     }
