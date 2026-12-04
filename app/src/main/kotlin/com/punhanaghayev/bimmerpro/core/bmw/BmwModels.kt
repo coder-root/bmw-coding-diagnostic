@@ -729,6 +729,20 @@ data class ServiceRoutine(
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Сброс сервисного интервала iDrive и запись в историю обслуживания."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> description
         }
+        ServiceRoutineType.EXHAUST_VALVE_OPEN -> when (strings.language) {
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Locks the right exhaust flap in the open position or restores the factory map."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Arretiert die rechte Abgasklappe im geöffneten Zustand oder stellt das Werkskennfeld wieder her."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Sağ eqzos qapağını açıq vəziyyətdə kilidləyir və ya zavod xəritəsinə qaytarır."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Фиксирует правую заслонку выхлопа в открытом положении или возвращает заводскую карту."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> description
+        }
+        ServiceRoutineType.STEERING_ANGLE_CALIBRATION -> when (strings.language) {
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Performs steering angle zero-point calibration after wheel alignment or battery disconnection."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Führt den Lenkwinkelsensor-Nullabgleich nach Achsvermessung oder Batterieabklemmen durch."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Təkər nizamlanması və ya akkumulyator ayrıldıqdan sonra sükan bucağı sıfır nöqtəsi kalibrasiyası edir."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Выполняет калибровку нулевой точки датчика угла поворота руля после развал-схождения или снятия АКБ."
+            com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> description
+        }
         ServiceRoutineType.KAFAS_CAMERA_CALIBRATION -> when (strings.language) {
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN, com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Initiates dynamic camera learning following windshield replacement or LDW/SLI errors."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Ön şüşə dəyişimi və ya zolaq nəzarət xətası sonrası kameranın dinamik öyrənməsini başladır."
@@ -797,7 +811,6 @@ data class ServiceRoutine(
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Адресация и обучение крайних положений всех сервоприводов заслонок климата."
             com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Tüm klima yönlendirme ve sıcaklık klape motorlarının alt/üst limitlerini yeniden öğrenir."
         }
-        else -> description
     }
 
     fun localizedWarning(strings: com.punhanaghayev.bimmerpro.core.i18n.AppStrings): String = when (type) {

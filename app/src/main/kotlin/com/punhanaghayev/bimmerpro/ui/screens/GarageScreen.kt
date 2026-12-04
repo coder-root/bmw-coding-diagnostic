@@ -121,10 +121,6 @@ fun GarageScreen(
         contentPadding = com.punhanaghayev.bimmerpro.ui.theme.adaptiveListPadding(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        item {
-            GarageHeroHeader(connectionState = session.connectionState)
-        }
-
         // Dynamic Connect vs Simulator Primary Mode Cards (hides inactive card & expands active card while connected)
         item {
             val isConnectedNow = session.vehicleProfile != null && session.connectionState is ConnectionState.Connected
@@ -474,15 +470,16 @@ fun GarageScreen(
                                             ?: com.punhanaghayev.bimmerpro.core.i18n.GlobalTextLocalizer.localize(opt.description, strings.language)
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                            horizontalArrangement = Arrangement.spacedBy(2.dp)
                                         ) {
                                             Text(
-                                                text = "•",
-                                                color = theme.textPrimary,
-                                                fontSize = 11.sp
+                                                text = "• ${opt.code} — ",
+                                                color = theme.primaryBright,
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Bold
                                             )
                                             Text(
-                                                text = "${opt.code} — $localizedOptDesc",
+                                                text = localizedOptDesc,
                                                 color = theme.textPrimary,
                                                 fontSize = 11.sp,
                                                 modifier = Modifier.weight(1f)

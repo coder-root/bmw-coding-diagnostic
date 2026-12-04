@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import com.punhanaghayev.bimmerpro.ui.theme.idriveFocusable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -27,6 +29,7 @@ import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material3.Surface
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.DirectionsCar
@@ -53,6 +56,7 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material3.Surface
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
@@ -704,6 +708,8 @@ fun MainNavigation(
                 activeOverlay == null
             var ultrawideLiveTab by remember { androidx.compose.runtime.mutableIntStateOf(0) }
             var ultrawideFullscreen by remember { mutableStateOf(true) }
+            var showConnectionPopup by remember { mutableStateOf(false) }
+            var topMenuExpanded by remember { mutableStateOf(false) }
 
             Scaffold(
                 containerColor = theme.bg,
@@ -718,7 +724,20 @@ fun MainNavigation(
                             ),
                             title = {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    BmwRoundelLogo(size = 28.dp)
+                                    Box(
+                                        modifier = Modifier
+                                            .size(34.dp)
+                                            .clip(androidx.compose.foundation.shape.CircleShape)
+                                            .border(
+                                                width = 2.dp,
+                                                color = if (isConnected) StatusGreen else StatusRed,
+                                                shape = androidx.compose.foundation.shape.CircleShape
+                                            )
+                                            .clickable { showConnectionPopup = !showConnectionPopup },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        BmwRoundelLogo(size = 26.dp)
+                                    }
                                     Spacer(Modifier.width(10.dp))
                                     Column {
                                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -749,7 +768,6 @@ fun MainNavigation(
                                 }
                             },
                             actions = {
-                                var topMenuExpanded by remember { mutableStateOf(false) }
                                 var showLanguagePickerDialog by remember { mutableStateOf(false) }
 
                                 if (showLanguagePickerDialog) {
@@ -862,218 +880,94 @@ fun MainNavigation(
                                     )
                                 }
 
-                                Box {
-                                    IconButton(onClick = { topMenuExpanded = true }) {
-                                        Icon(
-                                            Icons.Default.Menu,
-                                            contentDescription = "Menu",
-                                            tint = theme.primaryBright
-                                        )
-                                    }
-                                    DropdownMenu(
-                                        expanded = topMenuExpanded,
-                                        onDismissRequest = { topMenuExpanded = false }
-                                    ) {
-                                        if (isConnected && session.connectionPurpose == ConnectionPurpose.DIAGNOSTICS) {
-                                            DropdownMenuItem(
-                                                leadingIcon = { Icon(Icons.Default.Speed, contentDescription = null, tint = theme.primaryBright) },
-                                                text = {
-                                                    Text(
-                                                        when (strings.language) {
-                                                            AppLanguage.EN, AppLanguage.DE -> "Performance & Dyno"
-                                                            AppLanguage.AZ -> "Performans & Dyno"
-                                                            AppLanguage.RU -> "Динамика и Dyno"
-                                                            AppLanguage.TR -> "Performans & Dyno"
-                                                        }
-                                                    )
-                                                },
-                                                onClick = {
-                                                    topMenuExpanded = false
-                                                    activeOverlay = OverlayRoute.PERFORMANCE_DYNO
-                                                }
-                                            )
-                                            DropdownMenuItem(
-                                                leadingIcon = { Icon(Icons.Default.Speed, contentDescription = null, tint = StatusRed) },
-                                                text = {
-                                                    Text(
-                                                        when (strings.language) {
-                                                            AppLanguage.EN, AppLanguage.DE -> "M-Cockpit / Track HUD"
-                                                            AppLanguage.AZ -> "M-Kokpit / Ön Şüşə HUD"
-                                                            AppLanguage.RU -> "M-Кокпит / Проекция HUD"
-                                                            AppLanguage.TR -> "M-Kokpit / Ön Cam HUD"
-                                                        }
-                                                    )
-                                                },
-                                                onClick = {
-                                                    topMenuExpanded = false
-                                                    viewModel.startLiveTelemetry()
-                                                    activeOverlay = OverlayRoute.M_COCKPIT_HUD
-                                                }
-                                            )
-                                            DropdownMenuItem(
-                                                leadingIcon = { Icon(Icons.Default.Build, contentDescription = null, tint = theme.primaryBright) },
-                                                text = {
-                                                    Text(
-                                                        when (strings.language) {
-                                                            AppLanguage.TR -> "Şanzıman & Aktarma (EGS / xDrive)"
-                                                            AppLanguage.AZ -> "Sürətlər Qutusu & Ötürücü (EGS / xDrive)"
-                                                            AppLanguage.DE -> "Getriebe & Antrieb (EGS / xDrive)"
-                                                            AppLanguage.RU -> "КПП и Трансмиссия (EGS / xDrive)"
-                                                            AppLanguage.EN -> "Transmission & Drivetrain (EGS / xDrive)"
-                                                        }
-                                                    )
-                                                },
-                                                onClick = {
-                                                    topMenuExpanded = false
-                                                    activeOverlay = OverlayRoute.TRANSMISSION
-                                                }
-                                            )
-                                            DropdownMenuItem(
-                                                leadingIcon = { Icon(Icons.Default.Tune, contentDescription = null, tint = StatusGreen) },
-                                                text = {
-                                                    Text(
-                                                        when (strings.language) {
-                                                            AppLanguage.TR -> "Akü, IBS & Yüksek Voltaj (HV)"
-                                                            AppLanguage.AZ -> "Akkumulyator, IBS & HV"
-                                                            AppLanguage.DE -> "Batterie, IBS & Hochvolt (HV)"
-                                                            AppLanguage.RU -> "АКБ, IBS и HV Батарея"
-                                                            AppLanguage.EN -> "Battery, IBS & HV Energy"
-                                                        }
-                                                    )
-                                                },
-                                                onClick = {
-                                                    topMenuExpanded = false
-                                                    activeOverlay = OverlayRoute.BATTERY_ENERGY
-                                                }
-                                            )
-                                            DropdownMenuItem(
-                                                leadingIcon = { Icon(Icons.Default.Build, contentDescription = null, tint = theme.primaryBright) },
-                                                text = {
-                                                    Text(
-                                                        when (strings.language) {
-                                                            AppLanguage.TR -> "Motor & Güç Sağlığı (DME/DDE)"
-                                                            AppLanguage.AZ -> "Mühərrik & Güc Sağlamlığı"
-                                                            AppLanguage.DE -> "Motor- & Leistungszustand"
-                                                            AppLanguage.RU -> "Двигатель и здоровье (DME)"
-                                                            AppLanguage.EN -> "Engine & Powertrain Health"
-                                                        }
-                                                    )
-                                                },
-                                                onClick = {
-                                                    topMenuExpanded = false
-                                                    activeOverlay = OverlayRoute.ENGINE_HEALTH
-                                                }
-                                            )
-                                            DropdownMenuItem(
-                                                leadingIcon = { Icon(Icons.Default.Tune, contentDescription = null, tint = theme.primaryBright) },
-                                                text = {
-                                                    Text(
-                                                        when (strings.language) {
-                                                            AppLanguage.TR -> "Ses, Egzoz & DSP (ASD)"
-                                                            AppLanguage.AZ -> "Səs, Qazburaxma & DSP"
-                                                            AppLanguage.DE -> "Sound, Abgasklappe & DSP"
-                                                            AppLanguage.RU -> "Звук, выхлоп и DSP (ASD)"
-                                                            AppLanguage.EN -> "Sound, Exhaust & DSP (ASD)"
-                                                        }
-                                                    )
-                                                },
-                                                onClick = {
-                                                    topMenuExpanded = false
-                                                    activeOverlay = OverlayRoute.SOUND_EXHAUST
-                                                }
-                                            )
-                                        }
-                                        if (isConnected || protocolLogs.isNotEmpty()) {
-                                            DropdownMenuItem(
-                                                leadingIcon = { Icon(Icons.Default.Code, contentDescription = null, tint = theme.primaryBright) },
-                                                text = { Text("Live HSFZ") },
-                                                onClick = {
-                                                    topMenuExpanded = false
-                                                    activeOverlay = OverlayRoute.PACKET_INSPECTOR
-                                                }
-                                            )
-                                        }
-                                        DropdownMenuItem(
-                                            leadingIcon = { Icon(Icons.Default.History, contentDescription = null, tint = theme.primaryBright) },
-                                            text = { Text(strings.savedVehiclesTitle) },
-                                            onClick = {
-                                                topMenuExpanded = false
-                                                activeOverlay = OverlayRoute.SAVED_VEHICLES
-                                            }
-                                        )
-                                        DropdownMenuItem(
-                                            leadingIcon = { Icon(Icons.Default.DirectionsCar, contentDescription = null, tint = theme.primaryBright) },
-                                            text = {
-                                                Text(
-                                                    when (strings.language) {
-                                                        AppLanguage.EN, AppLanguage.DE -> "Supported BMW"
-                                                        AppLanguage.AZ -> "Dəstəklənən BMW"
-                                                        AppLanguage.RU -> "Поддерживаемые BMW"
-                                                        AppLanguage.TR -> "Desteklenen BMW"
-                                                    }
-                                                )
-                                            },
-                                            onClick = {
-                                                topMenuExpanded = false
-                                                activeOverlay = OverlayRoute.SUPPORTED_BMW
-                                            }
-                                        )
-                                        DropdownMenuItem(
-                                            leadingIcon = { Icon(Icons.Default.Business, contentDescription = null, tint = theme.primaryBright) },
-                                            text = {
-                                                Text(
-                                                    when (strings.language) {
-                                                        AppLanguage.EN, AppLanguage.DE -> "Workshop & PDF Branding"
-                                                        AppLanguage.AZ -> "Servis & PDF Markalama"
-                                                        AppLanguage.RU -> "Брендинг сервиса и PDF"
-                                                        AppLanguage.TR -> "Servis & PDF Markalama"
-                                                    }
-                                                )
-                                            },
-                                            onClick = {
-                                                topMenuExpanded = false
-                                                activeOverlay = OverlayRoute.WORKSHOP_BRANDING
-                                            }
-                                        )
-                                        DropdownMenuItem(
-                                            leadingIcon = { Icon(Icons.Default.SystemUpdate, contentDescription = null, tint = theme.primaryBright) },
-                                            text = {
-                                                Text(
-                                                    when (strings.language) {
-                                                        AppLanguage.EN, AppLanguage.DE -> "Update & Releases"
-                                                        AppLanguage.AZ -> "Yeniləmə & Buraxılışlar"
-                                                        AppLanguage.RU -> "Обновления и релизы"
-                                                        AppLanguage.TR -> "Güncelleme & Sürümler"
-                                                    }
-                                                )
-                                            },
-                                            onClick = {
-                                                topMenuExpanded = false
-                                                activeOverlay = OverlayRoute.UPDATES_RELEASES
-                                            }
-                                        )
-                                        DropdownMenuItem(
-                                            leadingIcon = { Icon(Icons.Default.Person, contentDescription = null, tint = theme.primaryBright) },
-                                            text = {
-                                                Text(
-                                                    when (strings.language) {
-                                                        AppLanguage.EN, AppLanguage.DE -> "Developer"
-                                                        AppLanguage.AZ -> "Tərtibatçı"
-                                                        AppLanguage.RU -> "Разработчик"
-                                                        AppLanguage.TR -> "Geliştirici"
-                                                    }
-                                                )
-                                            },
-                                            onClick = {
-                                                topMenuExpanded = false
-                                                activeOverlay = OverlayRoute.DEVELOPER_INFO
-                                            }
-                                        )
-                                    }
+                                IconButton(onClick = { topMenuExpanded = !topMenuExpanded }) {
+                                    Icon(
+                                        Icons.Default.Menu,
+                                        contentDescription = "Menu",
+                                        tint = theme.primaryBright
+                                    )
                                 }
                             }
                         )
                         MSportAccentStrip()
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = showConnectionPopup,
+                            enter = androidx.compose.animation.expandVertically() + androidx.compose.animation.fadeIn(),
+                            exit = androidx.compose.animation.shrinkVertically() + androidx.compose.animation.fadeOut()
+                        ) {
+                            val connLabel = when (val cs = session.connectionState) {
+                                is com.punhanaghayev.bimmerpro.core.protocol.ConnectionState.Connected ->
+                                    when (strings.language) {
+                                        AppLanguage.EN -> "Connected • ${session.selectedAdapter.displayName}"
+                                        AppLanguage.DE -> "Verbunden • ${session.selectedAdapter.displayName}"
+                                        AppLanguage.AZ -> "Qoşulub • ${session.selectedAdapter.displayName}"
+                                        AppLanguage.RU -> "Подключено • ${session.selectedAdapter.displayName}"
+                                        AppLanguage.TR -> "Bağlı • ${session.selectedAdapter.displayName}"
+                                    }
+                                is com.punhanaghayev.bimmerpro.core.protocol.ConnectionState.Connecting ->
+                                    when (strings.language) {
+                                        AppLanguage.EN -> "Connecting..."
+                                        AppLanguage.DE -> "Verbinden..."
+                                        AppLanguage.AZ -> "Qoşulur..."
+                                        AppLanguage.RU -> "Подключение..."
+                                        AppLanguage.TR -> "Bağlanıyor..."
+                                    }
+                                is com.punhanaghayev.bimmerpro.core.protocol.ConnectionState.Error ->
+                                    when (strings.language) {
+                                        AppLanguage.EN -> "Error: ${cs.message}"
+                                        AppLanguage.DE -> "Fehler: ${cs.message}"
+                                        AppLanguage.AZ -> "Xəta: ${cs.message}"
+                                        AppLanguage.RU -> "Ошибка: ${cs.message}"
+                                        AppLanguage.TR -> "Hata: ${cs.message}"
+                                    }
+                                else -> when (strings.language) {
+                                    AppLanguage.EN -> "Disconnected"
+                                    AppLanguage.DE -> "Getrennt"
+                                    AppLanguage.AZ -> "Qoşulmayıb"
+                                    AppLanguage.RU -> "Отключено"
+                                    AppLanguage.TR -> "Bağlı değil"
+                                }
+                            }
+                            val endpoint = (session.connectionState as? com.punhanaghayev.bimmerpro.core.protocol.ConnectionState.Connected)?.endpoint ?: "-"
+                            val liveBatt = session.liveChannels.firstOrNull { it.id == "batt" && it.hasReading }?.currentValue
+                                ?: session.vehicleProfile?.batteryVoltage
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(theme.surface)
+                                    .clickable { showConnectionPopup = false }
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = connLabel,
+                                        color = if (isConnected) StatusGreen else StatusRed,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 12.sp
+                                    )
+                                    Text("✕", color = theme.textSecondary, fontSize = 12.sp)
+                                }
+                                Text(
+                                    text = "${session.selectedAdapter.displayName} • $endpoint",
+                                    color = theme.textSecondary,
+                                    fontSize = 11.sp
+                                )
+                                session.vehicleProfile?.let { vp ->
+                                    val vStr = liveBatt?.let { " • %.2f V".format(it) } ?: ""
+                                    Text(
+                                        text = "${vp.modelDisplayName} (${vp.chassis.code}) • VIN ${vp.vin.takeLast(7)}$vStr",
+                                        color = theme.primaryBright,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                            }
+                        }
                     }
                     }
                 },
@@ -1497,12 +1391,239 @@ fun MainNavigation(
                             )
                         }
                     }
+                if (topMenuExpanded) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = 0.28f))
+                            .clickable { topMenuExpanded = false }
+                    )
+                }
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = topMenuExpanded,
+                    enter = androidx.compose.animation.slideInHorizontally(initialOffsetX = { it }) + androidx.compose.animation.fadeIn(),
+                    exit = androidx.compose.animation.slideOutHorizontally(targetOffsetX = { it }) + androidx.compose.animation.fadeOut(),
+                    modifier = Modifier.align(Alignment.TopEnd)
+                ) {
+                    Surface(
+                        color = theme.surface,
+                        tonalElevation = 6.dp,
+                        shadowElevation = 14.dp,
+                        shape = RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp),
+                        modifier = Modifier
+                            .widthIn(min = 240.dp, max = 300.dp)
+                            .fillMaxHeight()
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .verticalScroll(rememberScrollState())
+                                .padding(vertical = 8.dp)
+                        ) {
+                            if (isConnected && session.connectionPurpose == ConnectionPurpose.DIAGNOSTICS) {
+                                DropdownMenuItem(
+                                    leadingIcon = { Icon(Icons.Default.Speed, contentDescription = null, tint = theme.primaryBright) },
+                                    text = {
+                                        Text(
+                                            when (strings.language) {
+                                                AppLanguage.EN, AppLanguage.DE -> "Performance & Dyno"
+                                                AppLanguage.AZ -> "Performans & Dyno"
+                                                AppLanguage.RU -> "Динамика и Dyno"
+                                                AppLanguage.TR -> "Performans & Dyno"
+                                            }
+                                        )
+                                    },
+                                    onClick = {
+                                        topMenuExpanded = false
+                                        activeOverlay = OverlayRoute.PERFORMANCE_DYNO
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    leadingIcon = { Icon(Icons.Default.Speed, contentDescription = null, tint = StatusRed) },
+                                    text = {
+                                        Text(
+                                            when (strings.language) {
+                                                AppLanguage.EN, AppLanguage.DE -> "M-Cockpit / Track HUD"
+                                                AppLanguage.AZ -> "M-Kokpit / Ön Şüşə HUD"
+                                                AppLanguage.RU -> "M-Кокпит / Проекция HUD"
+                                                AppLanguage.TR -> "M-Kokpit / Ön Cam HUD"
+                                            }
+                                        )
+                                    },
+                                    onClick = {
+                                        topMenuExpanded = false
+                                        viewModel.startLiveTelemetry()
+                                        activeOverlay = OverlayRoute.M_COCKPIT_HUD
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    leadingIcon = { Icon(Icons.Default.Build, contentDescription = null, tint = theme.primaryBright) },
+                                    text = {
+                                        Text(
+                                            when (strings.language) {
+                                                AppLanguage.TR -> "Şanzıman & Aktarma (EGS / xDrive)"
+                                                AppLanguage.AZ -> "Sürətlər Qutusu & Ötürücü (EGS / xDrive)"
+                                                AppLanguage.DE -> "Getriebe & Antrieb (EGS / xDrive)"
+                                                AppLanguage.RU -> "КПП и Трансмиссия (EGS / xDrive)"
+                                                AppLanguage.EN -> "Transmission & Drivetrain (EGS / xDrive)"
+                                            }
+                                        )
+                                    },
+                                    onClick = {
+                                        topMenuExpanded = false
+                                        activeOverlay = OverlayRoute.TRANSMISSION
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    leadingIcon = { Icon(Icons.Default.Tune, contentDescription = null, tint = StatusGreen) },
+                                    text = {
+                                        Text(
+                                            when (strings.language) {
+                                                AppLanguage.TR -> "Akü, IBS & Yüksek Voltaj (HV)"
+                                                AppLanguage.AZ -> "Akkumulyator, IBS & HV"
+                                                AppLanguage.DE -> "Batterie, IBS & Hochvolt (HV)"
+                                                AppLanguage.RU -> "АКБ, IBS и HV Батарея"
+                                                AppLanguage.EN -> "Battery, IBS & HV Energy"
+                                            }
+                                        )
+                                    },
+                                    onClick = {
+                                        topMenuExpanded = false
+                                        activeOverlay = OverlayRoute.BATTERY_ENERGY
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    leadingIcon = { Icon(Icons.Default.Build, contentDescription = null, tint = theme.primaryBright) },
+                                    text = {
+                                        Text(
+                                            when (strings.language) {
+                                                AppLanguage.TR -> "Motor & Güç Sağlığı (DME/DDE)"
+                                                AppLanguage.AZ -> "Mühərrik & Güc Sağlamlığı"
+                                                AppLanguage.DE -> "Motor- & Leistungszustand"
+                                                AppLanguage.RU -> "Двигатель и здоровье (DME)"
+                                                AppLanguage.EN -> "Engine & Powertrain Health"
+                                            }
+                                        )
+                                    },
+                                    onClick = {
+                                        topMenuExpanded = false
+                                        activeOverlay = OverlayRoute.ENGINE_HEALTH
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    leadingIcon = { Icon(Icons.Default.Tune, contentDescription = null, tint = theme.primaryBright) },
+                                    text = {
+                                        Text(
+                                            when (strings.language) {
+                                                AppLanguage.TR -> "Ses, Egzoz & DSP (ASD)"
+                                                AppLanguage.AZ -> "Səs, Qazburaxma & DSP"
+                                                AppLanguage.DE -> "Sound, Abgasklappe & DSP"
+                                                AppLanguage.RU -> "Звук, выхлоп и DSP (ASD)"
+                                                AppLanguage.EN -> "Sound, Exhaust & DSP (ASD)"
+                                            }
+                                        )
+                                    },
+                                    onClick = {
+                                        topMenuExpanded = false
+                                        activeOverlay = OverlayRoute.SOUND_EXHAUST
+                                    }
+                                )
+                            }
+                            if (isConnected || protocolLogs.isNotEmpty()) {
+                                DropdownMenuItem(
+                                    leadingIcon = { Icon(Icons.Default.Code, contentDescription = null, tint = theme.primaryBright) },
+                                    text = { Text("Live HSFZ") },
+                                    onClick = {
+                                        topMenuExpanded = false
+                                        activeOverlay = OverlayRoute.PACKET_INSPECTOR
+                                    }
+                                )
+                            }
+                            DropdownMenuItem(
+                                leadingIcon = { Icon(Icons.Default.History, contentDescription = null, tint = theme.primaryBright) },
+                                text = { Text(strings.savedVehiclesTitle) },
+                                onClick = {
+                                    topMenuExpanded = false
+                                    activeOverlay = OverlayRoute.SAVED_VEHICLES
+                                }
+                            )
+                            DropdownMenuItem(
+                                leadingIcon = { Icon(Icons.Default.DirectionsCar, contentDescription = null, tint = theme.primaryBright) },
+                                text = {
+                                    Text(
+                                        when (strings.language) {
+                                            AppLanguage.EN, AppLanguage.DE -> "Supported BMW"
+                                            AppLanguage.AZ -> "Dəstəklənən BMW"
+                                            AppLanguage.RU -> "Поддерживаемые BMW"
+                                            AppLanguage.TR -> "Desteklenen BMW"
+                                        }
+                                    )
+                                },
+                                onClick = {
+                                    topMenuExpanded = false
+                                    activeOverlay = OverlayRoute.SUPPORTED_BMW
+                                }
+                            )
+                            DropdownMenuItem(
+                                leadingIcon = { Icon(Icons.Default.Business, contentDescription = null, tint = theme.primaryBright) },
+                                text = {
+                                    Text(
+                                        when (strings.language) {
+                                            AppLanguage.EN, AppLanguage.DE -> "Workshop & PDF Branding"
+                                            AppLanguage.AZ -> "Servis & PDF Markalama"
+                                            AppLanguage.RU -> "Брендинг сервиса и PDF"
+                                            AppLanguage.TR -> "Servis & PDF Markalama"
+                                        }
+                                    )
+                                },
+                                onClick = {
+                                    topMenuExpanded = false
+                                    activeOverlay = OverlayRoute.WORKSHOP_BRANDING
+                                }
+                            )
+                            DropdownMenuItem(
+                                leadingIcon = { Icon(Icons.Default.SystemUpdate, contentDescription = null, tint = theme.primaryBright) },
+                                text = {
+                                    Text(
+                                        when (strings.language) {
+                                            AppLanguage.EN, AppLanguage.DE -> "Update & Releases"
+                                            AppLanguage.AZ -> "Yeniləmə & Buraxılışlar"
+                                            AppLanguage.RU -> "Обновления и релизы"
+                                            AppLanguage.TR -> "Güncelleme & Sürümler"
+                                        }
+                                    )
+                                },
+                                onClick = {
+                                    topMenuExpanded = false
+                                    activeOverlay = OverlayRoute.UPDATES_RELEASES
+                                }
+                            )
+                            DropdownMenuItem(
+                                leadingIcon = { Icon(Icons.Default.Person, contentDescription = null, tint = theme.primaryBright) },
+                                text = {
+                                    Text(
+                                        when (strings.language) {
+                                            AppLanguage.EN, AppLanguage.DE -> "Developer"
+                                            AppLanguage.AZ -> "Tərtibatçı"
+                                            AppLanguage.RU -> "Разработчик"
+                                            AppLanguage.TR -> "Geliştirici"
+                                        }
+                                    )
+                                },
+                                onClick = {
+                                    topMenuExpanded = false
+                                    activeOverlay = OverlayRoute.DEVELOPER_INFO
+                                }
+                            )
+                        }
+                    }
                 }
                 }
             }
             }
         }
     }
+}
 }
 
 @Composable

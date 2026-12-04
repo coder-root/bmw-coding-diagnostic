@@ -16,6 +16,34 @@ object GeminiDiagnosticAssistant {
     private const val PREFS_NAME = "bimmer_pro_prefs"
     private const val KEY_API = "gemini_api_key"
     private const val KEY_AI_ENABLED = "gemini_ai_enabled"
+    private const val KEY_MODEL = "gemini_model_name"
+    private const val KEY_AI_CONSENT = "gemini_ai_consent"
+    const val DEFAULT_MODEL = "gemini-2.0-flash"
+
+    fun getModel(context: Context): String =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(KEY_MODEL, DEFAULT_MODEL)
+            ?.trim()
+            .orEmpty()
+            .ifBlank { DEFAULT_MODEL }
+
+    fun setModel(context: Context, model: String) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_MODEL, model.trim().ifBlank { DEFAULT_MODEL })
+            .apply()
+    }
+
+    fun hasUserConsent(context: Context): Boolean =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getBoolean(KEY_AI_CONSENT, false)
+
+    fun setUserConsent(context: Context, granted: Boolean) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_AI_CONSENT, granted)
+            .apply()
+    }
 
     fun isAiEnabled(context: Context): Boolean =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -96,10 +124,12 @@ object GeminiDiagnosticAssistant {
                 )
             }
 
-            val url = URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=$apiKey")
+            val modelName = getModel(context)
+            val url = URL("https://generativelanguage.googleapis.com/v1beta/models/$modelName:generateContent")
             val conn = (url.openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+                setRequestProperty("x-goog-api-key", apiKey)
                 connectTimeout = 15000
                 readTimeout = 20000
                 doOutput = true

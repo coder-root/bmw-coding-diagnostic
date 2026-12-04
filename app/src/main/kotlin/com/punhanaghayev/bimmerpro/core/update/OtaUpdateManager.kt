@@ -84,6 +84,20 @@ object OtaUpdateManager {
 
     val builtinChangelog: List<AppReleaseInfo> = listOf(
         AppReleaseInfo(
+            tagName = "v15.6.0",
+            versionName = "15.6.0",
+            title = "BMW Expert PRO v15.6.0 — Security Hardening, Complete Service i18n, Top-Bar BMW Connection Popup & Slide Menu",
+            changelog = """
+                • Removed unused REQUEST_INSTALL_PACKAGES, set allowBackup=false, moved Gemini key to header with configurable model, added DataPack SHA-256 verification
+                • Fixed all missing Service routine descriptions in EN/DE/AZ/RU/TR
+                • Added BMW roundel connection status ring (green/red) with expandable connection details popup & right-side animated slide menu
+                • Zero-scroll F10 Ultrawide Live Cockpit & expanded DME/EGS DID Auto-Discovery
+            """.trimIndent(),
+            publishedDate = "04.12.2026",
+            apkDownloadUrl = "https://github.com/coder-root/bmw-coding-diagnostic/releases/download/v15.6.0/BMW_Expert_PRO_15.6.0.apk",
+            apkSizeBytes = 0L
+        ),
+        AppReleaseInfo(
             tagName = "v1.6.5",
             versionName = "1.6.5",
             title = "BMW Expert PRO v1.6.5 — 3 Katmanlı DTC Hafızası, Kısa Devre Kilidi, Egzoz & ASD, Canlı Grafik/Dashboard, Android Auto, Classic BT SPP & KWP2000",

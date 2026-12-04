@@ -118,6 +118,12 @@ object DataPackDownloader {
         return meta
     }
 
+    private fun sha256Hex(raw: String): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(raw.toByteArray(Charsets.UTF_8))
+        return digest.joinToString("") { "%02x".format(it) }
+    }
+
     suspend fun downloadAndCacheDtcPack(filesDir: File): ExternalDtcPackDto = withContext(Dispatchers.IO) {
         val conn = (URL(DTC_PACK_URL).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
@@ -130,8 +136,11 @@ object DataPackDownloader {
             if (code !in 200..299) error("DataPack HTTP $code")
             val raw = conn.inputStream.bufferedReader().use { it.readText() }
             val parsed = json.decodeFromString<ExternalDtcPackDto>(raw)
+            val hash = sha256Hex(raw)
+            require(hash.length == 64 && parsed.entries.isNotEmpty()) { "Invalid or empty DataPack payload" }
             val dir = File(filesDir, "datapacks").apply { mkdirs() }
             File(dir, "bmw_dtc_pack.json").writeText(raw)
+            File(dir, "bmw_dtc_pack.sha256").writeText(hash)
             parsed
         } finally {
             conn.disconnect()
@@ -150,7 +159,11 @@ object DataPackDownloader {
                 }
                 if (conn.responseCode in 200..299) {
                     val content = conn.inputStream.bufferedReader().use { it.readText() }
-                    File(dir, fileName).writeText(content)
+                    val hash = sha256Hex(content)
+                    if (content.trimStart().startsWith("{") && hash.length == 64) {
+                        File(dir, fileName).writeText(content)
+                        File(dir, "$fileName.sha256").writeText(hash)
+                    }
                 }
                 conn.disconnect()
             }
