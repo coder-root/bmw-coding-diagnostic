@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -105,6 +106,7 @@ fun LiveScreen(
     onSelectDragMode: (DragMode) -> Unit = {},
     onRunVirtualDynoPull: () -> Unit = {},
     onOpenPerformanceDyno: () -> Unit = {},
+    ultrawideSelectedTab: Int? = null,
     onGoToGarage: () -> Unit
 ) {
     val profile = session.vehicleProfile
@@ -360,7 +362,13 @@ fun LiveScreen(
 
     val userLevel = com.punhanaghayev.bimmerpro.ui.theme.LocalAppUserLevel.current
     val layoutClass = com.punhanaghayev.bimmerpro.ui.theme.LocalDeviceLayoutClass.current
-    var selectedLiveTab by remember(userLevel) { androidx.compose.runtime.mutableIntStateOf(0) }
+    var selectedLiveTabInternal by remember(userLevel) { androidx.compose.runtime.mutableIntStateOf(0) }
+    val selectedLiveTab = if (layoutClass == com.punhanaghayev.bimmerpro.ui.theme.DeviceLayoutClass.CAR_ULTRAWIDE && ultrawideSelectedTab != null) {
+        ultrawideSelectedTab
+    } else {
+        selectedLiveTabInternal
+    }
+    val isCarUltrawide = layoutClass == com.punhanaghayev.bimmerpro.ui.theme.DeviceLayoutClass.CAR_ULTRAWIDE
     val liveTabs = when (strings.language) {
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> listOf("Canlı PID & Gövde", "Osiloskop & Loglar", "Motor & CAN-Bus")
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> listOf("Canlı PID & Gövdə", "Osiloskop & Loqlar", "Mühərrik & CAN-Bus")
@@ -369,8 +377,106 @@ fun LiveScreen(
         com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> listOf("Live PIDs & Body", "Scope & Logs", "Engine & CAN")
     }
 
+    if (isCarUltrawide && selectedLiveTab == 0) {
+        // Zero-scroll single-screen iDrive Cockpit for F10 8:3 / 24:9 Control Panel
+        val cockpitChannels = remember(session.liveChannels) {
+            val active = session.liveChannels.filter { it.hasReading }
+            val fallback = session.liveChannels
+            (active.ifEmpty { fallback }).take(15)
+        }
+        val cols = when {
+            cockpitChannels.size <= 8 -> 4
+            cockpitChannels.size <= 12 -> 4
+            else -> 5
+        }
+        val gridRows = cockpitChannels.chunked(cols)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            gridRows.forEach { rowItems ->
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    rowItems.forEach { ch ->
+                        val ratio = ((ch.currentValue - ch.minExpected) / (ch.maxExpected - ch.minExpected).coerceAtLeast(0.1))
+                            .toFloat().coerceIn(0f, 1f)
+                        val valColor = when {
+                            ratio >= 0.90f && (ch.id == "coolant" || ch.id == "oil_temp" || ch.id == "boost") -> StatusRed
+                            ratio >= 0.78f -> StatusAmber
+                            else -> theme.primaryBright
+                        }
+                        Card(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                            colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+                            border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                                verticalArrangement = Arrangement.SpaceBetween,
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = com.punhanaghayev.bimmerpro.core.i18n.GlobalTextLocalizer.localize(ch.name, strings.language),
+                                    color = theme.textSecondary,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Row(
+                                    verticalAlignment = Alignment.Bottom,
+                                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                ) {
+                                    Text(
+                                        text = if (ch.hasReading) "%.1f".format(ch.currentValue) else "--",
+                                        color = if (ch.hasReading) valColor else theme.textSecondary,
+                                        fontSize = 20.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontFamily = FontFamily.Monospace,
+                                        maxLines = 1
+                                    )
+                                    Text(
+                                        text = ch.unit,
+                                        color = theme.textSecondary,
+                                        fontSize = 10.sp,
+                                        maxLines = 1,
+                                        modifier = Modifier.padding(bottom = 2.dp)
+                                    )
+                                }
+                                LinearProgressIndicator(
+                                    progress = { if (ch.hasReading) ratio else 0f },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(4.dp)
+                                        .clip(RoundedCornerShape(2.dp)),
+                                    color = valColor,
+                                    trackColor = theme.surface
+                                )
+                            }
+                        }
+                    }
+                    repeat((cols - rowItems.size).coerceAtLeast(0)) {
+                        Spacer(Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+        return
+    }
+
     Column(modifier = Modifier.fillMaxSize()) {
-        if (userLevel != com.punhanaghayev.bimmerpro.ui.theme.AppUserLevel.BASIC) {
+        if (!isCarUltrawide && userLevel != com.punhanaghayev.bimmerpro.ui.theme.AppUserLevel.BASIC) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -381,7 +487,7 @@ fun LiveScreen(
                 listOf(0, 1).forEach { idx ->
                     FilterChip(
                         selected = selectedLiveTab == idx,
-                        onClick = { selectedLiveTab = idx },
+                        onClick = { selectedLiveTabInternal = idx },
                         label = {
                             Text(
                                 text = liveTabs[idx],
@@ -398,7 +504,7 @@ fun LiveScreen(
             }
             FilterChip(
                 selected = selectedLiveTab == 2,
-                onClick = { selectedLiveTab = 2 },
+                onClick = { selectedLiveTabInternal = 2 },
                 label = {
                     Text(
                         text = liveTabs[2],

@@ -3,6 +3,8 @@ package com.punhanaghayev.bimmerpro
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -697,10 +699,17 @@ fun MainNavigation(
                     }
                 )
             } else {
+            val isUltrawideLive = deviceLayoutClass == com.punhanaghayev.bimmerpro.ui.theme.DeviceLayoutClass.CAR_ULTRAWIDE &&
+                activeTab == BimmerTab.LIVE &&
+                activeOverlay == null
+            var ultrawideLiveTab by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+            var ultrawideFullscreen by remember { mutableStateOf(true) }
+
             Scaffold(
                 containerColor = theme.bg,
                 snackbarHost = { SnackbarHost(snackbarHostState) },
                 topBar = {
+                    if (!(isUltrawideLive && ultrawideFullscreen)) {
                     Column {
                         TopAppBar(
                             colors = TopAppBarDefaults.topAppBarColors(
@@ -1066,6 +1075,7 @@ fun MainNavigation(
                         )
                         MSportAccentStrip()
                     }
+                    }
                 },
                 bottomBar = {
                     if (deviceLayoutClass == com.punhanaghayev.bimmerpro.ui.theme.DeviceLayoutClass.PHONE) {
@@ -1122,32 +1132,91 @@ fun MainNavigation(
                             containerColor = theme.surface,
                             modifier = Modifier.fillMaxHeight()
                         ) {
-                            visibleTabs.forEach { tab ->
-                                val tabLabel = tab.label(strings)
-                                androidx.compose.material3.NavigationRailItem(
-                                    selected = activeOverlay == null && activeTab == tab,
-                                    onClick = {
-                                        activeOverlay = null
-                                        activeTab = tab
-                                    },
-                                    modifier = Modifier.idriveFocusable(),
-                                    icon = {
-                                        val customTint = tab.colorFor(activeIconPack)
-                                        if (customTint != null) {
-                                            Icon(tab.iconFor(activeIconPack), contentDescription = tabLabel, tint = customTint)
-                                        } else {
-                                            Icon(tab.iconFor(activeIconPack), contentDescription = tabLabel)
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxHeight()
+                                    .verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                visibleTabs.forEach { tab ->
+                                    val tabLabel = tab.label(strings)
+                                    androidx.compose.material3.NavigationRailItem(
+                                        selected = activeOverlay == null && activeTab == tab,
+                                        onClick = {
+                                            activeOverlay = null
+                                            activeTab = tab
+                                        },
+                                        modifier = Modifier.idriveFocusable(),
+                                        icon = {
+                                            val customTint = tab.colorFor(activeIconPack)
+                                            if (customTint != null) {
+                                                Icon(tab.iconFor(activeIconPack), contentDescription = tabLabel, tint = customTint)
+                                            } else {
+                                                Icon(tab.iconFor(activeIconPack), contentDescription = tabLabel)
+                                            }
+                                        },
+                                        label = {
+                                            Text(
+                                                text = tabLabel,
+                                                fontSize = 10.sp,
+                                                maxLines = 1,
+                                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                            )
                                         }
-                                    },
-                                    label = {
-                                        Text(
-                                            text = tabLabel,
-                                            fontSize = 10.sp,
-                                            maxLines = 1,
-                                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                                        )
-                                    }
-                                )
+                                    )
+                                }
+                                if (isUltrawideLive) {
+                                    androidx.compose.material3.HorizontalDivider(
+                                        modifier = Modifier.padding(vertical = 4.dp, horizontal = 8.dp),
+                                        color = theme.outline
+                                    )
+                                    androidx.compose.material3.NavigationRailItem(
+                                        selected = ultrawideLiveTab == 0,
+                                        onClick = { ultrawideLiveTab = 0 },
+                                        modifier = Modifier.idriveFocusable(),
+                                        icon = { Icon(Icons.Default.Speed, contentDescription = "Cockpit") },
+                                        label = { Text("Cockpit", fontSize = 9.sp, maxLines = 1) }
+                                    )
+                                    androidx.compose.material3.NavigationRailItem(
+                                        selected = ultrawideLiveTab == 1,
+                                        onClick = { ultrawideLiveTab = 1 },
+                                        modifier = Modifier.idriveFocusable(),
+                                        icon = { Icon(Icons.Default.Tune, contentDescription = "Scope") },
+                                        label = { Text("Scope", fontSize = 9.sp, maxLines = 1) }
+                                    )
+                                    androidx.compose.material3.NavigationRailItem(
+                                        selected = ultrawideLiveTab == 2,
+                                        onClick = { ultrawideLiveTab = 2 },
+                                        modifier = Modifier.idriveFocusable(),
+                                        icon = { Icon(Icons.Default.Build, contentDescription = "Engine") },
+                                        label = { Text("Engine", fontSize = 9.sp, maxLines = 1) }
+                                    )
+                                    androidx.compose.material3.NavigationRailItem(
+                                        selected = isLiveRunning,
+                                        onClick = { viewModel.toggleLiveTelemetry() },
+                                        modifier = Modifier.idriveFocusable(),
+                                        icon = {
+                                            Icon(
+                                                imageVector = if (isLiveRunning) Icons.Default.CheckCircle else Icons.Default.Speed,
+                                                contentDescription = null,
+                                                tint = if (isLiveRunning) StatusGreen else com.punhanaghayev.bimmerpro.ui.theme.StatusAmber
+                                            )
+                                        },
+                                        label = { Text(if (isLiveRunning) strings.stopBtn else strings.startBtn, fontSize = 9.sp, maxLines = 1) }
+                                    )
+                                    androidx.compose.material3.NavigationRailItem(
+                                        selected = ultrawideFullscreen,
+                                        onClick = { ultrawideFullscreen = !ultrawideFullscreen },
+                                        modifier = Modifier.idriveFocusable(),
+                                        icon = {
+                                            Icon(
+                                                imageVector = Icons.Default.Memory,
+                                                contentDescription = null
+                                            )
+                                        },
+                                        label = { Text(if (ultrawideFullscreen) "Bar" else "Full", fontSize = 9.sp, maxLines = 1) }
+                                    )
+                                }
                             }
                         }
                     }
@@ -1358,6 +1427,7 @@ fun MainNavigation(
                                 onSelectDragMode = viewModel::setDragMode,
                                 onRunVirtualDynoPull = viewModel::runVirtualDynoPull,
                                 onOpenPerformanceDyno = { activeOverlay = OverlayRoute.PERFORMANCE_DYNO },
+                                ultrawideSelectedTab = if (deviceLayoutClass == com.punhanaghayev.bimmerpro.ui.theme.DeviceLayoutClass.CAR_ULTRAWIDE) ultrawideLiveTab else null,
                                 onGoToGarage = { activeTab = BimmerTab.GARAGE }
                             )
 

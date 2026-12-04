@@ -29,8 +29,12 @@ object TelemetryCsvExporter {
         for (row in 0 until maxRows) {
             sb.append(row)
             channels.forEach { ch ->
-                val value = ch.history.getOrNull(row) ?: ch.currentValue.toFloat()
-                sb.append(",$value")
+                if (!ch.hasReading && ch.history.isEmpty()) {
+                    sb.append(",N/A")
+                } else {
+                    val value = ch.history.getOrNull(row) ?: ch.currentValue.toFloat()
+                    sb.append(",$value")
+                }
             }
             sb.appendLine()
         }
