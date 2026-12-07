@@ -97,7 +97,9 @@ fun DeveloperScreen(
     onOpenUpdatesAndReleases: () -> Unit = {},
     onOpenDeveloperInfo: () -> Unit = {},
     workshopProfile: com.punhanaghayev.bimmerpro.data.WorkshopProfile = com.punhanaghayev.bimmerpro.data.WorkshopProfile(),
-    onSaveWorkshopProfile: (com.punhanaghayev.bimmerpro.data.WorkshopProfile) -> Unit = {}
+    onSaveWorkshopProfile: (com.punhanaghayev.bimmerpro.data.WorkshopProfile) -> Unit = {},
+    idriveControlEnabled: Boolean = false,
+    onToggleIdriveControl: (Boolean) -> Unit = {}
 ) {
     val strings = LocalAppStrings.current
     val theme = LocalThemeStyle.current
@@ -687,6 +689,45 @@ fun DeveloperScreen(
                             onCheckedChange = {
                                 autoCockpit = it
                                 com.punhanaghayev.bimmerpro.ui.theme.CarHeadUnitPrefs.setAutoCockpitEnabled(ctx, it)
+                            }
+                        )
+                    }
+                    androidx.compose.material3.HorizontalDivider(color = theme.outline.copy(alpha = 0.45f))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                            Text(
+                                text = when (strings.language) {
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "iDrive / Car Button Navigation"
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "iDrive- / Fahrzeugtasten-Steuerung"
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "iDrive / Avtomobil Düymələri ilə İdarəetmə"
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Управление кнопками авто / iDrive"
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "iDrive / Araç Tuşları ile Kontrol"
+                                },
+                                fontWeight = FontWeight.Bold,
+                                color = theme.primaryBright,
+                                fontSize = 13.sp
+                            )
+                            Text(
+                                text = when (strings.language) {
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Allow navigating app menus with iDrive knob & steering buttons (Off = touch only)"
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Navigation per iDrive-Controller & Lenkradtasten erlauben (Aus = nur Touch)"
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "iDrive və sükan düymələri ilə menyuda gəzməyə icazə ver (Bağlı = yalnız sensor)"
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Навигация по меню шайбой iDrive и кнопками руля (Выкл = только сенсор)"
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "iDrive kontrolcü ve araç tuşlarıyla menülerde gezinmeye izin ver (Kapalı = sadece dokunmatik)"
+                                },
+                                color = theme.textSecondary,
+                                fontSize = 11.sp
+                            )
+                        }
+                        Switch(
+                            checked = idriveControlEnabled,
+                            onCheckedChange = {
+                                com.punhanaghayev.bimmerpro.ui.theme.CarHeadUnitPrefs.setIdriveControlEnabled(ctx, it)
+                                onToggleIdriveControl(it)
                             }
                         )
                     }

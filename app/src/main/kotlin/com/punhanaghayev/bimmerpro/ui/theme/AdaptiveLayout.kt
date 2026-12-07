@@ -38,14 +38,18 @@ fun rememberDeviceLayoutClass(): DeviceLayoutClass {
     }
 }
 
+val LocalIdriveControlEnabled = androidx.compose.runtime.compositionLocalOf { false }
+
 /**
  * Adds iDrive Rotary Knob / Android DPAD focusability and a high-contrast focus ring
- * for BMW Android Control Panels and tablets.
+ * for BMW Android Control Panels and tablets when [LocalIdriveControlEnabled] is true.
  */
 fun Modifier.idriveFocusable(
     focusColor: Color? = null,
     cornerRadiusDp: Int = 12
 ): Modifier = composed {
+    val idriveEnabled = LocalIdriveControlEnabled.current
+    if (!idriveEnabled) return@composed this
     val theme = LocalThemeStyle.current
     var isFocused by remember { mutableStateOf(false) }
     this
@@ -67,6 +71,7 @@ fun Modifier.idriveFocusable(
 object CarHeadUnitPrefs {
     private const val PREFS = "bimmerpro_car_headunit_prefs"
     private const val KEY_AUTO_COCKPIT = "auto_cockpit_mode"
+    private const val KEY_IDRIVE_CONTROL = "idrive_hardware_control"
 
     fun isAutoCockpitEnabled(context: Context): Boolean =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_AUTO_COCKPIT, false)
@@ -75,6 +80,16 @@ object CarHeadUnitPrefs {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit()
             .putBoolean(KEY_AUTO_COCKPIT, enabled)
+            .apply()
+    }
+
+    fun isIdriveControlEnabled(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_IDRIVE_CONTROL, false)
+
+    fun setIdriveControlEnabled(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_IDRIVE_CONTROL, enabled)
             .apply()
     }
 }

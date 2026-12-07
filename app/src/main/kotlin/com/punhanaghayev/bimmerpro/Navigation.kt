@@ -97,7 +97,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -255,6 +262,9 @@ fun MainNavigation(
     }
     var userLevel by remember {
         mutableStateOf(com.punhanaghayev.bimmerpro.ui.theme.AppUserLevelStorage.load(context))
+    }
+    var idriveControlEnabled by remember {
+        mutableStateOf(com.punhanaghayev.bimmerpro.ui.theme.CarHeadUnitPrefs.isIdriveControlEnabled(context))
     }
     var globalSubRoute by remember {
         mutableStateOf<com.punhanaghayev.bimmerpro.ui.screens.GlobalSubRoute?>(null)
@@ -426,6 +436,7 @@ fun MainNavigation(
             com.punhanaghayev.bimmerpro.ui.theme.LocalAppIconPack provides iconPack,
             com.punhanaghayev.bimmerpro.ui.theme.LocalAppUserLevel provides userLevel,
             com.punhanaghayev.bimmerpro.ui.theme.LocalDeviceLayoutClass provides deviceLayoutClass,
+            com.punhanaghayev.bimmerpro.ui.theme.LocalIdriveControlEnabled provides idriveControlEnabled,
             com.punhanaghayev.bimmerpro.core.i18n.LocalDateTimeSettings provides dateTimeSettings,
             com.punhanaghayev.bimmerpro.core.i18n.LocalDateTimeSettingsUpdater provides { updated ->
                 dateTimeSettings = updated
@@ -792,7 +803,52 @@ fun MainNavigation(
             var showConnectionPopup by remember { mutableStateOf(false) }
             var topMenuExpanded by remember { mutableStateOf(false) }
 
+            val focusManager = LocalFocusManager.current
             Scaffold(
+                modifier = Modifier.onPreviewKeyEvent { keyEvent ->
+                    val k = keyEvent.key
+                    val isNavKey = k == Key.DirectionUp ||
+                        k == Key.DirectionDown ||
+                        k == Key.DirectionLeft ||
+                        k == Key.DirectionRight ||
+                        k == Key.DirectionCenter ||
+                        k == Key.Enter ||
+                        k == Key.NumPadEnter ||
+                        k == Key.Tab ||
+                        k == Key.PageUp ||
+                        k == Key.PageDown
+                    if (!idriveControlEnabled) {
+                        return@onPreviewKeyEvent isNavKey
+                    }
+                    if (keyEvent.type == KeyEventType.KeyDown) {
+                        when (k) {
+                            Key.DirectionDown -> {
+                                focusManager.moveFocus(FocusDirection.Down)
+                                true
+                            }
+                            Key.DirectionUp -> {
+                                focusManager.moveFocus(FocusDirection.Up)
+                                true
+                            }
+                            Key.DirectionRight -> {
+                                focusManager.moveFocus(FocusDirection.Right)
+                                true
+                            }
+                            Key.DirectionLeft -> {
+                                focusManager.moveFocus(FocusDirection.Left)
+                                true
+                            }
+                            Key.Menu -> {
+                                showConnectionPopup = false
+                                topMenuExpanded = !topMenuExpanded
+                                true
+                            }
+                            else -> false
+                        }
+                    } else {
+                        false
+                    }
+                },
                 containerColor = theme.bg,
                 snackbarHost = { SnackbarHost(snackbarHostState) },
                 topBar = {
@@ -1497,7 +1553,9 @@ fun MainNavigation(
                             onOpenUpdatesAndReleases = { activeOverlay = OverlayRoute.UPDATES_RELEASES },
                             onOpenDeveloperInfo = { activeOverlay = OverlayRoute.DEVELOPER_INFO },
                             workshopProfile = workshopProfile,
-                            onSaveWorkshopProfile = viewModel::saveWorkshopProfile
+                            onSaveWorkshopProfile = viewModel::saveWorkshopProfile,
+                            idriveControlEnabled = idriveControlEnabled,
+                            onToggleIdriveControl = { idriveControlEnabled = it }
                         )
 
                         null -> when (activeTab) {
@@ -1657,7 +1715,9 @@ fun MainNavigation(
                                 onOpenUpdatesAndReleases = { activeOverlay = OverlayRoute.UPDATES_RELEASES },
                                 onOpenDeveloperInfo = { activeOverlay = OverlayRoute.DEVELOPER_INFO },
                                 workshopProfile = workshopProfile,
-                                onSaveWorkshopProfile = viewModel::saveWorkshopProfile
+                                onSaveWorkshopProfile = viewModel::saveWorkshopProfile,
+                                idriveControlEnabled = idriveControlEnabled,
+                                onToggleIdriveControl = { idriveControlEnabled = it }
                             )
                         }
                     }
