@@ -731,6 +731,48 @@ fun DeveloperScreen(
                             }
                         )
                     }
+                    androidx.compose.material3.HorizontalDivider(color = theme.outline.copy(alpha = 0.45f))
+                    var autoCoolDown by remember {
+                        mutableStateOf(com.punhanaghayev.bimmerpro.ui.theme.CarHeadUnitPrefs.isAutoCoolDownEnabled(ctx))
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                            Text(
+                                text = when (strings.language) {
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Auto Active Cool-Down (≥105°C → 95°C)"
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Auto-Kühlung (≥105°C → 95°C)"
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Avto Soyutma (≥105°C → 95°C)"
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Авто-охлаждение (≥105°C → 95°C)"
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Otomatik Aktif Soğutma (≥105°C → 95°C)"
+                                },
+                                fontWeight = FontWeight.Bold,
+                                color = theme.primaryBright,
+                                fontSize = 13.sp
+                            )
+                            Text(
+                                text = when (strings.language) {
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Runs radiator fan & water pump at idle when coolant ≥105°C (or oil ≥115°C) until ≤95°C"
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Aktiviert Lüfter & Wasserpumpe im Leerlauf ab ≥105°C bis ≤95°C"
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Mühərrik rölantidə ≥105°C olduqda fan və su pompasını ≤95°C-dək işlədir"
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Включает вентилятор и помпу на холостом ходу при ≥105°C до ≤95°C"
+                                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Rölantide motor ≥105°C (veya yağ ≥115°C) olduğunda fan ve su pompasını ≤95°C'ye kadar çalıştırır"
+                                },
+                                color = theme.textSecondary,
+                                fontSize = 11.sp
+                            )
+                        }
+                        Switch(
+                            checked = autoCoolDown,
+                            onCheckedChange = {
+                                autoCoolDown = it
+                                com.punhanaghayev.bimmerpro.ui.theme.CarHeadUnitPrefs.setAutoCoolDownEnabled(ctx, it)
+                            }
+                        )
+                    }
                 }
             }
         }

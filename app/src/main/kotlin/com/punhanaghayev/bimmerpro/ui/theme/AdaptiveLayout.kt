@@ -72,6 +72,7 @@ object CarHeadUnitPrefs {
     private const val PREFS = "bimmerpro_car_headunit_prefs"
     private const val KEY_AUTO_COCKPIT = "auto_cockpit_mode"
     private const val KEY_IDRIVE_CONTROL = "idrive_hardware_control"
+    private const val KEY_AUTO_COOL_DOWN = "auto_cool_down_105_95"
 
     fun isAutoCockpitEnabled(context: Context): Boolean =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_AUTO_COCKPIT, false)
@@ -90,6 +91,16 @@ object CarHeadUnitPrefs {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit()
             .putBoolean(KEY_IDRIVE_CONTROL, enabled)
+            .apply()
+    }
+
+    fun isAutoCoolDownEnabled(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_AUTO_COOL_DOWN, false)
+
+    fun setAutoCoolDownEnabled(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_AUTO_COOL_DOWN, enabled)
             .apply()
     }
 }

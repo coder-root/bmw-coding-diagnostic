@@ -111,6 +111,7 @@ fun ServiceScreen(
     onSetVehicleMode: (String, Int, Boolean) -> Unit = { _, _, _ -> },
     onReadCbsData: () -> Unit = {},
     onResetCbsItem: (String) -> Unit = {},
+    onToggleActiveCoolDown: () -> Unit = {},
     onGoToGarage: () -> Unit
 ) {
     val profile = session.vehicleProfile
@@ -1165,6 +1166,106 @@ fun ServiceScreen(
                         ) {
                             Text(strings.epbExitBtn, fontSize = 11.sp, color = StatusGreen, maxLines = 1)
                         }
+                    }
+                }
+            }
+        }
+
+        // Active Cool-Down (Fan & Water Pump Boost) + DME Flash Prep Card (Powertrain tab)
+        if (selectedServiceTab == 1) {
+            item {
+                val coolantNow = session.liveChannels.firstOrNull { it.id == "coolant" && it.hasReading }?.currentValue
+                val oilNow = session.liveChannels.firstOrNull { it.id == "oil_temp" && it.hasReading }?.currentValue
+                val coolActive = session.isActiveCoolDownRunning
+                val cardTitle = when (strings.language) {
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "Active Cool-Down (Fan & Water Pump)"
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "Aktive Kühlung (Lüfter & Wasserpumpe)"
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "Aktiv Soyutma (Fan & Su Pompası)"
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Активное охлаждение (Вентилятор и помпа)"
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "Aktif Soğutma (Fan & Su Pompası)"
+                }
+                val btnLabel = when (strings.language) {
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> if (coolActive) "Stop & Return Control to DME" else "Start Active Cool-Down (85% Fan + EWP)"
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> if (coolActive) "Stoppen & an DME zurückgeben" else "Aktive Kühlung starten (85% Lüfter + EWP)"
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> if (coolActive) "Dayandır & DME-yə Qaytar" else "Aktiv Soyutmanı Başlat (85% Fan + Pompa)"
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> if (coolActive) "Остановить (вернуть DME)" else "Включить охлаждение (85% + помпа)"
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> if (coolActive) "Durdur & DME Kontrolüne Dön" else "Aktif Soğutmayı Başlat (%85 Fan + Pompa)"
+                }
+                val coolNote = when (strings.language) {
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "UDS 0x2F runs radiator fan + EWP while stationary (0 km/h, engine idling). Returns to DME automatically when stopped or ≤95°C."
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "UDS 0x2F steuert Lüfter + EWP im Stand (0 km/h, Leerlauf). Übergibt bei Stopp oder ≤95°C zurück an DME."
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "UDS 0x2F dayanmış vəziyyətdə (0 km/h) fan və su pompasını işlədir. ≤95°C olduqda avtomatik DME-yə qayıdır."
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "UDS 0x2F включает вентилятор и помпу на стоянке (0 км/ч). Возвращает управление DME при ≤95°C."
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "UDS 0x2F dururken (0 km/h, rölantide) fan + su pompasını çalıştırır. Durdurulunca veya ≤95°C olunca DME'ye iade eder."
+                }
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+                    border = BorderStroke(1.dp, if (coolActive) theme.primaryBright else theme.outline),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(cardTitle, fontWeight = FontWeight.Bold, color = theme.textPrimary, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                            Text(
+                                text = if (coolActive) "ACTIVE" else "DME AUTO",
+                                color = if (coolActive) StatusGreen else theme.textSecondary,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Text(
+                            text = "Coolant: ${coolantNow?.let { "%.1f°C".format(it) } ?: "—"}  •  Oil: ${oilNow?.let { "%.1f°C".format(it) } ?: "—"}",
+                            color = theme.primaryBright,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(coolNote, color = theme.textSecondary, fontSize = 10.sp)
+                        OutlinedButton(
+                            onClick = onToggleActiveCoolDown,
+                            modifier = Modifier.fillMaxWidth().height(40.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, if (coolActive) StatusRed else theme.primaryBright)
+                        ) {
+                            Text(btnLabel, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (coolActive) StatusRed else theme.primaryBright, maxLines = 1)
+                        }
+                    }
+                }
+            }
+
+            item {
+                val dmeEcu = session.ecus.firstOrNull { it.address == com.punhanaghayev.bimmerpro.core.bmw.EcuAddress.DME_DDE }
+                val swfl = dmeEcu?.softwareVersion ?: "—"
+                val hwel = dmeEcu?.hardwareVersion ?: "—"
+                val variant = dmeEcu?.variantName ?: session.engineDidProfile.ecuFamilyTag
+                val isGOrPost2020 = profile.chassis.family == com.punhanaghayev.bimmerpro.core.bmw.SeriesFamily.G_SERIES
+                val prepTitle = when (strings.language) {
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> "DME Flash Prep & Unlock Readiness (MHD / BM3)"
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> "DME-Flash-Vorbereitung & Unlock-Status (MHD / BM3)"
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> "DME Flash Hazırlıq & Unlock Vəziyyəti (MHD / BM3)"
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> "Подготовка к прошивке DME (MHD / BM3)"
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> "DME Flash Hazırlık & Unlock Durumu (MHD / BM3)"
+                }
+                val unlockHint = when (strings.language) {
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.EN -> if (isGOrPost2020) "G-Series / Post-06/2020 Bosch MG1/MD1 typically requires Femto/Bench Unlock before permanent 95°C cooling flash." else "F-Series MEVD17.2.x / DDE7 usually supports OBD Unlock (ENET recommended + 30A charger) for permanent 95°C Max Cooling maps."
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.DE -> if (isGOrPost2020) "G-Serie / nach 06/2020 MG1/MD1 erfordert i.d.R. Bench-Unlock vor permanentem 95°C-Flash." else "F-Serie MEVD17.2.x / DDE7 unterstützt meist OBD-Unlock (ENET + 30A Ladegerät empfohlen) für 95°C Max Cooling."
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.AZ -> if (isGOrPost2020) "G-Seriyası adətən daimi 95°C flash üçün Bench/Femto Unlock tələb edir." else "F-Seriyası MEVD17.2.x / DDE7 adətən daimi 95°C Max Cooling üçün OBD Unlock dəstəkləyir (ENET + şarj cihazı tövsiyə olunur)."
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.RU -> if (isGOrPost2020) "G-серия обычно требует Bench/Femto Unlock перед прошивкой на 95°C." else "F-серия MEVD17.2.x / DDE7 обычно поддерживает OBD Unlock (ENET + зарядное 30А) для карт Max Cooling 95°C."
+                    com.punhanaghayev.bimmerpro.core.i18n.AppLanguage.TR -> if (isGOrPost2020) "G-Serisi MG1/MD1 üniteleri kalıcı 95°C soğutma haritası için genelde Bench/Femto Unlock gerektirir." else "F-Serisi MEVD17.2.x / DDE7 genelde kalıcı 95°C Max Cooling haritası için OBD Unlock destekler (ENET + 30A şarj önerilir)."
+                }
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = com.punhanaghayev.bimmerpro.ui.theme.adaptiveCardContainer(theme.card)),
+                    border = com.punhanaghayev.bimmerpro.ui.theme.adaptiveBorder(theme.outline),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(prepTitle, fontWeight = FontWeight.Bold, color = theme.textPrimary, fontSize = 13.sp)
+                        Text("DME/DDE: $variant • HWEL: $hwel", color = theme.primaryBright, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        Text("SWFL: $swfl", color = theme.textSecondary, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+                        Text(unlockHint, color = StatusAmber, fontSize = 10.sp)
                     }
                 }
             }

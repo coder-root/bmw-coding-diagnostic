@@ -810,6 +810,14 @@ class BimmerViewModel(
         }
     }
 
+    fun toggleActiveCoolDown() {
+        val next = !session.value.isActiveCoolDownRunning
+        viewModelScope.launch {
+            repository.setActiveCoolDown(next)
+            session.value.lastOperationMessage?.let { _uiEvents.emit(UiEvent.Snackbar(it)) }
+        }
+    }
+
     fun readFscCertificates() {
         viewModelScope.launch {
             repository.readFscCertificates()

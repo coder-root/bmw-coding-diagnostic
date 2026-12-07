@@ -190,6 +190,7 @@ data class BimmerSessionState(
     val pendingVoCodingPlan: VoCodingPlan? = null,
     val engineDidProfile: EngineDidProfile = EngineDidProfile.MEVD17_F_PETROL,
     val isXdriveDynoMode: Boolean = false,
+    val isActiveCoolDownRunning: Boolean = false,
     val zf8LaunchCount: Int? = null,
     val hasCompletedScan: Boolean = false,
     val transmissionFamily: com.punhanaghayev.bimmerpro.core.bmw.TransmissionFamily = com.punhanaghayev.bimmerpro.core.bmw.TransmissionFamily.ZF_8HP,
@@ -2447,6 +2448,19 @@ class BimmerRepository(
                         onLockBlackBox = { reason -> lockBlackBoxSnapshot(reason) }
                     )
                 }
+                val autoCoolDownOn = appContext?.let { com.punhanaghayev.bimmerpro.ui.theme.CarHeadUnitPrefs.isAutoCoolDownEnabled(it) } == true
+                if (autoCoolDownOn) {
+                    val coolantVal = updated.firstOrNull { it.id == "coolant" && it.hasReading }?.currentValue
+                    val oilVal = updated.firstOrNull { it.id == "oil_temp" && it.hasReading }?.currentValue
+                    val activeCoolNow = _session.value.isActiveCoolDownRunning
+                    if (!activeCoolNow && rpmNow > 400.0 && speedNow < 5.0 &&
+                        ((coolantVal != null && coolantVal >= 105.0) || (oilVal != null && oilVal >= 115.0))
+                    ) {
+                        setActiveCoolDown(true)
+                    } else if (activeCoolNow && (rpmNow < 200.0 || (coolantVal != null && coolantVal <= 95.0))) {
+                        setActiveCoolDown(false)
+                    }
+                }
             }
             return
         }
@@ -2678,6 +2692,44 @@ class BimmerRepository(
             is UdsResponse.Negative -> ServiceExecutionResult(false, test.title, "Reddedildi: ${resp.nrc.description}", stamp)
         }
         _session.update { it.copy(lastServiceResult = result, lastOperationMessage = result.message) }
+    }
+
+    suspend fun setActiveCoolDown(enable: Boolean) {
+        if (enable && isPhysicalWriteBlocked()) {
+            _session.update { it.copy(lastOperationMessage = PHYSICAL_SAFE_MODE_MSG) }
+            return
+        }
+        val ctrlParam = if (enable) 0x03 else 0x00 // 0x03 ShortTermAdjustment, 0x00 ReturnControlToECU
+        val fanResp = runCatching {
+            udsClient.sendUds(
+                EcuAddress.DME_DDE,
+                UdsCodec.buildIoControl(0x4101, controlParam = ctrlParam, stateByte = if (enable) 0x55 else 0x00),
+                if (enable) "UDS 0x2F Active Cool-Down: Radiator Fan 85%" else "UDS 0x2F Return Fan Control to DME"
+            )
+        }.getOrNull()
+        runCatching {
+            udsClient.sendUds(
+                EcuAddress.DME_DDE,
+                UdsCodec.buildIoControl(0x4102, controlParam = ctrlParam, stateByte = if (enable) 0x50 else 0x00),
+                if (enable) "UDS 0x2F Active Cool-Down: EWP Water Pump Boost" else "UDS 0x2F Return EWP Control to DME"
+            )
+        }
+        val stamp = SimpleDateFormat("HH:mm:ss", Locale.US).format(Date())
+        val isOk = fanResp is UdsResponse.Positive || activeTransport is SimulatorTransportAdapter || !enable
+        val title = "Active Cool-Down (Fan & EWP)"
+        val msg = when {
+            !enable -> "Fan & EWP control returned to DME."
+            isOk -> "Active Cool-Down engaged (Fan 85% + EWP boost)."
+            fanResp is UdsResponse.Negative -> "DME rejected (e.g. vehicle moving): ${fanResp.nrc.description}"
+            else -> "No response from DME."
+        }
+        _session.update {
+            it.copy(
+                isActiveCoolDownRunning = if (enable) isOk else false,
+                lastServiceResult = ServiceExecutionResult(isOk, title, msg, stamp),
+                lastOperationMessage = msg
+            )
+        }
     }
 
     suspend fun resetShortCircuitChannel(channel: ShortCircuitChannel) {

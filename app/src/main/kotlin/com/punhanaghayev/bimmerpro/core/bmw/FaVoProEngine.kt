@@ -265,6 +265,50 @@ object FaVoProEngine {
                 hardwareRequirements = listOf("KAFAS Front Camera", "OEM FSC 0x007E (.fsc)")
             )
 
+            "823" -> RetrofitCheckResult(
+                voCode = "S823",
+                level = RetrofitCompatibilityLevel.COMPATIBLE,
+                detectedHeadUnit = huType,
+                headline = when (language) {
+                    AppLanguage.EN -> "S823A Hot-Climate Version — Ready"
+                    AppLanguage.DE -> "S823A Heißland-Ausführung — Bereit"
+                    AppLanguage.AZ -> "S823A İsti İqlim Versiyası — Hazır"
+                    AppLanguage.RU -> "S823A Исполнение для жарких стран — Готово"
+                    AppLanguage.TR -> "S823A Sıcak İklim Versiyonu — Hazır"
+                },
+                detail = when (language) {
+                    AppLanguage.EN -> "Configures IHKA climate & fan priority curves for hot climates. Note: Permanent 95°C thermostat target requires DME flash."
+                    AppLanguage.DE -> "Passt IHKA-Klima- und Lüfterkennlinie für Heißländer an. Hinweis: Dauerhaft 95°C erfordert DME-Flash."
+                    AppLanguage.AZ -> "İsti iqlim üçün IHKA kondisioner və fan öncəliyini tənzimləyir. Qeyd: Daimi 95°C hədəfi üçün DME flash lazımdır."
+                    AppLanguage.RU -> "Настраивает приоритет климата IHKA и вентилятора для жаркого климата. Прим.: постоянные 95°C требуют прошивки DME."
+                    AppLanguage.TR -> "Sıcak iklim için IHKA klima ve fan öncelik eğrisini ayarlar. Not: Kalıcı 95°C termostat hedefi için DME flash gerekir."
+                },
+                affectedEcus = listOf("IHKA", "FEM / CAS / BDC", "DME / DDE"),
+                hardwareRequirements = emptyList()
+            )
+
+            "823" -> RetrofitCheckResult(
+                voCode = "S823",
+                level = RetrofitCompatibilityLevel.COMPATIBLE,
+                detectedHeadUnit = huType,
+                headline = when (language) {
+                    AppLanguage.EN -> "S823A Hot-Climate Version — Ready"
+                    AppLanguage.DE -> "S823A Heißland-Ausführung — Bereit"
+                    AppLanguage.AZ -> "S823A İsti İqlim Versiyası — Hazır"
+                    AppLanguage.RU -> "S823A Исполнение для жарких стран — Готово"
+                    AppLanguage.TR -> "S823A Sıcak İklim Versiyonu — Hazır"
+                },
+                detail = when (language) {
+                    AppLanguage.EN -> "Configures IHKA climate & fan priority curves for hot climates. Note: Permanent 95°C thermostat target requires DME flash."
+                    AppLanguage.DE -> "Passt IHKA-Klima- und Lüfterkennlinie für Heißländer an. Hinweis: Dauerhaft 95°C erfordert DME-Flash."
+                    AppLanguage.AZ -> "İsti iqlim üçün IHKA kondisioner və fan öncəliyini tənzimləyir. Qeyd: Daimi 95°C hədəfi üçün DME flash lazımdır."
+                    AppLanguage.RU -> "Настраивает приоритет климата IHKA и вентилятора для жаркого климата. Прим.: постоянные 95°C требуют прошивки DME."
+                    AppLanguage.TR -> "Sıcak iklim için IHKA klima ve fan öncelik eğrisini ayarlar. Not: Kalıcı 95°C termostat hedefi için DME flash gerekir."
+                },
+                affectedEcus = listOf("IHKA", "FEM / CAS / BDC", "DME / DDE"),
+                hardwareRequirements = emptyList()
+            )
+
             else -> RetrofitCheckResult(
                 voCode = "S$code",
                 level = RetrofitCompatibilityLevel.COMPATIBLE,

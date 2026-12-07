@@ -674,6 +674,7 @@ fun MainNavigation(
                                 onReadCbsData = viewModel::readCbsServiceData,
                                 onResetCbsItem = viewModel::resetCbsServiceItem,
                                 onSetVehicleMode = viewModel::setVehicleOperationalMode,
+                                onToggleActiveCoolDown = viewModel::toggleActiveCoolDown,
                                 onGoToGarage = { globalSubRoute = com.punhanaghayev.bimmerpro.ui.screens.GlobalSubRoute.GARAGE }
                             )
                             com.punhanaghayev.bimmerpro.ui.screens.GlobalSubRoute.TOPOLOGY_SENSORS -> DiagnosticsScreen(
@@ -1668,6 +1669,7 @@ fun MainNavigation(
                                 onReadCbsData = viewModel::readCbsServiceData,
                                 onResetCbsItem = viewModel::resetCbsServiceItem,
                                 onSetVehicleMode = viewModel::setVehicleOperationalMode,
+                                onToggleActiveCoolDown = viewModel::toggleActiveCoolDown,
                                 onGoToGarage = { activeTab = BimmerTab.GARAGE }
                             )
 

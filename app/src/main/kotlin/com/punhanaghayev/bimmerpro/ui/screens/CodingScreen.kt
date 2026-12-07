@@ -1550,7 +1550,8 @@ fun CodingScreen(
                             Triple("6WB", "6WB Cluster", "Multifunctional Digital Instrument Display"),
                             Triple("5AT", "5AT Driving+", "Driving Assistant Plus (ACC & Radar)"),
                             Triple("8TH", "8TH SLI", "Speed Limit Info (Traffic Sign Recognition)"),
-                            Triple("6F1", "B&W Sound DSP", "Bowers & Wilkins Diamond Sound Profile")
+                            Triple("6F1", "B&W Sound DSP", "Bowers & Wilkins Diamond Sound Profile"),
+                            Triple("823", "823 Hot-Climate", "Hot-Climate Version (Cooling & A/C)")
                         )
                         com.punhanaghayev.bimmerpro.ui.components.BmwSectionSurface {
                             Text(retrofitMain, color = theme.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
